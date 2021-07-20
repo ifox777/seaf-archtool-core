@@ -41,7 +41,6 @@
 
 <script>
 
-import plantUML from '../../helpers/plantuml';
 import Schema from './Schema';
 import requests from '../../helpers/requests';
 
@@ -56,13 +55,6 @@ export default {
     }
   },
   computed: {
-    svgURL() {
-      let uml = '@startuml\n';
-      uml += '@enduml\n';
-      // eslint-disable-next-line no-console
-      console.info(uml);
-      return plantUML.svgURL(uml);
-    },
     componentID () {
       return atob(this.component);
     },
