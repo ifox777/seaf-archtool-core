@@ -5,6 +5,11 @@ technologies:
   - VUE2
 presentations:
   - contexts:
-      - dochub$c4level3
+      - dochub.c4level3
     links:
-      - id: dochub$router
+      - id: dochub.router
+        title: Представление
+        direction: -->
+      - id: dochub.router
+        title: Параметры
+        direction: <--
