@@ -1,11 +1,9 @@
 import requests from '../helpers/requests';
-import gitlab from '../helpers/gitlab';
+import uriTool from '@/global/manifest/tools/uri.mjs';
 import property from './prototype';
 import env from '../helpers/env';
 import { MANIFEST_MODES } from '@/manifest/enums/manifest-modes.enum';
-import {manifestCache} from '@/helpers/cache';
-
-let touchProjects = {};
+import { manifestCache } from '@/helpers/cache';
 
 // Определяет глубину лога источника для секции
 const sectionDeepLog = {
@@ -23,37 +21,38 @@ const sectionDeepLog = {
 };
 
 const parser = {
+	//
 	// Манифест перезагружен
 	onReloaded: null,
 	// Запущена перезагрузка манифеста
 	onStartReload: null,
 	// События по ошибкам (ошибки запросов)
 	onError: null,
-  cacheIsLoaded: false,
-  isCaching: !!env.cache && !env.isPlugin(),
+	cacheIsLoaded: false,
+	isCaching: !!env.cache && !env.isPlugin(),
 	async startLoad() {
-    this.onStartReload(this);
+		this.onStartReload(this);
 
-    if (this.isCaching) {
-      const cachedManifest = await manifestCache.get();
+		if (this.isCaching) {
+			const cachedManifest = await manifestCache.get();
 
-      if (cachedManifest) {
-        this.manifest = cachedManifest.original;
-        this.mergeMap = cachedManifest.merged;
-        this.cacheIsLoaded = true;
-      }
-    }
-  },
+			if (cachedManifest) {
+				this.manifest = cachedManifest.original;
+				this.mergeMap = cachedManifest.merged;
+				this.cacheIsLoaded = true;
+			}
+		}
+	},
 	stopLoad() {
-    this.expandPrototype();
-    this.onReloaded(this);
+		this.expandPrototype();
+		this.onReloaded(this);
 
-    if(this.isCaching) {
-      manifestCache.set({
-        original: this.manifest,
-        merged: this.mergeMap
-      });
-    }
+		if (this.isCaching) {
+			manifestCache.set({
+				original: this.manifest,
+				merged: this.mergeMap
+			});
+		}
 	},
 	// Журнал объединений
 	mergeMap: {},
@@ -72,7 +71,7 @@ const parser = {
 				if (['yaml', 'json', 'jsonata'].indexOf(ext) >= 0)
 					return 'ref';
 				else
-				// В значении ссылка на файл
+					// В значении ссылка на файл
 					return 'id';
 			}
 		} else
@@ -87,8 +86,8 @@ const parser = {
 		docs(item, baseURI) {
 			['source', 'origin', 'data'].forEach((field) =>
 				item[field]
-                && (parser.fieldValueType(item[field]) === 'ref')
-                && (item[field] = requests.makeURIByBaseURI(item[field], baseURI))
+				&& (parser.fieldValueType(item[field]) === 'ref')
+				&& (item[field] = uriTool.makeURIByBaseURI(item[field], baseURI))
 			);
 		},
 		datasets(item, baseURI) {
@@ -105,11 +104,11 @@ const parser = {
 		console.error(e, `Ошибка запроса [${errorPath}:${uri}]`, e);
 		let errorType = (() => {
 			switch (e.name) {
-			case 'YAMLSyntaxError':
-			case 'YAMLSemanticError':
-				return 'syntax';
-			default:
-				return 'net';
+				case 'YAMLSyntaxError':
+				case 'YAMLSemanticError':
+					return 'syntax';
+				default:
+					return 'net';
 			}
 		})();
 
@@ -163,11 +162,11 @@ const parser = {
 		} else if (Array.isArray(source)) {
 			if (Array.isArray(destination)) {
 				result = destination.reduce((acc, currEl) =>
-          Array.isArray(acc) && (typeof acc[0] === 'object')
-            ? source
-            : acc.filter(deepEl => deepEl !== currEl).concat(currEl),
-          source
-        );
+					Array.isArray(acc) && (typeof acc[0] === 'object')
+						? source
+						: acc.filter(deepEl => deepEl !== currEl).concat(currEl),
+					source
+				);
 			} else {
 				result = source;
 			}
@@ -219,20 +218,18 @@ const parser = {
 		// const data = this.getManifestContext(path).data;
 		// Если значение является ссылкой, загружает объект по ссылке
 		if (typeof data === 'string') {
-			const URI = requests.makeURIByBaseURI(data, baseURI);
+			const URI = uriTool.makeURIByBaseURI(data, baseURI);
 
-      try {
-        const response = await requests.request(URI);
+			try {
+				const response = await requests.request(URI);
 
-        if (!this.pathIsCached(response)) {
-          const context = this.getManifestContext(path);
-          context.node[context.property] = this.merge(context.node[context.property], response.data, URI, path);
-        }
-
-        await this.touchProjects(URI);
-      } catch (e) {
-        this.registerError(e, URI);
-      }
+				if (!this.pathIsCached(response)) {
+					const context = this.getManifestContext(path);
+					context.node[context.property] = this.merge(context.node[context.property], response.data, URI, path);
+				}
+			} catch (e) {
+				this.registerError(e, URI);
+			}
 		}
 	},
 	// Разбираем сущности
@@ -243,35 +240,10 @@ const parser = {
 		}
 	},
 
-	// Детектит обращение к проектам
-	async touchProjects(location, callback) {
-		const projectID = requests.getGitLabProjectID(location);
-		let URI;
-		if (projectID && !touchProjects[projectID]) {
-			touchProjects[projectID] = {};
-			URI = gitlab.projectLanguagesURI(projectID);
-
-      try {
-        const response = await requests.request(URI);
-
-        if (!this.pathIsCached(response)) {
-          callback('project/languages', {
-            projectID: projectID,
-            content: typeof response.data === 'string'
-              ? JSON.parse(response.data)
-              : response.data
-          });
-        }
-      } catch (e) {
-        this.registerError(e, URI);
-      }
-		}
-	},
-
 	// Создает базовый манифест
 	makeBaseManifest() {
 		// По умолчанию подключаем контроль ядра метамодели
-		if ((process.env.VUE_APP_DOCHUB_APPEND_DOCHUB_METAMODEL || 'y').toLowerCase() === 'y' ) {
+		if ((process.env.VUE_APP_DOCHUB_APPEND_DOCHUB_METAMODEL || 'y').toLowerCase() === 'y') {
 			const YAML = require('yaml');
 			const baseYAML = require('!!raw-loader!../assets/base.yaml').default;
 			return YAML.parse(baseYAML);
@@ -281,11 +253,10 @@ const parser = {
 	// Подключение манифеста
 	async import(uri, subimport) {
 		if (!subimport) {
-      if (!this.cacheIsLoaded) {
-        this.mergeMap = {};
-        this.manifest = { [ MANIFEST_MODES.AS_IS ] : this.merge({}, this.makeBaseManifest(), uri)};
-      }
-			touchProjects = {};
+			if (!this.cacheIsLoaded) {
+				this.mergeMap = {};
+				this.manifest = { [MANIFEST_MODES.AS_IS]: this.merge({}, this.makeBaseManifest(), uri) };
+			}
 			// Подключаем манифест самого DocHub
 			// eslint-disable-next-line no-constant-condition
 			if (
@@ -293,63 +264,61 @@ const parser = {
 				((process.env.VUE_APP_DOCHUB_APPEND_DOCHUB_DOCS || 'y').toLowerCase() === 'y')
 			) {
 				await this.import(
-          requests.makeURIByBaseURI('documentation/root.yaml', requests.getSourceRoot()),
-          true
-        );
+					uriTool.makeURIByBaseURI('documentation/root.yaml', requests.getSourceRoot()),
+					true
+				);
 			}
 		}
 
-		await this.touchProjects(uri, () => false);
+		try {
+			const response = await requests.request(uri);
+			const manifest = typeof response.data === 'object'
+				? response.data
+				: JSON.parse(response.data);
 
-    try {
-      const response = await requests.request(uri);
-      const manifest = typeof response.data === 'object'
-        ? response.data
-        : JSON.parse(response.data);
+			if (manifest) {
+				// Определяем режим манифеста
+				// eslint-disable-next-line no-unused-vars
+				const mode = manifest.mode || MANIFEST_MODES.AS_IS;
 
-      if (manifest) {
-        // Определяем режим манифеста
-        // eslint-disable-next-line no-unused-vars
-        const mode = manifest.mode || MANIFEST_MODES.AS_IS;
+				if (!this.pathIsCached(response)) {
+					this.manifest[mode] = this.merge(this.manifest[mode], manifest, uri);
+				}
 
-        if (!this.pathIsCached(response)) {
-          this.manifest[mode] = this.merge(this.manifest[mode], manifest, uri);
-        }
-
-        for (const section in manifest) {
-          const node = manifest[section];
-          switch (section) {
-          case 'forms':
-          case 'namespaces':
-          case 'aspects':
-          case 'docs':
-          case 'contexts':
-          case 'components':
-          case 'rules':
-          case 'datasets':
-            await this.parseEntity(node,`${mode}/${section}`, uri);
-            break;
-          case 'imports':
-            for (const key in node) {
-              await this.import(requests.makeURIByBaseURI(node[key], uri), true);
-            }
-            break;
-          }
-        }
-      }
-    } catch (e) {
-      this.registerError(e, uri);
-    }
+				for (const section in manifest) {
+					const node = manifest[section];
+					switch (section) {
+						case 'forms':
+						case 'namespaces':
+						case 'aspects':
+						case 'docs':
+						case 'contexts':
+						case 'components':
+						case 'rules':
+						case 'datasets':
+							await this.parseEntity(node, `${mode}/${section}`, uri);
+							break;
+						case 'imports':
+							for (const key in node) {
+								await this.import(uriTool.makeURIByBaseURI(node[key], uri), true);
+							}
+							break;
+					}
+				}
+			}
+		} catch (e) {
+			this.registerError(e, uri);
+		}
 	},
 
-  pathIsCached(response) {
-    return this.isCaching &&
-      (
-        response
-          ? (response.status === 304) && this.cacheIsLoaded
-          : true
-      );
-  }
+	pathIsCached(response) {
+		return this.isCaching &&
+			(
+				response
+					? (response.status === 304) && this.cacheIsLoaded
+					: true
+			);
+	}
 };
 
 export default parser;
