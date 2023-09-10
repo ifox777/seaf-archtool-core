@@ -10,7 +10,6 @@ entities:
           (
             $ASPECTS := aspects;
             $merge((
-                /* Выбираем их компонентов нужные для построения диаграммы */
                 [$ASPECTS.$spread().(
                     $keys()[0]~>$split(".")~>$map(function($v, $limit, $struct) {
                         {
