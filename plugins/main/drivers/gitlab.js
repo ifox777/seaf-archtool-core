@@ -1,6 +1,6 @@
 import axios from "axios";
 import cookie from 'vue-cookie';
-import OAuthError from '../components/OAuthError.vue';
+import OAuthError from '../components/gitlab/OAuthError.vue';
 
 const NULL_ORIGIN = 'null://null/';
 const OAUTH_CALLBACK_PAGE = '/sso/gitlab/authentication';
@@ -11,6 +11,12 @@ let currentBranch = null;
 
 // Контроллеры отмены API запросов к GitlBab
 const actualRequest = {};
+
+// Cookies ключи
+const cookiesKeys = {
+    tokenAccess: 'gitlab-token-access',
+    tokenRefresh: 'gitlab-token-refresh'
+};
 
 // API GitLab
 const api = {
@@ -36,8 +42,6 @@ const api = {
             method: 'get',
             url: new URL(`/api/v4/projects/${driver.config.defProject}/repository/compare?from=${from}&to=${to}&straight=true`, driver.config.server)
         })).data;
-
-        console.info(`COMPARE from ${from} to ${to}`, result);
 
         return {
             diffs: result.diffs || []
@@ -70,7 +74,7 @@ const driver = {
     isActive() {
         return this.active;
     },
-    // Проверяет паторизацию, есил она не пройдена, отправляет в gitlab
+    // Проверяет авторизацию, есил она не пройдена, отправляет в gitlab
     checkAuth() {
         if (!this.active || this.isOAuthProcessing || !this.config.isOAuth) return;
         if (this.config.refreshToken && !this.config.accessToken) {
@@ -94,8 +98,8 @@ const driver = {
         this.config.accessToken = null;
         this.config.refreshToken = null;
         OAuthCode = null;
-        cookie.delete('gitlab-token-access');
-        cookie.delete('gitlab-token-refresh');
+        cookie.delete(cookiesKeys.tokenAccess);
+        cookie.delete(cookiesKeys.tokenRefresh);
         if (status.isLogined) {
             this.onChangeStatus();
             DocHub.dataLake.reload();
@@ -198,9 +202,10 @@ const driver = {
         // Получаем параметры интеграции
         this.config.server = context.env.VUE_APP_DOCHUB_GITLAB_URL;
         this.config.accessToken = context.env.VUE_APP_DOCHUB_PERSONAL_TOKEN;
-        this.config.appId = context.env.VUE_APP_DOCHUB_APP_ID;
-        this.config.appSecret = context.env.VUE_APP_DOCHUB_CLIENT_SECRET;
-
+        this.config.appId = context.env.VUE_APP_DOCHUB_GITLAB_APP_ID 
+            || context.env.VUE_APP_DOCHUB_APP_ID; // Для совместимости со старыми конфигурациями
+        this.config.appSecret = context.env.VUE_APP_DOCHUB_GITLAB_CLIENT_SECRET
+            || context.env.VUE_APP_DOCHUB_CLIENT_SECRET; // Для совместимости со старыми конфигурациями
 
         if (!this.config.server) {
             console.warn('Драйвер Gitlab не активирован т.к. сервер не определен.');
@@ -392,7 +397,6 @@ const driver = {
                         switch (error.response?.status) {
                             case 401:
                             case 403:
-                                debugger;
                                 this.refreshAccessToken().then(doIt).catch(() => reject(error));
                                 break;
                             default:
