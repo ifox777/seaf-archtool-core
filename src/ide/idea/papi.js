@@ -84,6 +84,10 @@ const PAPI = {
 	// TBD 
 	pushCode(code, metadata) {
 		return this.request({ url: 'plugin:/idea/code/push/code', code, metadata });
+	},
+	// GET META INTEGRATION DATA - WIP 
+	getMetaIntegrationData(guid) {
+		return this.request({ url: 'plugin:/idea/meta/data', guid });
 	}
 };
 
