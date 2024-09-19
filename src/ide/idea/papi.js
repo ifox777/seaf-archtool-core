@@ -85,9 +85,9 @@ const PAPI = {
 	pushCode(code, metadata) {
 		return this.request({ url: 'plugin:/idea/code/push/code', code, metadata });
 	},
-	// GET META INTEGRATION DATA - WIP 
+	// Запрос данных из МЕТА
 	getMetaIntegrationData(guid) {
-		return this.request({ url: 'plugin:/idea/meta/data', guid });
+		return this.request({ url: 'plugin:/idea/meta/data/request', guid });
 	}
 };
 

@@ -1,19 +1,16 @@
 <template>
   <div class="wrapper">
-    <div class="step" style="background-color: brown;">
-      <h3>DEV</h3>
-      <a href="https://meta.sberbank.ru">Ссылка на META</a>
-    </div>
+    <v-btn color="red" v-on:click="getMockData">TEST</v-btn>
 
     <div class="step step_1">
       <h3>STEP 1: Получить куки из META в браузер</h3>
-      <v-btn v-on:click="onStep1">fetch to META</v-btn>
+      <a href="https://meta.sberbank.ru">Ссылка на META</a>
     </div>
 
     <div class="step step_2">
       <h3>STEP 2: Инициализация запроса архитектуры</h3>
       <v-text-field v-model="inputValue" label="GUID" />
-      <v-btn v-on:click="onStep2">get DATA from PAPI</v-btn>
+      <v-btn v-on:click="onGetData">get DATA from PAPI</v-btn>
     </div>
 
     <div class="step step_3">
@@ -41,6 +38,7 @@
 
 <script>
   import yaml from 'yaml';
+
   export default {
     props: {
       profile: {
@@ -75,14 +73,21 @@
 
 
     methods: {
-      onStep1() {
-        this.getCookies();
+      async getMockData() {   // WIP
+        const { data } = await this.getContent('mock/mock_arch.yaml');
+        console.log(data);
+        const yamledData = yaml.stringify(data);
+        return yamledData;
       },
-      onStep2() {
-        this.getMetaIntegrationData(this.inputValue);
-        this.guid = this.inputValue;
-        this.inputValue = '';
-      },
+
+      // onStep1() {
+      //   this.getCookies();
+      // },
+      // onStep2() {
+      //   this.getMetaIntegrationData(this.inputValue);
+      //   this.guid = this.inputValue;
+      //   this.inputValue = '';
+      // },
       onStep3() {
         this.profile.components.forEach(({ source, id }) => {
           const fileName = `${id}.yaml`;
@@ -98,7 +103,7 @@
         const yaml = yaml.stringify(this.rawData);
         this.putContent(`${this.guid}.yaml`, yaml);
         // Сохранение слайсов
-        for(let key in this.dataSlices) {
+        for (let key in this.dataSlices) {
           const path = key;
           const slice = this.dataSlices[key];
           const yaml = yaml.stringify(slice);
@@ -107,7 +112,6 @@
         // Обновить файл с испортами
         this.updateImport();
       },
-
       // no-cors GET-запрос на META в результате получает куки user_id и session_id 
       getCookies() {
         fetch('https://meta.sberbank.ru', {
@@ -115,8 +119,8 @@
         });
       },
       // запрос к papi за архитектурой полученной с МЕТА
-      getMetaIntegrationData() {
-        window.$PAPI.getMetaIntegrationData()
+      onGetData() {
+        window.$PAPI.getMetaIntegrationData(`${this.profile.url}/yaml?guid=${this.inputValue}`)
           .then(res => this.rawData = res);
       },
       // Получить слайс из сырых данных полученных из МЕТА
