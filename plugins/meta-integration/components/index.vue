@@ -46,22 +46,14 @@
     },
 
     methods: {
-      async getMockYamlData() {   // WIP
-        const { data } = await this.getContent('mock/mock_arch.yaml');
-
-        this.guid = this.inputValue;
-        this.inputValue = '';
-
-        const yamledData = yaml.stringify(data);
-        return yamledData;
-      },
-
-      // запрос к papi за архитектурой полученной с МЕТА - WIP
+      // запрос к papi за архитектурой полученной с МЕТА
       onGetData() {
-        // window.$PAPI.getMetaIntegrationData(`${this.profile.url}/yaml?guid=${this.inputValue}`)
-        //   .then(res => this.rawData = res);
-
-        this.getMockYamlData()
+        window.$PAPI.getMetaIntegrationData(`${this.profile.url}/yaml?guid=${this.inputValue}`)
+          .then(res => {
+            this.guid = this.inputValue;
+            this.inputValue = '';
+            return res.data;
+          })
           .then(rawYaml => {
             this.imports.push(`${this.guid}.yaml`);
             this.putContent(`${this.guid}.yaml`, rawYaml);
@@ -75,11 +67,11 @@
               this.imports.push(fileName);
 
               this.pullDataFromContext(source, rawData).then(res => {
-                const yamledData = yaml.stringify({ [id]: res });
+                const yamledData = yaml.stringify(res);
                 this.putContent(fileName, yamledData);
               });
-
             });
+
             this.updateImport(this.imports);
           });
       },
@@ -99,8 +91,6 @@
         this.putContent('root.yaml', newRootData);
       }
     }
-
-
   };
 </script>
 
