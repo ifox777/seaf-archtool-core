@@ -7,6 +7,9 @@ import { BaseEntities } from '../../global/entities/entities.mjs';
 // import ajv_localize from 'ajv-i18n/localize/ru';
 // const ajv_localize = require('ajv-i18n/localize/ru');
 
+const LOG_TAG = 'jsonata';
+const TRACER_LOG_TAG = 'jsonata-tracer';
+
 // Расширенные функции JSONata
 function wcard(id, template) {
     if (!id || !template) return false;
@@ -71,9 +74,6 @@ async function manifestSchema() {
 function sourceType(content) {
     return source.type(content);
 }
-
-// function log(content, tag) {
-// }
 
 export default {
     // Функция должна возвращать коллекцию пользовательских функций JSONata
@@ -148,7 +148,7 @@ export default {
                                     statistics: obj.trace,
                                     query: obj.expression,
                                     result
-                                }), 'JSONata tracer', 'debug');
+                                }), TRACER_LOG_TAG, 'debug');
                             }
 
                         };
@@ -165,14 +165,11 @@ export default {
 
                 } catch (e) {
                     if (this.logger.groupCollapsed) {
-                        // eslint-disable-next-line no-console
                         this.logger.error('JSONata error:');
-                        // eslint-disable-next-line no-console
                         this.logger.log(this.expression.slice(0, e.position) + '%c' + this.expression.slice(e.position), 'color:red');
-                        // eslint-disable-next-line no-console
                         this.logger.error(e);
                     } else {
-                        this.logger.error(JSON.stringify(e), 'JSONata error');
+                        this.logger.error(JSON.stringify(e), LOG_TAG);
                     }
                     throw e;
                 }
