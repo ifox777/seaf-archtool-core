@@ -76,7 +76,7 @@ export default {
 			app.storage.manifests[id] = newManifest(app.storage.manifests.origin, exclude, filters);
 		}
 	},
-	reloadManifest: async function(app) {
+	reloadManifest: async function() {
 
 		logger.log('Run full reload manifest', LOG_TAG, 'info');
 		// Загрузку начинаем с виртуального манифеста
@@ -91,7 +91,7 @@ export default {
 			await manifestParser.stopLoad();
 		};
 
-		let createRoleManifest = async function () {
+		let createRoleManifest = async function() {
 			try {
 				// загружаю основной файл с ролями
 				const {URI} =  global.$roles;
