@@ -47,6 +47,8 @@ const parser = {
     onStartReload: null,
     // Публичный корневой объект манифеста
     _manifest: null,
+    // Схемы энтитей
+    entitySchemas: {},
     get manifest() {
         return this._manifest;
     },
@@ -59,6 +61,14 @@ const parser = {
         } else {
             this._manifest = value;
         }
+    },
+    // Записываем схемы энтитей при наличии
+    saveSchemas(manifest) {
+      if(!manifest.entities) return;
+
+      Object.entries(manifest.entities).forEach(([key, entity]) => {
+          if(entity.schema) this.entitySchemas[key] = entity.schema;
+      });
     },
     // Очищает незадействованные слои в текущей транзакции
     cleanLayers() {
@@ -226,7 +236,12 @@ const createManifestObject = (destination, source, owner, path) => {
 
     const allProps = () => {
         const result = [];
-        for (const propId in subject) result.push(propId);
+        // Фильтруем от пустых полей у объектов с описанной схемой
+        for (const propId in subject) {
+          parser.entitySchemas[path?.split('/')[1]]
+          ? subject[propId] && result.push(propId)
+          : result.push(propId)
+        }
         // Подмешиваем свойства прототипа если он задан
         if ($prototype && parser.manifest) {
             const prototype = parser.manifest[$prototype.section]?.[$prototype.key] || {};
@@ -355,6 +370,8 @@ function ManifestLayer(owner) {
             this.uri = uri;
             // Отправляем загрузку манифеста в очередь
             parser.pushRequest(uri, this).then((manifest) => {
+                // Сохраняем схемы энтитей если имеются
+                parser.saveSchemas(manifest);
                 // Сохраняем полученные данные манифеста
                 this.manifest = manifest;
                 // Проверяем пустой ли манифест
