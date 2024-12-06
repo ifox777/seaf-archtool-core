@@ -3,12 +3,29 @@
 // в манифестах
 
 import cache from './services/cache.mjs'; // Сервис управления кэшем
+import logger from './services/logger.mjs'; // Сервис управления логами
 import * as semver from 'semver'; // Управление версиями  
 import prototype from './prototype.mjs';
+
+const LOG_TAG = 'manifest-parser';
 
 // Кладовка
 // https://github.com/douglascrockford/JSON-js
 
+// Определяет глубину лога источника для секции
+const sectionDeepLog = {
+    forms: 0,
+    namespaces: 0,
+    imports: 0,
+    aspects: 2,
+    docs: 3,
+    contexts: 2,
+    components: 2,
+    entities: 6,
+    rules: 3,
+    datasets: 2,
+    $default$: 2
+};
 class PackageError extends Error {
     constructor(uri, message) {
         super(message);
@@ -19,6 +36,7 @@ class PackageError extends Error {
 
 // Парсер манифестов
 const parser = {
+    logger,
     checkLoaded() { return true; },
     checkAwaitedPackages() { return true; },
     // Корневые страницы
@@ -32,7 +50,20 @@ const parser = {
     // Обработчик события запуска парсинга манифеста
     onStartReload: null,
     // Публичный корневой объект манифеста
-    manifest: null,
+    _manifest: null,
+    get manifest() {
+        return this._manifest;
+    },
+    set manifest(value) {
+        if(this._manifest && typeof value === 'object') {
+            for(let key in this._manifest) {
+                delete this._manifest[key];
+            }
+            Object.assign(this._manifest, value);
+        } else {
+            this._manifest = value;
+        }
+    },
     // Очищает незадействованные слои в текущей транзакции
     cleanLayers() {
         const result = [];
@@ -62,6 +93,27 @@ const parser = {
     stopLoad() {
         this.rebuildLayers();
         this.onReloaded && this.onReloaded(this);
+    },
+    pushToMergeMap({ path, location, source }) {
+        const structPath = (path || '/').split('/');
+        const storePath = structPath
+          .slice(0, sectionDeepLog[structPath[1] || '$default$'] + 1)
+          .join('/');
+    
+        let locations = this.mergeMap[storePath];
+    
+        !locations && (this.mergeMap[storePath] = locations = []);
+        locations.indexOf(location) < 0 && locations.push(location);
+    
+        if (source && typeof source === 'object') {
+          for (const key in source) {
+            this.pushToMergeMap({
+              path: `${path || ''}/${key}`,
+              location,
+              source: source[key]
+            });
+          }
+        }
     }
 };
 
@@ -79,16 +131,18 @@ parser.cleanLayers = function() {
 
 parser.mergeMap = new Proxy({}, {
     get(target, path) {
-        let node = parser.manifest;
-        if (!node || (typeof path !== 'string') || path.startsWith('__'))
+        if (typeof path !== 'string' || path.startsWith('__')) {
             return target[path];
+        }
+        let node = parser.manifest;
         let uri = null;
         const nodes = path.split('/');
         // if (path.endsWith('summary')) debugger;
         for (const i in nodes) {
+            if (!node) return target[path];
             const nodeId = nodes[i];
             if (!nodeId) continue;
-            if (typeof node === 'object') {
+            if (typeof node === 'object' && !Array.isArray(node)) {
                 uri = node.__uriOf__(nodeId);
             } else break;
             node = node?.[nodeId];
@@ -101,14 +155,16 @@ parser.mergeMap = new Proxy({}, {
 // Создает управляемый объект
 // destination - Объект с которым происходит объединение. Низкий приоритет.
 // source - Объект с которым происходит объединение. Высокий приоритет.
-function ManifestObject(destination, source, owner) {
+function ManifestObject(destination, source, owner, path) {
     // Если объект уже ранее создан другим слоем, встраиваемся в цепочку
     if (destination) {
         this.__proto__ = destination.__self__;
         // destination.__child__ = this;
+    } else {
+        parser.pushToMergeMap({ path, location: owner.uri });
     }
 
-    const makeProp = (propName, value, oldValue) => {
+    const makeProp = (propName, value, oldValue, path) => {
         if (Array.isArray(value)) {
             Object.defineProperty(this, propName, {
                 enumerable: true,
@@ -135,12 +191,13 @@ function ManifestObject(destination, source, owner) {
                     return result;
                 }
             });
+            parser.pushToMergeMap({ path, location: owner.uri, source: value });
         } else if (Boolean(value) && typeof value === 'object') {
             Object.defineProperty(this, propName, {
                 enumerable: true,
                 configurable: true,
                 writable: true,
-                value: createManifestObject(typeof oldValue === 'object' ? oldValue : null, value, owner)
+                value: createManifestObject(typeof oldValue === 'object' ? oldValue : null, value, owner, path)
             });
         } else {
             Object.defineProperty(this, propName, {
@@ -149,20 +206,21 @@ function ManifestObject(destination, source, owner) {
                 writable: true,
                 value
             });
+            parser.pushToMergeMap({ path, location: owner.uri });
         }
     };
 
     // создаем свойства слоя
     for (const propName in source) {
-        makeProp(propName, source[propName], destination?.[propName]);
+        makeProp(propName, source[propName], destination?.[propName], `${path || ''}/${propName}`);
     }
 
     owner.appendObject(this);
 }
 
 // Прокси для объектов манифестов
-const createManifestObject = (destination, source, owner) => {
-    const subject = new ManifestObject(destination, source, owner);
+const createManifestObject = (destination, source, owner, path) => {
+    const subject = new ManifestObject(destination, source, owner, path);
     let $prototype = null;
 
     // Устанавливает прототип по свойству $prototype
@@ -217,6 +275,7 @@ const createManifestObject = (destination, source, owner) => {
 
 // Объект файла манифеста
 function ManifestLayer(owner) {
+    parser.logger.log(`manifest layer ${owner?.uri || '/'} created`, LOG_TAG, 'verbose');
     // Текущий идентификатор ресурса слоя
     this.uri = null;
     // Текущий статус слоя
@@ -251,6 +310,7 @@ function ManifestLayer(owner) {
 
     // Подключаем импортируемые манифесты
     const imports = () => {
+        parser.logger.log(`manifest imports: ${this.manifest.imports || []}`, LOG_TAG, 'verbose');
         return new Promise((success, reject) => {
             const imports = this.manifest.imports || [];
             const limit = Math.max(imports.length, this.imported.length);
@@ -269,7 +329,7 @@ function ManifestLayer(owner) {
                 } else if (imported_?.uri === !!uri) { // !!!!!!!!!!!!!!!!!!!!
                     const message = `Манифест [${uri}] уже подключен в [${parser.loaded[uri].parent.uri}].`;
                     // eslint-disable-next-line no-console
-                    console.warn(message);
+                    parser.logger.log(message, LOG_TAG, 'warn');
                 } else if (uri !== imported_?.uri) { // Если слой занят другим манифестом перестраиваем его или создаем новый
                     ++counter;
                     !imported_ && (this.imported[i] = imported_ = new ManifestLayer(this));
@@ -289,10 +349,13 @@ function ManifestLayer(owner) {
     // Монтирует слой в стек
     this.mounted = (parent) => {
         rootObject = createManifestObject(parent?.object, this.manifest, this);
+        parser.pushToMergeMap({ path: '/', location: this.uri });
     };
 
     // Загружает слой 
     this.reload = (uri) => {
+        parser.logger.log(`manifest layer ${uri || '/'} is reloading...`, LOG_TAG, 'verbose');
+
         return new Promise((success, reject) => {
             // Указываем в рамках какой транзакции преобразование
             this.transaction = parser.transaction;
@@ -340,7 +403,8 @@ function ManifestLayer(owner) {
 parser.registerError = function(e, uri) {
     const errorPath = `$errors/requests/${new Date().getTime()}`;
     // eslint-disable-next-line no-console
-    console.error(e, `Ошибка запроса [${errorPath}:${uri}]`, e);
+    parser.logger.log(`Ошибка запроса [${errorPath}:${uri}] ${e}`, LOG_TAG, 'error');
+    parser.pushToMergeMap({path: errorPath, location: uri});
     try {
         if (typeof e === 'string') e = JSON.parse(e);
     } catch (e) { true; }
@@ -407,6 +471,8 @@ parser.findLayers = function(callback) {
 };
 
 parser.pushRequest = function(uri, owner) {
+    parser.logger.log(`manifest layer ${uri || '/'} added in queue`, LOG_TAG, 'verbose');
+
     // Проверяем не загружен ли уже ресурс
     const loadedLayer = this.findLayers((layer) => {
         return (layer !== owner) && (layer.transaction === parser.transaction) && (layer.uri === uri);
@@ -439,6 +505,7 @@ parser.pushRequest = function(uri, owner) {
 
 // Пересобирает слои из графа страниц
 parser.rebuildLayers = function() {
+    parser.logger.log(`rebuilding layers...`, LOG_TAG, 'verbose');
     let level = 0;
 
     // Страницы ожидающие разрешения зависимостей
@@ -471,6 +538,7 @@ parser.rebuildLayers = function() {
 
     // Функция монтирования слоя
     const mountLayer = (layer) => {
+        parser.logger.log(`layer ${layer.uri || '/'} is mounted`, LOG_TAG, 'verbose');
         layer.mounted(this.layers[level - 1]);
         this.layers[level] = layer;
         ++level;
@@ -478,6 +546,8 @@ parser.rebuildLayers = function() {
 
     // Функция разрешения зависимостей
     const resolveDeps = (layer) => {
+        parser.logger.log(`resolveDeps in ${layer.uri || '/'}`, LOG_TAG, 'verbose');
+
         // Если все зависимости разрешены
         if (getUnresolvedDeps(layer)) {
             captives.indexOf(layer) < 0 && captives.push(layer); // Если не вышло, записываемся в ждуны
@@ -571,7 +641,7 @@ parser.onChange = async function(sources) {
         this.onReloaded && this.onReloaded(this);
     } else {
         // eslint-disable-next-line no-console
-        console.info('>>>>>> No found layer for ', sources);
+        parser.logger.log(`No found layer for ${sources}`, LOG_TAG, 'info');
     }
 };
 
@@ -579,6 +649,7 @@ parser.onChange = async function(sources) {
 // Импорт манифеста по идентификатору ресурса
 //	uri - идентификатор ресурса
 parser.import = async function(uri) {
+    parser.logger.log(`import manifest ${uri}`, LOG_TAG, 'info');
     try {
         // Создаем рутовую страницу
         const rooLayer = new ManifestLayer();

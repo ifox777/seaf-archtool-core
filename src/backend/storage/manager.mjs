@@ -15,7 +15,7 @@ import datasetsWarmup from '../cluster/datasets-warmup.mjs';
 
 const LOG_TAG = 'storage-manager';
 
-
+manifestParser.logger = logger;
 manifestParser.cache = cache;
 manifestParser.onError = (error) => {
 	logger.error(`Error of loading manifest ${error}`, LOG_TAG);
@@ -66,7 +66,7 @@ export default {
 				for(let nRule in manifest?.roles) {
 					if(app.new_rules[rule] === nRule) {
 						mergeRules = mergeRules.concat(manifest?.roles[nRule]);
-						ids.push(nRule)
+						ids.push(nRule);
 					}
 				}
 			}
@@ -92,7 +92,7 @@ export default {
 			await manifestParser.stopLoad();
 		};
 
-		let createRoleManifest = async function () {
+		let createRoleManifest = async function() {
 			try {
 				// загружаю основной файл с ролями
 				const {URI} =  global.$roles;
@@ -111,7 +111,7 @@ export default {
 			} catch (e) {
 				this.registerError(e, e.uri || uri);
 			}
-		}
+		};
 
 		await createManifest();
 

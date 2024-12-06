@@ -11,6 +11,7 @@ import cluster from 'node:cluster';
 import {Worker} from 'node:worker_threads';
 import storeManager from './storage/manager.mjs';
 import {NodeStatus, ClusterCache} from './cluster/cache.mjs';
+import storageCache from './storage/cache.mjs';
 
 
 const LOG_TAG = 'cluster';
@@ -18,6 +19,9 @@ const LOG_TAG = 'cluster';
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 
 function startWorker(cluster, manifest = null) {
+    // Пришлось переопределить переменную окружения в текущем процессе. Переданные через options env игнорировались.
+    // const workerNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_WORKER });
+    process.env.NODE_OPTIONS = process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_WORKER;
     const newWorker = cluster.fork();
     newWorker.once('online',
         () => setTimeout(
@@ -29,6 +33,8 @@ function startWorker(cluster, manifest = null) {
 async function applyManifest(app, manifest) {
     if (manifest === null)
         return;
+
+    await storageCache.clearMemoryCache();
 
     await storeManager.applyManifest(app, manifest, true, false);
 
@@ -85,10 +91,22 @@ if (cluster.isPrimary) {
 
     const nodeId = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
     logger.log(`Master ${process.pid} with nodeId=${nodeId} is running`, LOG_TAG, 'info');
+    logger.log(`Primary process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
+
 
     const noRequestsOnLoading = (process.env.VUE_APP_DOCHUB_CLUSTER_NO_REQUESTS_ON_LOADING || 'off') === 'on';
 
-    new Worker('./src/backend/cluster/liveness.mjs');
+    let livenessWorker;
+    const livenessNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_LIVENESS });
+    let startLivenessWorker = () => livenessWorker =
+        new Worker('./src/backend/cluster/liveness.mjs', {
+            env: livenessNodeEnv
+        });
+    startLivenessWorker();
+    livenessWorker.on('exit', (code) => {
+        logger.log(`Liveness worker died with code: ${code}. Restarting...`, LOG_TAG, 'warn');
+        startLivenessWorker();
+    });
 
     let manifest = null;
 
@@ -116,7 +134,6 @@ if (cluster.isPrimary) {
     }
 
     // Пробуем перезапустить рабочие воркеры, если они отвалились.
-
     cluster.on('exit', (worker) => {
         logger.log(`Worker ${worker.process.pid} died, restarting`, LOG_TAG, 'warn');
         startWorker(cluster, manifest);
@@ -130,7 +147,10 @@ if (cluster.isPrimary) {
             return;
         }
 
-        const manifestLoader = new Worker('./src/backend/cluster/manifest-loader.mjs');
+        const manifestLoaderNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_RELOAD });
+        const manifestLoader = new Worker('./src/backend/cluster/manifest-loader.mjs', {
+            env: manifestLoaderNodeEnv
+        });
         isLoading = true;
         cache.updateCommandState('loading manifest');
         spreadReadyz({code: 503, message: {status: 'Loading manifest'}});
@@ -201,6 +221,8 @@ if (cluster.isPrimary) {
     });
 
 } else {
+
+    logger.log(`Worker process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
 
     const app = express();
     const serverPort = process.env.VUE_APP_DOCHUB_BACKEND_PORT || 3030;
