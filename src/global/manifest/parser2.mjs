@@ -6,6 +6,7 @@ import cache from './services/cache.mjs'; // Сервис управления �
 import logger from './services/logger.mjs'; // Сервис управления логами
 import * as semver from 'semver'; // Управление версиями  
 import prototype from './prototype.mjs';
+import findNullPaths from '../helpers/object.mjs' 
 
 const LOG_TAG = 'manifest-parser';
 
@@ -382,6 +383,11 @@ function ManifestLayer(owner) {
             parser.pushRequest(uri, this).then((manifest) => {
                 // Сохраняем полученные данные манифеста
                 this.manifest = manifest;
+                const nullPaths = findNullPaths(manifest);
+
+                nullPaths.forEach(path => {
+                  parser.logger.log(`Have a null key in ${path}`, LOG_TAG, 'warn');
+                })
                 // Проверяем пустой ли манифест
                 if (!manifest) {
                     // todo возможно стоит сообщать о том, что подключен пустой манифест
