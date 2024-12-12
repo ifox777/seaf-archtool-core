@@ -122,9 +122,7 @@
         this.$refs['dots-btn'].$attrs['aria-expanded'] = false;
 
         setTimeout(() => {
-          if(env.isPlugin(Plugins.vscode)) {
-            window.$PAPI.print(window.document.documentElement.outerHTML);
-          } else window.print();
+          window.print();
         }, 50);
       },
       handleDrawer(value) {
