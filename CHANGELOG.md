@@ -1,3 +1,12 @@
+## v3.15.1
+
+### Новые фичи:
+- **seaf-archtool-ideplugin-vscode**: добавлена функция печати
+
+### Исправлены ошибки:
+- **seaf-archtool-ideplugin-vscode**: некорректно обрабатывались datasets
+
+
 ## v3.15.0
 
 ### Новые фичи:
@@ -8,7 +17,6 @@
 - **seaf-archtool-ideplugin-jetbrains**: кеширование datasets
 - **seaf-archtool-ideplugin-vscode**: кеширование datasets
 - добавлено API мутации манифеста
--  добавлена функция печати
 
 ### Исправлены ошибки:
 - устранены критические и средние уязвимости, выявленные SAST
