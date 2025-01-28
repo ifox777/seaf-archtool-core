@@ -176,6 +176,7 @@
         this.loading = true;
 
         // ************************** SOURCE DATA **************************
+        this.origin = this.profile.origin ? await this.pullData({...this.profile, source: '($)'}) : null;
         let sourceData = await this.pullData();
 
         if (!sourceData || !sourceData?.body) {
@@ -418,10 +419,28 @@
             slices.map((slice, ind) => ({ [pathList[ind]]: slice }))
           )
           .then((slices) => Object.assign({}, ...slices))
-          .then((slicedData) => {
+          .then(async(slicedData) => {
             this.mergeDataTable(slicedData);
 
             for (let path in slicedData) {
+              const formatItem = this.profile.format ? this.profile.format.filter(({ path: pathToFormat }) => path === pathToFormat)[0] : null;
+              if (formatItem) {
+                const { entities: entitiesToFormat  } = formatItem;
+                for(let entity of Object.keys(slicedData[path])) {
+                  if(entitiesToFormat.includes(entity)) {
+                    try {
+                      slicedData[path][entity] = await this.pullData(
+                        formatItem.source,
+                        null, 
+                        null,
+                        Object.assign({[entity]: slicedData[path][entity]}, this.origin)
+                      );
+                    } catch {
+                      throw new Error();
+                    }
+                  }
+                }
+              }
               slicedData[path] = yaml.stringify(slicedData[path]);
             }
 
@@ -436,7 +455,8 @@
             for (let path in updatedSlicedData) {
               this.putContent(path, updatedSlicedData[path]);
             }
-          });
+          })
+          .catch(() => this.activeDialog = { type: 'error', message: 'Произошла ошибка при попытки трансформации данных. Проверте возможность применения описанного JSONata выражения для данных таблицы' });
       }
 
     }
