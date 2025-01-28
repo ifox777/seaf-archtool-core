@@ -379,7 +379,12 @@ function ManifestLayer(owner) {
             // Устанавливаем текущий идентификатор ресурса
             this.uri = uri;
             // Отправляем загрузку манифеста в очередь
-            parser.pushRequest(uri, this).then((manifest) => {
+            parser.pushRequest(uri, this)
+            .catch((e) => {
+                this.error = e;
+                return null;
+            })
+            .then((manifest) => {
                 // Сохраняем полученные данные манифеста
                 this.manifest = manifest;
                 // Проверяем пустой ли манифест
@@ -390,7 +395,7 @@ function ManifestLayer(owner) {
                 }
                 // Загружаем все импорты
                 imports().then(success).catch(reject);
-            }).catch(reject);
+            });
         });
     };
 
@@ -522,7 +527,7 @@ parser.pushRequest = function(uri, owner) {
 
 // Пересобирает слои из графа страниц
 parser.rebuildLayers = function() {
-    parser.logger.log(`rebuilding layers...`, LOG_TAG, 'verbose');
+    parser.logger.log('rebuilding layers...', LOG_TAG, 'verbose');
     let level = 0;
 
     // Страницы ожидающие разрешения зависимостей
@@ -597,10 +602,11 @@ parser.rebuildLayers = function() {
 
     const expandItem = (item) => {
         try {
+            if(item.error) throw new Error();
             item.imported.map(expandItem);
             resolveDeps(item);
         } catch (e) {
-            this.registerError(e, e?.uri || item.uri);
+            parser.registerError(item.error || e, e?.uri || item.uri);
         }
     };
 
