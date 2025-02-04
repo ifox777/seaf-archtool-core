@@ -131,9 +131,6 @@ export default {
 		logger.log('Full reload is done', LOG_TAG, 'info');
 		const result = {
 			manifest: baseManifest,
-			onChange: manifestParser?.onChange,
-			findLayers: manifestParser?.findLayers,
-			rebuildLayers: manifestParser?.rebuildLayers,
 			rootLayers: manifestParser?.rootLayers,
 			layers: manifestParser?.layers,
 			hash: objectHash(baseManifest), // HASH состояния для контроля в кластере

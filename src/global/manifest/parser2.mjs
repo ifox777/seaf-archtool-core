@@ -115,7 +115,7 @@ const parser = {
         if (isAffected) {
             // Вызываем слушателя начала обновления данных в манифесте
             this.onStartReload && this.onStartReload();
-            this.rebuildLayers();
+            parser.rebuildLayers.call(this);
             // Вызываем слушателя окончания обновления данных в манифесте
             this.onReloaded && this.onReloaded(this);
         } else {
