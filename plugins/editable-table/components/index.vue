@@ -86,9 +86,8 @@
   import NewRowCard from './NewRowCard.vue';
 
   import {
-    mergeHeaders,
-    parseSelectOptions,
-    prepareTableData
+    formatHeaderOptions,
+    mergeHeaders
   } from '../lib/helpers';
 
   export default {
@@ -136,7 +135,6 @@
           maxWidth: 'auto',
           pageSize: this.profile.page_size ?? 20
         }
-
       };
     },
 
@@ -146,7 +144,7 @@
 
     methods: {
       createNewRow(rowID) {
-        this.tableData = {...this.tableData, [rowID]: {}};
+        this.tableData = { ...this.tableData, [rowID]: {} };
         this.activeDialog = null;
       },
 
@@ -217,7 +215,8 @@
             width = 'auto',
             pinned = false,
             style = {},
-            styles = {}
+            styles = {},
+            fn
           } = headers[i];
 
           if (!value) {
@@ -239,6 +238,7 @@
             filterable: this.profile.filtration === false ? false : filterable,
             width,
             pinned,
+            fn,
             styles: {
               _default: style,
               ...styles
@@ -282,42 +282,32 @@
           }
 
           if (type === 'select' || type === 'multiple-select') {
-            if (!options) {
+            let headerOption = options;
+            if (typeof options === 'string') {
+              try {
+                headerOption = await this.pullData({ ...this.profile, source: options });
+              } catch (e) {
+                headerOption = null;
+              }
+            } 
+            const formatedOptions = formatHeaderOptions(headerOption);
+            if(!formatedOptions) {
               this.activeDialog = {
                 type: 'error',
-                message: `Не указаны опции для селектора ("options"). Проверте значение "options" для ${value}`
+                message: `
+                Проверте значение "options" для "header/${value}".
+                Допустимое значение - массив с объектами формата: 
+                {"value": "идетификатор / обязательное значение", "text": "отражаемое имя / необязательное значение"}
+                `
               };
               return this.loading = false;
             }
-            if (typeof options === 'string') {
-              const jsonata = `
-                (
-                  $."${options}"
-                )
-              `;
-              try {
-                const res = await this.pullData(jsonata);
-                if (!res) {
-                  this.activeDialog = {
-                    type: 'error',
-                    message: `Не удалось получить "${value}/options" по идентификатору ${jsonata}`
-                  };
-                  return this.loading = false;
-                }
-                formatedHeaders[value].options = parseSelectOptions(res);
-              } catch (err) {
-                this.activeDialog = {
-                  type: 'error',
-                  message: `JSONata запрос "${jsonata}" завершился с ошибкой. Проверте значение в "headers/${value}/options"`
-                };
-                return this.loading = false;
-              }
-            }
+            formatedHeaders[value].options = formatedOptions;
           }
         }
 
         // ************************** DATA **************************
-        const tableData = prepareTableData(body, formatedHeaders);
+        const tableData = await this.prepareTableData(body, formatedHeaders);
 
         this.tableData = tableData;
         this.tableHeaders = formatedHeaders;
@@ -345,6 +335,49 @@
           });
       },
 
+      async prepareTableData(data, headers) {
+        const dataTable = {};
+
+        for (let rowID in data) {
+          const row = data[rowID];
+
+          if (dataTable[rowID] === undefined) {
+            dataTable[rowID] = {};
+          }
+
+          for (let headerID in headers) {
+            const { type, fn } = headers[headerID];
+
+            if (type === 'checkbox') {
+              dataTable[rowID][headerID] = !!row[headerID];
+              continue;
+            } else if (type === 'link' && row[headerID]) {
+              let formatedLink;
+              if (typeof row[headerID] === 'string') {
+                formatedLink = [{ href: row[headerID], text: row[headerID] }];
+              } else if (Array.isArray(row[headerID])) {
+                formatedLink = row[headerID];
+              } else if (typeof row[headerID] === 'object') {
+                formatedLink = [row[headerID]];
+              }
+              dataTable[rowID][headerID] = formatedLink;
+              continue;
+            } else if (type === 'fn') {
+              dataTable[rowID][headerID] = Object.create({
+                tableRow: dataTable[rowID],
+                get rowOrigin() {
+                  return {...dataTable[rowID], [headerID]: null};
+                },
+                fn
+              }); 
+              continue;
+            }
+            dataTable[rowID][headerID] = row[headerID] ?? null;
+          }
+        }
+        return dataTable;
+      },
+
       mergeDataTable(slicedData) {
         for (let rowID in this.tableData) {
           const tableRow = this.tableData[rowID];
@@ -359,6 +392,10 @@
             const { path, entity } = save;
 
             let tableValue = tableRow[headerID];
+            
+            if(type === 'fn') {
+              tableValue = tableRow[headerID].computed;
+            } 
 
             if (type === 'checkbox' && !tableValue) {
               tableValue = false;
@@ -425,16 +462,15 @@
             for (let path in slicedData) {
               const formatItem = this.profile.format ? this.profile.format.filter(({ path: pathToFormat }) => path === pathToFormat)[0] : null;
               if (formatItem) {
-                const { entities: entitiesToFormat  } = formatItem;
-                for(let entity of Object.keys(slicedData[path])) {
-                  if(entitiesToFormat.includes(entity)) {
+                const { entities: entitiesToFormat } = formatItem;
+                for (let entity of Object.keys(slicedData[path])) {
+                  if (entitiesToFormat.includes(entity)) {
                     try {
-                      slicedData[path][entity] = await this.pullData(
-                        formatItem.source,
-                        null, 
-                        null,
-                        Object.assign({[entity]: slicedData[path][entity]}, this.origin)
-                      );
+                      slicedData[path][entity] = await this.pullData({
+                        ...this.profile,
+                        origin: {...this.profile.origin, [entity]: slicedData[path][entity]},
+                        source: formatItem.source
+                      });
                     } catch {
                       throw new Error();
                     }
