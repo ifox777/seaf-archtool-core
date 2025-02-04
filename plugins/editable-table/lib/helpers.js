@@ -38,47 +38,15 @@ export function mergeHeaders(targetList, sourceList) {
   return targetList;
 }
 
-export function parseSelectOptions(options) {
-  const parsedOptions = [];
-  for (let value in options) {
-    const text = options[value].type ?? value;
-    parsedOptions.push({ value, text });
+export function formatHeaderOptions(optionList) {
+  if (!Array.isArray(optionList)) return null;
+  const formatedOptions = [];
+  for (let i = 0; i < optionList.length; i++) {
+    const { value, text } = optionList[i];
+    if (!value) return null;
+    formatedOptions.push({ value, text: text ?? value });
   }
-  return parsedOptions;
-}
-
-export function prepareTableData(data, headers) {
-  const dataTable = {};
-
-  for (let rowID in data) {
-    const row = data[rowID];
-
-    if (dataTable[rowID] === undefined) {
-      dataTable[rowID] = {};
-    }
-
-    for (let headerID in headers) {
-      const { type } = headers[headerID];
-
-      if (type === 'checkbox') {
-        dataTable[rowID][headerID] = !!row[headerID];
-        continue;
-      } else if (type === 'link' && row[headerID]) {
-        let formatedLink;
-        if (typeof row[headerID] === 'string') {
-          formatedLink = [{ href: row[headerID], text: row[headerID] }];
-        } else if (Array.isArray(row[headerID])) {
-          formatedLink = row[headerID];
-        } else if (typeof row[headerID] === 'object') {
-          formatedLink = [row[headerID]];
-        }
-        dataTable[rowID][headerID] = formatedLink;
-        continue;
-      }
-      dataTable[rowID][headerID] = row[headerID] ?? null;
-    }
-  }
-  return dataTable;
+  return formatedOptions;
 }
 
 export function checkIsValueEmpty(value) {
