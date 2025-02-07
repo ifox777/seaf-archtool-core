@@ -7,9 +7,11 @@ const loggingLevels = {
 	}
 };
 
-const loggingTransports = [
-	new transports.File({ filename: global.$logger.perfLogfile })
-];
+const loggingTransports = [];
+
+if (global.$logger.perfLogfile) {
+	loggingTransports.push(new transports.File({ filename: global.$logger.perfLogfile }));
+}
 
 if (process.env.VUE_APP_DOCHUB_PERF_TO_CONSOLE === 'on') {
 	loggingTransports.push(new transports.Console());
