@@ -9,7 +9,7 @@ const performanceLoggerEnabled = process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.
 
 const logger = loggerEnabled ? winston : defaultLogger;
 
-const performanceLogger = performanceLoggerEnabled ? new PerformanceLogger(logger) : null;
+const performanceLogger = performanceLoggerEnabled ? new PerformanceLogger(logger, performanceRecorder) : null;
 const jsonataPerformanceLogger = performanceLoggerEnabled ? new PerformanceLogger(jsonataLogger, performanceRecorder) : null;
 
 export { jsonataLogger, logger, performanceLogger, jsonataPerformanceLogger };

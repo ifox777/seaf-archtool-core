@@ -16,6 +16,8 @@ const INIT_DURATION = {
 	markSweep: 0
 };
 
+const currentDatasets = new Set();
+
 let accumNum = {...INIT_NUMBERS};
 let accumDur = {...INIT_DURATION};
 
@@ -37,6 +39,12 @@ export default Object.assign(object, recorder, {
 		accumNum[ops]++;
 		accumDur[ops] += duration;
 	},
+	addDataset(dataset) {
+		currentDatasets.add(dataset);
+	},
+	removeDataset(dataset) {
+		currentDatasets.delete(dataset);
+	},
     start() {
         if (!this.observer) return;
         this.observer.observe({ entryTypes: ['gc'] });
@@ -49,6 +57,7 @@ export default Object.assign(object, recorder, {
                 this.perfLogger.log(`${funcId} called ${this.jsonataStore[funcId].count} times, took ${this.jsonataStore[funcId].duration.toFixed(2)} ms`, 'jsonata', 'debug');
                 delete this.jsonataStore[funcId];
             }
+			if (currentDatasets.size) this.perfLogger.log(`Current datasets: ${[...currentDatasets].join(', ')}`, 'datasets', 'debug');
             this.perfLogger.log(`RSS: ${(mem.rss / 1024 / 1024).toFixed(2)} MB`, 'memory', 'debug');
             this.perfLogger.log(`Used heap: ${(mem.heapUsed / 1024 / 1024).toFixed(2)} MB`, 'memory', 'debug');
             accumNum = {...INIT_NUMBERS};

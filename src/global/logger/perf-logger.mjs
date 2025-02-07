@@ -15,7 +15,7 @@ export class PerformanceLogger {
     }
     
     getDatasetLogger(dataset) {
-        return new DatasetLogger(this.logger, this.getTimeStamp, this.getMemory, dataset);
+        return new DatasetLogger(this.logger, this.getTimeStamp, this.getMemory, this.recorder, dataset);
     }
 
     getJsonataLogger(functionId, params) {
@@ -80,12 +80,19 @@ class JsonataLogger extends CommonLogger {
 }
 
 class DatasetLogger extends CommonLogger {
-    constructor(logger, getTimeStamp, getMemory, dataset) {
+    constructor(logger, getTimeStamp, getMemory, recorder, dataset) {
         super(logger, getTimeStamp, getMemory);
         this.dataset = dataset;
+        this.recorder = recorder;
+    }
+
+    setStart() {
+        super.setStart();
+        this.recorder?.addDataset(this.dataset);
     }
 
     setEnd() {
         super.setEnd(`Dataset ${this.dataset} loaded`, 'datasets-perf');
+        this.recorder?.removeDataset(this.dataset);
     }
 }
