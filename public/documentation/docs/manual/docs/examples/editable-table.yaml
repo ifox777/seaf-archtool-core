@@ -1,7 +1,65 @@
 docs:
-  dochub.editable-table.preset:
+  dochub.editable-table.base:
     type: editable-table
     # type - Тип документа
+
+    origin:
+      # Может быть использовано любое JSONata выражение для получение данных из архитектурного озера
+      # Для ознакомления с ожидаемой структурой данных выражение возращает готовые данные
+      body: >
+        ({
+          "row_1": {
+            "ID": 1,
+            "name": "Иванов Иван Иванович",
+            "age": 10,
+            "ice_cream": "vanilla",
+            "smile": true,
+            "color": ["blue", "white"],
+            "link": {
+              "href": "/",
+              "text": "Home"
+            }
+          },
+          "row_2": {
+            "ID": 2,
+            "name": "Семенов Семен Семенович",
+            "age": 20,
+            "smile": false,
+            "color": ["red"],
+            "link": [
+              {
+                "href": "https://www.google.ru/",
+                "text": "Google"
+              },
+              {
+                "href": "https://ya.ru/",
+                "text": "Яндекс"
+              }
+            ]
+          },
+          "row_3": {
+            "ID": 3,
+            "name": "Петров Петр Петрович",
+            "age": 80,
+            "ice_cream": "chocolate",
+            "smile": true
+          },
+          "row_4": {
+            "ID": 4,
+            "name": "Александров Александр Александрович",
+            "age": 30,
+            "color": ["green"],
+            "link": "https://www.google.ru/"
+          }
+        })
+      color_options: >
+        ([
+          {"value": "red", "text": "Красный"},
+          {"value": "green", "text": "Зеленый"},
+          {"value": "blue", "text": "Синий"},
+          {"value": "white", "text": "Белый"}
+        ])
+
     page_size: 5
     # page_size - Количество строк на странице
     # Дефолтное значение:  20
@@ -40,7 +98,7 @@ docs:
         type: text
         # type - Тип вывода ячеек для указанной колонки
         # Дефолтное значение:  text
-        # Допустимые значения: text / select / multiple-select / checkbox
+        # Допустимые значения: text / select / multiple-select / checkbox / link / fn
 
       - value: name
         text: Имя
@@ -48,7 +106,7 @@ docs:
         # Дефолтное значение: подставляется из значения value
         pinned: true
         # pinned - Позволяет закрепить колонку при горизонтальном скроле
-        # Дефолтное значение:  true
+        # Дефолтное значение:  false
         # Допустимые значения: true / false
         # При "pinned: true" необходимо явно установить значение для "width"
         width: 250px
@@ -108,7 +166,8 @@ docs:
         options:
           # options - опции для типа "select" и "multiple-select"
           # Обязательное для "select" и "multiple-select"
-          # Допустимые значения: идентификатор опций в архитектуре или объект вида:
+          # Допустимые значения: массив объектов, с обязательным полем `value` (идентфикатор) и опциональным `text` (значение отражаемое в таблице)
+          # Допустимые значения: так же значением может быть JSONata выражение (или origin), выполненеи которого вернет аналогичную структуру
           - value: vanilla
             text: ванильное
           - value: chocolate
@@ -130,12 +189,12 @@ docs:
         text: Цвет
         width: 200px
         type: multiple-select
-        options: color-options
-        # Пример и формат использования опции - идентификатора
+        options: >
+          (color_options)
 
       - value: smile
         text: Улыбнулся
-        width: 100px
+        width: 150px
         type: checkbox
 
       - value: link
@@ -162,58 +221,14 @@ docs:
         #       }
         #   ]
 
+    # Результатом выполнения выражения в source ожидается объект с обязательным полем body и опциональным headers
+    # См. origin/body
     source: >
       (
-        $body := {
-          "row_1": {
-              "ID": 1, 
-              "name": "Иванов Иван Иванович", 
-              "age": 10, 
-              "ice_cream": "vanilla",
-              "smile": true,
-              "color": ["blue", "white"],
-              "link": {
-                "href": "/",
-                "text": "Home"
-              }
-          },
-          "row_2": {
-              "ID": 2, 
-              "name": "Семенов Семен Семенович", 
-              "age": 20,
-              "smile": false,
-              "color": ["red"],
-              "link": [
-                {
-                  "href": "https://www.google.ru/",
-                  "text": "Google"
-                },
-                {
-                  "href": "https://ya.ru/",
-                  "text": "Яндекс"
-                }
-              ]
-          },
-          "row_3": {
-              "ID": 3, 
-              "name": "Петров Петр Петрович", 
-              "age": 80,
-              "ice_cream": "chocolate",
-              "smile": true
-          },
-          "row_4": {
-              "ID": 4, 
-              "name": "Александров Александр Александрович", 
-              "age": 30, 
-              "color": ["green"],
-              "link": "https://www.google.ru/"
-          }
-        };
-
-        {"body": $body}
+        {"body": body}
       )
 
-  dochub.editable-table.preset-2:
+  dochub.editable-table.example-1:
     type: editable-table
     filtration: false
     headers:
@@ -246,13 +261,3 @@ docs:
           "body": $body
         }
       )
-
-color-options:
-  red:
-    type: Красный
-  green:
-    type: Зеленый
-  blue:
-    type: Синий
-  white:
-    type: Белый
