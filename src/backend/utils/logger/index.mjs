@@ -1,21 +1,15 @@
 import winston from './logger.mjs';
 import jsonataLogger from './jsonata-logger.mjs';
+import { PerformanceLogger } from './perf-logger.mjs';
+import defaultLogger from '../../../global/logger/logger.mjs';
+import performanceRecorder from './perf-recorder.mjs';
 
-const logger = process.env.VUE_APP_DOCHUB_LOGGER_ENABLE?.toLowerCase() === 'on'
-    ? winston 
-    : {
-        log(text, tag = '', level = 'info') {
-            // eslint-disable-next-line no-console
-            console.log(`${Date.now()} [${level}]:${tag}:${text}`);
-        },
-        info(text, tag = '') {
-            // eslint-disable-next-line no-console
-            console.info(`${Date.now()} [info]:${tag}:${text}`);
-        },
-        error(text, tag = '') {
-            // eslint-disable-next-line no-console
-            console.error(`${Date.now()} [error]:${tag}:${text}`);
-        }
-    };
+const loggerEnabled = process.env.VUE_APP_DOCHUB_LOGGER_ENABLE?.toLowerCase() === 'on';
+const performanceLoggerEnabled = process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.toLowerCase() === 'on';
 
-export { jsonataLogger, logger };
+const logger = loggerEnabled ? winston : defaultLogger;
+
+const performanceLogger = performanceLoggerEnabled ? new PerformanceLogger(logger) : null;
+const jsonataPerformanceLogger = performanceLoggerEnabled ? new PerformanceLogger(jsonataLogger, performanceRecorder) : null;
+
+export { jsonataLogger, logger, performanceLogger, jsonataPerformanceLogger };

@@ -116,7 +116,7 @@ function prepareResult(handler, result) {
     return result;
 }
 
-export default (queryDriver, functions) => {
+export default (queryDriver, functions, performanceLogger) => {
     const result = {};
 
     for (const funcId in functions) {
@@ -126,6 +126,8 @@ export default (queryDriver, functions) => {
             executor: null
         };
         result[funcId] = async(...params) => {
+            const logger = performanceLogger?.getJsonataLogger(funcId, params);
+            logger?.setStart();
             !func.validators && makeValidators(func);
             const input = prepareParams(func, params);  // Подготавливаем параметры и проверяем их на корректность
             let doRebuildQuery = !func.executor;
@@ -151,7 +153,9 @@ export default (queryDriver, functions) => {
             }
             const result = await func.executor.evaluate(input.context);
             func.funcs = input.funcs;
-            return prepareResult(func, result);         // Проверяем результат на корректность
+            const output = prepareResult(func, result);
+            logger?.setEnd(output);
+            return output;
         };
     }
 

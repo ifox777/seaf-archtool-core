@@ -14,6 +14,7 @@ import uriTool from '../helpers/uri.mjs';
 import datasetsWarmup from '../cluster/datasets-warmup.mjs';
 import menuWarmup from '../cluster/menu-warmup.mjs';
 import {BaseEntities} from '../../global/entities/entities.mjs';
+import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
 
 const LOG_TAG = 'storage-manager';
 
@@ -42,7 +43,7 @@ export default {
 
 		jsonataDriver.customFunctions = () => {
 			if (!this.cacheFunction)
-				this.cacheFunction = jsonataFunctions(jsonataDriver, storage.functions || {});
+				this.cacheFunction = jsonataFunctions(jsonataDriver, storage.functions || {}, jsonataPerformanceLogger);
 			return this.cacheFunction;
 		};
 

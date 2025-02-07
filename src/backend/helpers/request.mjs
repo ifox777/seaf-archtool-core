@@ -5,7 +5,7 @@ import yaml from 'yaml';
 import uriTool from './uri.mjs';
 import gitlab from './gitlab.mjs';
 import bitbucket from './bitbucket.mjs';
-import { logger } from '../utils/logger/index.mjs';
+import { performanceLogger, logger } from '../utils/logger/index.mjs';
 import xml from '../../global/helpers/xmlparser.mjs';
 
 const REQUEST_TAG = 'request';
@@ -66,6 +66,8 @@ function getContentType(url) {
 //  baseUIR     - базовый URI 
 //  response    - Express response. Если установлен, то запрос будет работать как прокси.
 async function request(url, baseURI, response, params = {}) {
+    const requestLogger = performanceLogger?.getRequestLogger(url);
+    requestLogger?.setStart();
     // Разбираем URL
     let uri = null;
     if (baseURI) {
@@ -95,6 +97,7 @@ async function request(url, baseURI, response, params = {}) {
             } else if (contentType === CONTENT_TYPE_XML) {
                 result.data = xml.parse(result.data);
             }
+            requestLogger?.setEnd();
             return result;
         }
     } // Если запрос по http / https
@@ -106,7 +109,7 @@ async function request(url, baseURI, response, params = {}) {
                 result = await axios({ url, responseType: 'stream', ...params });
                 const contentType = getContentType(url);
                 contentType && response.setHeader('content-type', contentType);
-                return result.data.pipe(response);
+                return result.data.pipe(response).finally(() => requestLogger?.setEnd());
             } catch (e) {
                 logger.error(`Error of request [${url}] with error [${e.message}]`, REQUEST_TAG);
                 response.status(e?.response?.status || 500);
@@ -114,9 +117,10 @@ async function request(url, baseURI, response, params = {}) {
                     error: 'Error of request to original source.'
                 });
             }
+            requestLogger?.setEnd();
             return result;
         } else
-            return await axios({ url });
+            return await axios({ url }).finally(() => requestLogger?.setEnd());
     }
     // Если запрос к GitLab
     else if (uri.protocol === 'gitlab:') {
