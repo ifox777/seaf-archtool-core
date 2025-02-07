@@ -4,6 +4,8 @@ import jsonataFunctions from '@global/jsonata/functions.mjs';
 import env from '@front/helpers/env';
 import requests from '@front/helpers/requests';
 import datasets from '@front/helpers/datasets';
+import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
+import logger from '@global/logger/logger.mjs';
 
 jsonataDriver.getDatasetDriver = () => datasets();
 
@@ -18,6 +20,8 @@ function resolveJSONataRequest(ID, params) {
     }
     return result;
 }
+
+const perfLogger = env.isPerfLoggerEnabled() ? new PerformanceLogger(logger) : null;
 
 const queryDriver = {
     driver: jsonataDriver,
@@ -111,7 +115,7 @@ jsonataDriver.customFunctions = () => {
     if (cacheFunction.moment && (cacheFunction.moment === state.moment))
         return cacheFunction.functions;
 
-    const result = (cacheFunction.functions = jsonataFunctions(queryDriver, state?.manifest?.functions || {}));
+    const result = (cacheFunction.functions = jsonataFunctions(queryDriver, state?.manifest?.functions || {}, perfLogger));
 
     cacheFunction.moment = state.moment;
     return result;

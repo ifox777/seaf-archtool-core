@@ -4,12 +4,11 @@ import addFormats from 'ajv-formats';
 import source from '../datasets/source.mjs';
 import { BaseEntities } from '../../global/entities/entities.mjs';
 import manifestParser from '../manifest/parser2.mjs';
+import { PerformanceLogger } from '../logger/perf-logger.mjs';
+import logger from '../../global/logger/logger.mjs';
 
 // import ajv_localize from 'ajv-i18n/localize/ru';
 // const ajv_localize = require('ajv-i18n/localize/ru');
-
-const LOG_TAG = 'jsonata';
-const TRACER_LOG_TAG = 'jsonata-tracer';
 
 // Расширенные функции JSONata
 function wcard(id, template) {
@@ -88,12 +87,20 @@ function log(content, tag) {
 function getDatasetDriver() {
   console.log('getDatasetDriver is not implemented');
 }
+const coreFunctions = {
+    manifestschema: manifestSchema,
+    sourcetype: sourceType,
+    wcard: wcard,
+    mergedeep: mergeDeep,
+    jsonschema: jsonSchema
+};
 
 export default {
     // Функция должна возвращать коллекцию пользовательских функций JSONata
     customFunctions: null,
-    logger: console,
     getDatasetDriver,
+    logger: logger,
+    performanceLogger: new PerformanceLogger(logger),
     // Создает объект запроса JSONata
     //  expression - JSONata выражение
     //  self    - объект, который вызывает запрос (доступен по $self в запросе)
@@ -110,20 +117,27 @@ export default {
             store: {},      // Хранилище вспомогательных переменных для запросов
             logger: this.logger,    // Логгер трассировки запросов
             getDatasetDriver: this.getDatasetDriver,
+            performanceLogger: this.performanceLogger,   // Логгер производительности функций
             // Исполняет запрос
             //  context - контекст исполнения запроса
             async evaluate(context) {
                 try {
+                    const performanceLogger = this.performanceLogger;
                     if (!this.core) {
                         this.core = jsonata(this.expression);
                         this.core.assign('self', self_);
                         this.core.assign('params', params);
-                        this.core.registerFunction('wcard', wcard);
-                        this.core.registerFunction('mergedeep', mergeDeep);
                         this.core.registerFunction('parsesource', parseSource.bind(this));
-                        this.core.registerFunction('jsonschema', jsonSchema);
-                        this.core.registerFunction('manifestschema', manifestSchema);
-                        this.core.registerFunction('sourcetype', sourceType);
+                        for (const functionId in coreFunctions) {
+                            this.core.registerFunction(functionId, function() {
+                                if (process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.toLowerCase() !== 'on') return coreFunctions[functionId](...arguments);
+                                const logger = performanceLogger?.getJsonataLogger(functionId, arguments);
+                                logger?.setStart();
+                                const output = coreFunctions[functionId](...arguments);
+                                logger?.setEnd(output);
+                                return output;
+                            });
+                        }
                         for (const functionId in this.customFunctions) {
                             this.core.registerFunction(functionId, this.customFunctions[functionId]);
                         }
@@ -149,21 +163,7 @@ export default {
                         const doStat = (result) => {
                             obj.trace.end = (new Date()).getTime();
                             obj.trace.exposition = this.trace.end - this.trace.start;
-                            if (this.logger.groupCollapsed) {
-                                this.logger.groupCollapsed(`JSONata tracer expression (${obj.trace.exposition / 1000} seconds):`);
-                                this.logger.info('Statistics:', obj.trace);
-                                this.logger.info('Query:', obj.expression);
-                                result && this.logger.info('Result:', result);
-                                this.logger.groupEnd();
-                            } else {
-                                this.logger.log(JSON.stringify({
-                                    name: `JSONata tracer expression (${obj.trace.exposition / 1000} seconds)`,
-                                    statistics: obj.trace,
-                                    query: obj.expression,
-                                    result
-                                }), TRACER_LOG_TAG, 'debug');
-                            }
-
+                            this.logger.jsonataTrace(obj, result);
                         };
                         this.core.evaluate(context)
                             .then((result) => {
@@ -177,13 +177,7 @@ export default {
                     });
 
                 } catch (e) {
-                    if (this.logger.groupCollapsed) {
-                        this.logger.error('JSONata error:');
-                        this.logger.log(this.expression.slice(0, e.position) + '%c' + this.expression.slice(e.position), 'color:red');
-                        this.logger.error(e);
-                    } else {
-                        this.logger.error(JSON.stringify(e), LOG_TAG);
-                    }
+                    this.logger.jsonataError(e, this.expression);
                     throw e;
                 }
             }

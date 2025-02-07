@@ -60,6 +60,9 @@ export default {
   isTraceJSONata(): boolean {
     return (this.dochub.VUE_APP_DOCHUB_JSONATA_ANALYZER || 'N').toUpperCase() === 'Y';
   },
+  isPerfLoggerEnabled(): boolean {
+    return !this.isBackendMode() && process?.env?.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE === 'on';
+  },
   cacheWithPriority(priority: CACHE_LEVEL): boolean {
     const systemSetting = +this.dochub.VUE_APP_DOCHUB_CACHE_LEVEL;
 
