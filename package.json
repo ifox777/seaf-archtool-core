@@ -114,6 +114,7 @@
     "yo": "4.3.0"
   },
   "overrides": {
+    "body-parser": "1.20.3",
     "es5-ext": "0.10.53",
     "postcss": "8.4.32",
     "http-cache-semantics": "4.1.1",
