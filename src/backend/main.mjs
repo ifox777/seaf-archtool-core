@@ -19,7 +19,7 @@ const LOG_TAG = 'server';
 if (global.$logger.profileEnable) recorder.start();
 
 //const express = require('express');
-export const app = express();
+const app = express();
 const serverPort = process.env.VUE_APP_DOCHUB_BACKEND_PORT || 3030;
 const loggerEnabled = process.env.VUE_APP_DOCHUB_LOGGER_ENABLE?.toLowerCase() === 'on';
 

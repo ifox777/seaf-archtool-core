@@ -3,11 +3,9 @@ import queries from '@global/jsonata/queries.mjs';
 import jsonataFunctions from '@global/jsonata/functions.mjs';
 import env from '@front/helpers/env';
 import requests from '@front/helpers/requests';
-import datasets from '@front/helpers/datasets';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
 import logger from '@global/logger/logger.mjs';
 
-jsonataDriver.getDatasetDriver = () => datasets();
 
 // Возвращает тело запроса в зависимости от платформы развертывания
 function resolveJSONataRequest(ID, params) {
