@@ -3,7 +3,6 @@ import ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import source from '../datasets/source.mjs';
 import { BaseEntities } from '../../global/entities/entities.mjs';
-import manifestParser from '../manifest/parser2.mjs';
 import { PerformanceLogger } from '../logger/perf-logger.mjs';
 import logger from '../../global/logger/logger.mjs';
 
@@ -28,10 +27,6 @@ function wcard(id, template) {
     const isOk = new RegExp(`^${items.join('\\.')}$`);
 
     return isOk.test(id);
-}
-
-async function parseSource(source) {
-  return await this.getDatasetDriver().getData(manifestParser.manifest, source);
 }
 
 function mergeDeep(sources) {
@@ -84,9 +79,6 @@ function log(content, tag) {
     this.logger.log(message, tag, 'verbose');
 }
 
-function getDatasetDriver() {
-  console.log('getDatasetDriver is not implemented');
-}
 const coreFunctions = {
     manifestschema: manifestSchema,
     sourcetype: sourceType,
@@ -98,7 +90,6 @@ const coreFunctions = {
 export default {
     // Функция должна возвращать коллекцию пользовательских функций JSONata
     customFunctions: null,
-    getDatasetDriver,
     logger: logger,
     performanceLogger: new PerformanceLogger(logger),
     // Создает объект запроса JSONata
@@ -116,7 +107,6 @@ export default {
             onError: null,  // Событие ошибки выполнения запроса
             store: {},      // Хранилище вспомогательных переменных для запросов
             logger: this.logger,    // Логгер трассировки запросов
-            getDatasetDriver: this.getDatasetDriver,
             performanceLogger: this.performanceLogger,   // Логгер производительности функций
             // Исполняет запрос
             //  context - контекст исполнения запроса
@@ -127,7 +117,6 @@ export default {
                         this.core = jsonata(this.expression);
                         this.core.assign('self', self_);
                         this.core.assign('params', params);
-                        this.core.registerFunction('parsesource', parseSource.bind(this));
                         for (const functionId in coreFunctions) {
                             this.core.registerFunction(functionId, function() {
                                 if (process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.toLowerCase() !== 'on') return coreFunctions[functionId](...arguments);
