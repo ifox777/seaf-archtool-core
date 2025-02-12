@@ -160,7 +160,9 @@ parser.mergeMap = new Proxy({}, {
             const nodeId = nodes[i];
             if (!nodeId) continue;
             if (typeof node === 'object' && !Array.isArray(node)) {
-                uri = node.__uriOf__(nodeId);
+                // uri = node.__uriOf__(nodeId);
+                let { destination, source, owner } = node.__uriOf__;
+                uri = uriOf(destination, source, owner, nodeId);
             } else break;
             node = node?.[nodeId];
         }
@@ -168,6 +170,10 @@ parser.mergeMap = new Proxy({}, {
     }
 });
 
+function uriOf(destination, source, owner, nodeId) {
+    if (source && Object.hasOwn(source, nodeId)) return owner.uri;
+    return destination ? destination.__uriOf__(nodeId) : null;
+}
 
 // Создает управляемый объект
 // destination - Объект с которым происходит объединение. Низкий приоритет.
@@ -262,11 +268,16 @@ const createManifestObject = (destination, source, owner, path) => {
             switch (propId) {
                 case '__self__': return subject;
                 case '__uri__': return owner.uri;
-                case '__uriOf__': return (propId) => {
+                case '__uriOf__': return {
+                    source,
+                    destination,
+                    owner
+                };
+                /* case '__uriOf__': return (propId) => {
                     if (source && Object.hasOwn(source, propId)) return owner.uri;
                     else if (destination) return destination.__uriOf__(propId);
                     else return null;
-                };
+                }; */
                 case '__setPrototype__': return setPrototype;
                 default: {
                     let result = subject[propId];
