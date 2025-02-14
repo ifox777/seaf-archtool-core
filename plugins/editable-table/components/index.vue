@@ -174,7 +174,6 @@
         this.loading = true;
 
         // ************************** SOURCE DATA **************************
-        this.origin = this.profile.origin ? await this.pullData({...this.profile, source: '($)'}) : null;
         let sourceData = await this.pullData();
 
         if (!sourceData || !sourceData?.body) {
@@ -246,7 +245,7 @@
           };
 
           if (editable) {
-            if (!save || !save?.path || !save?.entity) {
+            if (!save || !save?.path) {
               this.activeDialog = {
                 type: 'error',
                 message: `Не заполнены опции сохранения ("save") для редактируемой колонки ("editable: true"). Проверте значение "save" для "${value}"`
@@ -285,13 +284,13 @@
             let headerOption = options;
             if (typeof options === 'string') {
               try {
-                headerOption = await this.pullData({ ...this.profile, source: options });
+                headerOption = await this.pullData({ ...this.profile, source: options }, null, this.$attrs.params);
               } catch (e) {
                 headerOption = null;
               }
-            } 
+            }
             const formatedOptions = formatHeaderOptions(headerOption);
-            if(!formatedOptions) {
+            if (!formatedOptions) {
               this.activeDialog = {
                 type: 'error',
                 message: `
@@ -331,7 +330,7 @@
               `Не удалось получить данные из файла "${path}". При сохранении, будет создан новый файл`,
               err
             );
-            return {};
+            return null;
           });
       },
 
@@ -366,10 +365,10 @@
               dataTable[rowID][headerID] = Object.create({
                 tableRow: dataTable[rowID],
                 get rowOrigin() {
-                  return {...dataTable[rowID], [headerID]: null};
+                  return { ...dataTable[rowID], [headerID]: null };
                 },
                 fn
-              }); 
+              });
               continue;
             }
             dataTable[rowID][headerID] = row[headerID] ?? null;
@@ -389,13 +388,13 @@
               continue;
             }
 
-            const { path, entity } = save;
+            const { path } = save;
 
             let tableValue = tableRow[headerID];
-            
-            if(type === 'fn') {
+
+            if (type === 'fn') {
               tableValue = tableRow[headerID].computed;
-            } 
+            }
 
             if (type === 'checkbox' && !tableValue) {
               tableValue = false;
@@ -403,16 +402,16 @@
               !tableValue ||
               (Array.isArray(tableValue) && tableValue.length === 0)
             ) {
-              delete slicedData[path]?.[entity]?.[rowID]?.[headerID];
+              delete slicedData[path]?.[rowID]?.[headerID];
 
-              const originRow = slicedData[path]?.[entity]?.[rowID];
+              const originRow = slicedData[path]?.[rowID];
               if (originRow && Object.keys(originRow).length === 0) {
-                delete slicedData[path]?.[entity]?.[rowID];
+                delete slicedData[path]?.[rowID];
               }
 
-              const entitySlice = slicedData[path]?.[entity];
+              const entitySlice = slicedData[path];
               if (entitySlice && Object.keys(entitySlice).length === 0) {
-                delete slicedData[path]?.[entity];
+                delete slicedData[path];
               }
 
               continue;
@@ -422,17 +421,14 @@
               slicedData[path] = {};
             }
 
-            if (!slicedData[path][entity]) {
-              slicedData[path][entity] = {};
+            if (!slicedData[path][rowID]) {
+              slicedData[path][rowID] = {};
             }
 
-            if (!slicedData[path][entity][rowID]) {
-              slicedData[path][entity][rowID] = {};
-            }
-
-            slicedData[path][entity][rowID][headerID] = tableValue;
+            slicedData[path][rowID][headerID] = tableValue;
           }
         }
+        return slicedData;
       },
 
       getPathList() {
@@ -451,33 +447,50 @@
 
         const pathList = this.getPathList();
 
-        Promise.all(pathList.map((path) => this.getDataFromFile(path)))
-          .then((slices) =>
-            slices.map((slice, ind) => ({ [pathList[ind]]: slice }))
-          )
+        Promise.all(pathList.map((path) => ({ [path]: this.getDataFromFile(path) })))
           .then((slices) => Object.assign({}, ...slices))
           .then(async(slicedData) => {
-            this.mergeDataTable(slicedData);
 
-            for (let path in slicedData) {
-              const formatItem = this.profile.format ? this.profile.format.filter(({ path: pathToFormat }) => path === pathToFormat)[0] : null;
-              if (formatItem) {
-                const { entities: entitiesToFormat } = formatItem;
-                for (let entity of Object.keys(slicedData[path])) {
-                  if (entitiesToFormat.includes(entity)) {
-                    try {
-                      slicedData[path][entity] = await this.pullData({
-                        ...this.profile,
-                        origin: {...this.profile.origin, [entity]: slicedData[path][entity]},
-                        source: formatItem.source
-                      });
-                    } catch {
-                      throw new Error();
-                    }
-                  }
+            if (this.profile.format) {
+              const FILE_DATA_NAME = 'file';
+              const TABLE_DATA_NAME = 'table';
+
+              const slicedTableData = Object.assign({}, ...this.mergeDataTable(pathList.map((path) => ({ [path]: undefined }))));
+              this.mergeDataTable(slicedTableData);
+
+              for (let path in slicedData) {
+
+                const origin = slicedData[path]
+                  ? { ...this.profile.origin, [TABLE_DATA_NAME]: `(${TABLE_DATA_NAME})`, [FILE_DATA_NAME]: `(${FILE_DATA_NAME})` }
+                  : { ...this.profile.origin, [TABLE_DATA_NAME]: `(${TABLE_DATA_NAME})` };
+
+                const manifest = slicedData[path]
+                  ? { ...this.manifest, [FILE_DATA_NAME]: slicedData[path], [TABLE_DATA_NAME]: slicedTableData[path] }
+                  : { ...this.manifest, [TABLE_DATA_NAME]: slicedTableData[path] };
+
+                try {
+                  slicedData[path] = await this.pullData(
+                    { ...this.profile, origin, source: this.profile.format },
+                    null,
+                    this.$attrs.params,
+                    manifest
+                  );
+
+                } catch (e) {
+                  throw new Error(`
+                    Произошла ошибка при попытки трансформации данных. 
+                    Проверте возможность применения описанного JSONata выражения в "format".
+                  `);
                 }
+
+                slicedData[path] = yaml.stringify(slicedData[path]);
               }
-              slicedData[path] = yaml.stringify(slicedData[path]);
+            } else {
+              this.mergeDataTable(slicedData);
+
+              for (let path in slicedData) {
+                slicedData[path] = yaml.stringify(slicedData[path]);
+              }
             }
 
             return slicedData;
@@ -492,9 +505,12 @@
               this.putContent(path, updatedSlicedData[path]);
             }
           })
-          .catch(() => this.activeDialog = { type: 'error', message: 'Произошла ошибка при попытки трансформации данных. Проверте возможность применения описанного JSONata выражения для данных таблицы' });
+          .catch((e) => {
+            this.activeDialog = { 
+              type: 'error', 
+              message: e?.message || 'Произошла ошибка при сохранении данных.' };
+          });
       }
-
     }
   };
 </script>
