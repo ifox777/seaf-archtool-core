@@ -51,5 +51,17 @@ export default {
 			mainLogger.level = level;
 			return { message: `Уровень логирования успешно изменён на ${level}.` };
 		} else return { error: `Уровень логирования ${level} не существует.` };
-	}
+	},
+	jsonataTrace(obj, result) {
+		this.logger.log(JSON.stringify({
+			name: `JSONata tracer expression (${obj.trace.exposition / 1000} seconds)`,
+			statistics: obj.trace,
+			query: obj.expression,
+			result
+		}), 'jsonata-tracer', 'debug');
+	},
+	groupCollapsed() {
+		this.log(...arguments);
+	},
+	groupEnd() { return; }
 };

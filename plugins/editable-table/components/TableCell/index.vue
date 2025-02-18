@@ -31,6 +31,11 @@
       v-if="type === 'link'" 
       v-bind:value="value"
       v-bind:styles="styles" />
+
+    <dh-fn
+      v-if="type === 'fn'" 
+      v-bind:value="value"
+      v-bind:styles="styles" />
   </div>
 </template>
 
@@ -40,6 +45,7 @@
   import Checkbox from './Checkbox.vue';
   import Text from './Text.vue';
   import Link from './Link.vue';
+  import Function from './Function.vue';
 
   export default {
     components: {
@@ -47,7 +53,8 @@
       'dh-select': Select,
       'dh-checkbox': Checkbox,
       'dh-text': Text,
-      'dh-link': Link
+      'dh-link': Link,
+      'dh-fn': Function
     },
     props: {
       value: {

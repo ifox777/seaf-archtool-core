@@ -5,11 +5,16 @@ import yaml from 'yaml';
 import uriTool from './uri.mjs';
 import gitlab from './gitlab.mjs';
 import bitbucket from './bitbucket.mjs';
-import { logger } from '../utils/logger/index.mjs';
+import { performanceLogger, logger } from '../utils/logger/index.mjs';
 import xml from '../../global/helpers/xmlparser.mjs';
+import https from 'node:https';
+import http from 'node:http';
 
 const REQUEST_TAG = 'request';
-
+const MAX_REQUEST_ATTEMPTS = process.env.VUE_APP_DOCHUB_MAX_REQUEST_REPEAT_ATTEMPTS || 0;
+if (process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS) {
+    https.globalAgent.maxSockets = http.globalAgent.maxSockets = process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS;
+}
 
 if (process.env.VUE_APP_DOCHUB_GITLAB_URL) {
     // Подключаем интерцептор авторизации GitLab
@@ -65,7 +70,9 @@ function getContentType(url) {
 //  url         - ссылка на ресурс
 //  baseUIR     - базовый URI 
 //  response    - Express response. Если установлен, то запрос будет работать как прокси.
-async function request(url, baseURI, response, params = {}) {
+async function request(url, baseURI, response, params = {}, attempt = 0) {
+    const requestLogger = attempt === 0 ? performanceLogger?.getRequestLogger(url) : null;
+    requestLogger?.setStart();
     // Разбираем URL
     let uri = null;
     if (baseURI) {
@@ -95,6 +102,7 @@ async function request(url, baseURI, response, params = {}) {
             } else if (contentType === CONTENT_TYPE_XML) {
                 result.data = xml.parse(result.data);
             }
+            requestLogger?.setEnd();
             return result;
         }
     } // Если запрос по http / https
@@ -103,7 +111,7 @@ async function request(url, baseURI, response, params = {}) {
         if (response) {
             let result = null;
             try {
-                result = await axios({ url, responseType: 'stream', ...params });
+                result = await axios({ url, responseType: 'stream', ...params }).finally(() => requestLogger?.setEnd());
                 const contentType = getContentType(url);
                 contentType && response.setHeader('content-type', contentType);
                 return result.data.pipe(response);
@@ -114,9 +122,23 @@ async function request(url, baseURI, response, params = {}) {
                     error: 'Error of request to original source.'
                 });
             }
+            requestLogger?.setEnd();
             return result;
         } else
-            return await axios({ url });
+            return await axios({ url })
+                // Кетч добавлен из-за проблем с BitBucket.
+                .catch((resp) => {
+                    if (attempt < MAX_REQUEST_ATTEMPTS) {
+                        return new Promise((resolve) => {
+                            setTimeout(
+                                () => resolve(request(url, baseURI, response, params, ++attempt)),
+                                Math.floor(Math.random() * (3000 + 3000 * attempt) + 1500)
+                            );
+                        });
+                    }
+                    return Promise.reject(resp);
+                })
+                .finally(() => requestLogger?.setEnd());
     }
     // Если запрос к GitLab
     else if (uri.protocol === 'gitlab:') {
