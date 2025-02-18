@@ -111,10 +111,10 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
         if (response) {
             let result = null;
             try {
-                result = await axios({ url, responseType: 'stream', ...params });
+                result = await axios({ url, responseType: 'stream', ...params }).finally(() => requestLogger?.setEnd());
                 const contentType = getContentType(url);
                 contentType && response.setHeader('content-type', contentType);
-                return result.data.pipe(response).finally(() => requestLogger?.setEnd());
+                return result.data.pipe(response);
             } catch (e) {
                 logger.error(`Error of request [${url}] with error [${e.message}]`, REQUEST_TAG);
                 response.status(e?.response?.status || 500);
