@@ -12,6 +12,7 @@ import { prepareRequestBody } from '../middlewares/prepareRequestBody.mjs';
 import bitbucket from '../helpers/bitbucket.mjs';
 import axios from 'axios';
 import { checkRepositoryAPI } from '../middlewares/checkRepositoryAPI.mjs';
+import parser from '../../global/manifest/parser2.mjs';
 
 const compressor = compression();
 
@@ -242,12 +243,12 @@ export default (app) => {
                 });
 
                 const uri = app.storage.md5Map[hash];
-                const layer = app.storage.findLayers((layer) => layer.uri === uri);
+                const layer = parser.findLayers.call(app.storage, (layer) => layer.uri === uri);
                 const layersToUpdate = layer.owner?.imported
                     .map(({ uri }) => uri)
                     .filter((uri) => uri !== layer.uri);
 
-                await app.storage.onChange(layersToUpdate);
+                await parser.onChange.call(app.storage, layersToUpdate);
 
                 res.status(result.status).json({message: result.statusText});
             } catch (err) {

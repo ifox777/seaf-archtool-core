@@ -12,8 +12,8 @@ import jsonataFunctions from '../../global/jsonata/functions.mjs';
 import {newManifest, loader, isRolesMode, DEFAULT_ROLE} from '../utils/rules.mjs';
 import uriTool from '../helpers/uri.mjs';
 import datasetsWarmup from '../cluster/datasets-warmup.mjs';
-import menuWarmup from '../cluster/menu-warmup.mjs';
 import {BaseEntities} from '../../global/entities/entities.mjs';
+import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
 
 const LOG_TAG = 'storage-manager';
 
@@ -42,7 +42,7 @@ export default {
 
 		jsonataDriver.customFunctions = () => {
 			if (!this.cacheFunction)
-				this.cacheFunction = jsonataFunctions(jsonataDriver, storage.functions || {});
+				this.cacheFunction = jsonataFunctions(jsonataDriver, storage.functions || {}, jsonataPerformanceLogger);
 			return this.cacheFunction;
 		};
 
@@ -131,9 +131,6 @@ export default {
 		logger.log('Full reload is done', LOG_TAG, 'info');
 		const result = {
 			manifest: baseManifest,
-			onChange: manifestParser?.onChange,
-			findLayers: manifestParser?.findLayers,
-			rebuildLayers: manifestParser?.rebuildLayers,
 			rootLayers: manifestParser?.rootLayers,
 			layers: manifestParser?.layers,
 			hash: objectHash(baseManifest), // HASH состояния для контроля в кластере
@@ -169,7 +166,6 @@ export default {
 			if (isPrimary) {
 				app.storage.schema = await BaseEntities.getSchema();
 				await datasetsWarmup(app);
-        await menuWarmup(app);
 			} else {
 				entities(storage.manifest, app.storage.schema);
 			}

@@ -22,6 +22,8 @@ export default {
 		}
 	},
 	traceJsonata: false,
+	// Логер расширенного логирования
+	performanceLogger: null,
 	// Драйвер запросов
 	// eslint-disable-next-line no-unused-vars
 	request(url, baseURI) {
@@ -33,7 +35,7 @@ export default {
 	//	subject 	- объект - владелец
 	//  params 		- параметры передающиеся в запрос
 	//  baseURI		- URI от которого будут строиться относительные пути
-	parseSource(context, data, subject, params, baseURI) {
+	parseSource(context, data, subject, params, baseURI, trace) {
 		return new Promise((resolve, reject) => {
 			const sourceType = source.type(data);
 			switch(sourceType) {
@@ -41,7 +43,7 @@ export default {
 					resolve(JSON.parse(JSON.stringify(data)));
 					break;
 				case 'jsonata-query': {
-					const exp = this.jsonataDriver.expression(data, subject, params, this.traceJsonata);
+					const exp = this.jsonataDriver.expression(data, subject, params, trace ?? this.traceJsonata);
 					exp.onError = reject;
 					exp.evaluate(context)
 						.then((result) => resolve(result))
@@ -75,10 +77,13 @@ export default {
 					break;
 				case 'id': {
 					const dataSet = this.pathResolver(`/datasets/${data}`);
+					const logger = this.performanceLogger?.getDatasetLogger(data);
+					logger?.setStart();
 					if (dataSet && dataSet.subject) {
 						this.getData(context, dataSet.subject, params, dataSet.baseURI)
 							.then((data) => resolve(data))
-							.catch(reject);
+							.catch(reject)
+							.finally(() => logger?.setEnd());
 					} else reject(`Не найден источник данных [${data}]`);
 				} break;
 				default:

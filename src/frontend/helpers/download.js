@@ -26,8 +26,23 @@ export default {
         svgImage.style.zIndex = '-999';
         svgImage.onload = () => {
           const canvas = document.createElement('canvas');
-          canvas.width = svgImage.naturalWidth;
-          canvas.height = svgImage.naturalHeight;
+
+          const maxDimension = 15360;
+          const aspectRation = svgImage.naturalWidth / svgImage.naturalHeight;
+
+          if(svgImage.naturalWidth > maxDimension || svgImage.naturalHeight > maxDimension) {
+            if(aspectRation > 1) {
+              canvas.width = maxDimension;
+              canvas.height = maxDimension / aspectRation;
+            } else {
+              canvas.width = maxDimension * aspectRation;
+              canvas.height = maxDimension;
+            }
+          } else {
+            canvas.width = svgImage.naturalWidth;
+            canvas.height = svgImage.naturalHeight;
+          }
+
           const canvasCtx = canvas.getContext('2d');
           canvasCtx.drawImage(svgImage, 0, 0);
           const imgData = canvas.toDataURL('image/png');

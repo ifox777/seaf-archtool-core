@@ -16,7 +16,7 @@ export function deepMerge(target, source) {
 }
 
 export function mergeHeaders(targetList, sourceList) {
-  if(!targetList || !sourceList) {
+  if (!targetList || !sourceList) {
     return targetList ?? sourceList;
   }
 
@@ -28,7 +28,7 @@ export function mergeHeaders(targetList, sourceList) {
   sourceList.forEach((header) => {
     let index = HEADER_INDEX_MAP[header.value];
 
-    if(index === undefined) {
+    if (index === undefined) {
       targetList.push(header);
     } else {
       deepMerge(targetList[index], header);
@@ -38,36 +38,15 @@ export function mergeHeaders(targetList, sourceList) {
   return targetList;
 }
 
-export function parseSelectOptions(options) {
-  const parsedOptions = [];
-  for (let value in options) {
-    const text = options[value].type ?? value;
-    parsedOptions.push({ value, text });
+export function formatHeaderOptions(optionList) {
+  if (!Array.isArray(optionList)) return null;
+  const formatedOptions = [];
+  for (let i = 0; i < optionList.length; i++) {
+    const { value, text } = optionList[i];
+    if (!value) return null;
+    formatedOptions.push({ value, text: text ?? value });
   }
-  return parsedOptions;
-}
-
-export function prepareTableData(data, headers) {
-  const dataTable = {};
-
-  for (let rowID in data) {
-    const row = data[rowID];
-
-    if (dataTable[rowID] === undefined) {
-      dataTable[rowID] = {};
-    }
-    
-    for (let headerID in headers) {
-      const { type } = headers[headerID];
-
-      if (type === 'checkbox') {
-        dataTable[rowID][headerID] = !!row[headerID];
-        continue;
-      }
-      dataTable[rowID][headerID] = row[headerID] ?? null;
-    }
-  }
-  return dataTable;
+  return formatedOptions;
 }
 
 export function checkIsValueEmpty(value) {

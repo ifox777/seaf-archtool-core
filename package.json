@@ -114,6 +114,7 @@
     "yo": "4.3.0"
   },
   "overrides": {
+    "body-parser": "1.20.3",
     "es5-ext": "0.10.53",
     "postcss": "8.4.32",
     "http-cache-semantics": "4.1.1",
@@ -130,7 +131,13 @@
     "@babel/core": "7.21.8",
     "fast-loops": "1.1.4",
     "http-proxy-middleware": "3.0.3",
-    "webpack-dev-middleware": "7.4.2"
+    "webpack-dev-middleware": "7.4.2",
+    "webpack-dev-server": {
+      "ws": "8.18.0"
+    },
+    "jsdom@20.0.3": {
+      "ws": "8.18.0"
+    }
   },
   "postcss": {
     "plugins": {
