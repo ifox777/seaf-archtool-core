@@ -2,7 +2,7 @@ import { recorder } from '../../../global/logger/perf-recorder.mjs';
 import perfLogger from './profile-logger.mjs';
 
 const object = {};
-const INTERVAL = process.env.VUE_APP_DOCHUB_PERF_INTERVAL || 10000;
+const INTERVAL = process.env.VUE_APP_DOCHUB_PERF_INTERVAL || 30000;
 
 const INIT_NUMBERS = {
 	scavenge: 0,
@@ -16,7 +16,7 @@ const INIT_DURATION = {
 	markSweep: 0
 };
 
-const currentDatasets = new Set();
+const currentDatasets = new Map();
 
 let accumNum = {...INIT_NUMBERS};
 let accumDur = {...INIT_DURATION};
@@ -40,10 +40,12 @@ export default Object.assign(object, recorder, {
 		accumDur[ops] += duration;
 	},
 	addDataset(dataset) {
-		currentDatasets.add(dataset);
+		currentDatasets.set(dataset, currentDatasets.has(dataset) ? currentDatasets.get(dataset) + 1 : 1);
 	},
 	removeDataset(dataset) {
-		currentDatasets.delete(dataset);
+		const newValue = currentDatasets.get(dataset) - 1;
+		if (newValue === 0) currentDatasets.delete(dataset);
+		else currentDatasets.set(dataset, newValue);
 	},
     start() {
         if (!this.observer) return;
@@ -57,7 +59,13 @@ export default Object.assign(object, recorder, {
                 this.perfLogger.log(`${funcId} called ${this.jsonataStore[funcId].count} times, took ${this.jsonataStore[funcId].duration.toFixed(2)} ms`, 'jsonata', 'debug');
                 delete this.jsonataStore[funcId];
             }
-			if (currentDatasets.size) this.perfLogger.log(`Current datasets: ${[...currentDatasets].join(', ')}`, 'datasets', 'debug');
+			if (currentDatasets.size) {
+				let data = '';
+				currentDatasets.forEach((value, key) => {
+					data += `${key}: ${value}; `;
+				});
+				this.perfLogger.log(`Current datasets: ${data}`, 'datasets', 'debug');
+			}
             this.perfLogger.log(`RSS: ${(mem.rss / 1024 / 1024).toFixed(2)} MB`, 'memory', 'debug');
             this.perfLogger.log(`Used heap: ${(mem.heapUsed / 1024 / 1024).toFixed(2)} MB`, 'memory', 'debug');
             accumNum = {...INIT_NUMBERS};
