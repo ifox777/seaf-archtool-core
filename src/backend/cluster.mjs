@@ -12,11 +12,14 @@ import {Worker} from 'node:worker_threads';
 import storeManager from './storage/manager.mjs';
 import {NodeStatus, ClusterCache} from './cluster/cache.mjs';
 import storageCache from './storage/cache.mjs';
+import perfRecorder from './utils/logger/perf-recorder.mjs';
 
 
 const LOG_TAG = 'cluster';
 
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
+
+if (global.$logger.profileEnable) perfRecorder.start();
 
 function startWorker(cluster, manifest = null) {
     // Пришлось переопределить переменную окружения в текущем процессе. Переданные через options env игнорировались.
