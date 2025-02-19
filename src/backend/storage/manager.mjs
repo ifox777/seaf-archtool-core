@@ -1,5 +1,5 @@
 import { logger } from '../utils/logger/index.mjs';
-import manifestParser from '../../global/manifest/parser2.mjs';
+import manifestParser from '../../global/manifest/parser.mjs';
 import cache from './cache.mjs';
 import md5 from 'md5';
 import events from '../helpers/events.mjs';
@@ -16,6 +16,7 @@ import {BaseEntities} from '../../global/entities/entities.mjs';
 import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
 
 const LOG_TAG = 'storage-manager';
+logger.log(`Storage manager uses manifest parser ${manifestParser.parserVersion}`, LOG_TAG, 'info');
 
 manifestParser.logger = logger;
 manifestParser.cache = cache;

@@ -36,6 +36,7 @@ class PackageError extends Error {
 
 // Парсер манифестов
 const parser = {
+    parserVersion: 'v2',
     logger,
     checkLoaded() { return true; },
     checkAwaitedPackages() { return true; },
