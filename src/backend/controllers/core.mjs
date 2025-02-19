@@ -12,7 +12,7 @@ import { prepareRequestBody } from '../middlewares/prepareRequestBody.mjs';
 import bitbucket from '../helpers/bitbucket.mjs';
 import axios from 'axios';
 import { checkRepositoryAPI } from '../middlewares/checkRepositoryAPI.mjs';
-import parser from '../../global/manifest/parser2.mjs';
+import parser from '../../global/manifest/parser.mjs';
 
 const compressor = compression();
 
