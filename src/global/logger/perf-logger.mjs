@@ -89,6 +89,7 @@ class DatasetLogger extends CommonLogger {
     setStart() {
         super.setStart();
         this.recorder?.addDataset(this.dataset);
+        this.logger.log(`Dataset ${this.dataset} loading...`, 'datasets-perf', 'debug');
     }
 
     setEnd() {
