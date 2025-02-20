@@ -30,7 +30,7 @@ global.$logger = {
     level: process.env.VUE_APP_DOCHUB_LOGGER_LEVEL ?? 'info',
     logfile: process.env.VUE_APP_DOCHUB_LOGGER_LOGFILE,
     jsonataLogfile: process.env.VUE_APP_DOCHUB_JSONATA_LOGFILE,
-    profileEnable: process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE === 'on' && process.env.VUE_APP_DOCHUB_PERF_LOGFILE,
+    profileEnable: process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE === 'on',
     perfLogfile: process.env.VUE_APP_DOCHUB_PERF_LOGFILE
 };
 
