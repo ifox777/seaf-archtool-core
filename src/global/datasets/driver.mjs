@@ -36,6 +36,7 @@ export default {
 	//  params 		- параметры передающиеся в запрос
 	//  baseURI		- URI от которого будут строиться относительные пути
 	parseSource(context, data, subject, params, baseURI, trace) {
+		let logger = null;
 		return new Promise((resolve, reject) => {
 			const sourceType = source.type(data);
 			switch(sourceType) {
@@ -76,20 +77,19 @@ export default {
 					resolve(JSON.parse(decodeURIComponent(data.slice(7))));
 					break;
 				case 'id': {
-					const dataSet = this.pathResolver(`/datasets/${data}`);
-					const logger = this.performanceLogger?.getDatasetLogger(data);
+					logger = this.performanceLogger?.getDatasetLogger(data);
 					logger?.setStart();
+					const dataSet = this.pathResolver(`/datasets/${data}`);
 					if (dataSet && dataSet.subject) {
 						this.getData(context, dataSet.subject, params, dataSet.baseURI)
 							.then((data) => resolve(data))
-							.catch(reject)
-							.finally(() => logger?.setEnd());
+							.catch(reject);
 					} else reject(`Не найден источник данных [${data}]`);
 				} break;
 				default:
 					reject(`Ошибка источника данных [${sourceType}: ${data}]`);
 			}
-		});
+		}).finally(() => logger?.setEnd());
 	},
 
 	// Возвращает данные по субъекту
