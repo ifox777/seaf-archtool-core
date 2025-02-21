@@ -47,6 +47,12 @@ export default Object.assign(object, recorder, {
 		if (newValue === 0) currentDatasets.delete(dataset);
 		else currentDatasets.set(dataset, newValue);
 	},
+	reportJsonataStart(funcId) {
+		this.perfLogger.log(`Jsonata function ${funcId} is invoked`, 'jsonata-perf', 'debug');
+	},
+	reportJsonataEnd(funcId) {
+		this.perfLogger.log(`Jsonata function ${funcId} is finished`, 'jsonata-perf', 'debug');
+	},
     start() {
         if (!this.observer) return;
         this.observer.observe({ entryTypes: ['gc'] });

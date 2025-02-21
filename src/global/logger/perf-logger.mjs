@@ -1,4 +1,5 @@
 const PERFORMANCE_LOGGER_LEVEL = 'debug';
+const FUNCTION_TO_TRACE = process.env.VUE_APP_DOCHUB_FUNCTION_TO_TRACE;
 
 export class PerformanceLogger {
     constructor(logger, recorder) {
@@ -71,10 +72,16 @@ class JsonataLogger extends CommonLogger {
         this.params = params;
         this.recorder = recorder;
     }
+    
+    setStart() {
+        super.setStart();
+        if (FUNCTION_TO_TRACE === this.functionId || !FUNCTION_TO_TRACE) this.recorder.reportJsonataStart(this.functionId);
+    }
 
     setEnd(result) {
         super.setEnd();
         this.logger.traceJsonataFunction(this.functionId, this.stats, this.params, result);
+        if (FUNCTION_TO_TRACE === this.functionId || !FUNCTION_TO_TRACE) this.recorder.reportJsonataEnd(this.functionId);
         this.recorder?.reportJsonata(this.functionId, this.stats.endTime - this.stats.startTime);
     }
 }
