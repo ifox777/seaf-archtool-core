@@ -127,7 +127,6 @@ export default (queryDriver, functions, performanceLogger) => {
         };
         result[funcId] = async(...params) => {
             const logger = performanceLogger?.getJsonataLogger(funcId, params);
-            logger?.setStart();
             !func.validators && makeValidators(func);
             const input = prepareParams(func, params);  // Подготавливаем параметры и проверяем их на корректность
             let doRebuildQuery = !func.executor;
@@ -151,6 +150,7 @@ export default (queryDriver, functions, performanceLogger) => {
                     input?.funcs
                 );
             }
+            logger?.setStart();
             const result = await func.executor.evaluate(input.context);
             func.funcs = input.funcs;
             const output = prepareResult(func, result);

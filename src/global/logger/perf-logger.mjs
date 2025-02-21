@@ -75,13 +75,19 @@ class JsonataLogger extends CommonLogger {
     
     setStart() {
         super.setStart();
-        if (FUNCTION_TO_TRACE === this.functionId || !FUNCTION_TO_TRACE) this.recorder.reportJsonataStart(this.functionId);
+        if (FUNCTION_TO_TRACE === this.functionId || !FUNCTION_TO_TRACE) {
+            this.recorder.reportJsonataStart(this.functionId);           
+            this.logger.log(`Jsonata function ${this.functionId} is invoked`, 'jsonata-perf', 'debug');
+        } 
     }
 
     setEnd(result) {
         super.setEnd();
         this.logger.traceJsonataFunction(this.functionId, this.stats, this.params, result);
-        if (FUNCTION_TO_TRACE === this.functionId || !FUNCTION_TO_TRACE) this.recorder.reportJsonataEnd(this.functionId);
+        if (FUNCTION_TO_TRACE === this.functionId || !FUNCTION_TO_TRACE) {
+            this.recorder.reportJsonataEnd(this.functionId);
+            this.logger.log(`Jsonata function ${this.functionId} is finished`, 'jsonata-perf', 'debug');
+        }
         this.recorder?.reportJsonata(this.functionId, this.stats.endTime - this.stats.startTime);
     }
 }
