@@ -1,5 +1,6 @@
 import { recorder } from '../../../global/logger/perf-recorder.mjs';
 import perfLogger from './profile-logger.mjs';
+import logger from './logger.mjs';
 
 const object = {};
 const INTERVAL = process.env.VUE_APP_DOCHUB_PERF_INTERVAL || 30000;
@@ -34,6 +35,7 @@ export default Object.assign(object, recorder, {
 		}
 	}),
 	perfLogger,
+	logger: logger,
 	reportGc(kind, duration) {
 		const ops = KIND_LIST[kind];
 		accumNum[ops]++;
@@ -48,10 +50,10 @@ export default Object.assign(object, recorder, {
 		else currentDatasets.set(dataset, newValue);
 	},
 	reportJsonataStart(funcId) {
-		this.perfLogger.log(`Jsonata function ${funcId} is invoked`, 'jsonata-perf', 'debug');
+		this.logger.log(`Jsonata function ${funcId} is invoked`, 'jsonata-perf', 'debug');
 	},
 	reportJsonataEnd(funcId) {
-		this.perfLogger.log(`Jsonata function ${funcId} is finished`, 'jsonata-perf', 'debug');
+		this.logger.log(`Jsonata function ${funcId} is finished`, 'jsonata-perf', 'debug');
 	},
     start() {
         if (!this.observer) return;
