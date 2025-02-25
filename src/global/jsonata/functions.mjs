@@ -131,9 +131,9 @@ export default (queryDriver, functions, performanceLogger) => {
             !func.validators && makeValidators(func);
             const input = prepareParams(func, params);  // Подготавливаем параметры и проверяем их на корректность
             let doRebuildQuery = !func.executor;
-            if (!doRebuildQuery || input.funcs || func.funcs) {
+            if (!doRebuildQuery || input?.funcs || func.funcs) {
                 const oldFuncs = Object.assign({}, func.funcs || {});
-                for (const funcId in input.funcs) {
+                for (const funcId in input?.funcs || {}) {
                     if (input.funcs[funcId] !== oldFuncs[funcId]) {
                         doRebuildQuery = true;
                         break;
@@ -151,7 +151,7 @@ export default (queryDriver, functions, performanceLogger) => {
                     input?.funcs
                 );
             }
-            const result = await func.executor.evaluate(input.context);
+            const result = await func.executor.evaluate(input?.context);
             func.funcs = input.funcs;
             const output = prepareResult(func, result);
             logger?.setEnd(output);
