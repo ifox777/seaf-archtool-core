@@ -1,28 +1,25 @@
 <template>
   <modal-upload
-    v-bind:show="filesStore.modals.value.actionFile"
-    v-bind:isRightBtnLoading="isLoading"
+    v-bind:show="modal"
+    v-bind:is-right-btn-loading="isLoading"
     v-on:close="isShowModal(false)"
-    v-on:buttonRight="addFile()"
+    v-on:buttonRight="addFile"
     v-on:buttonLeft="isShowModal(false)">
     <template #header> Загрузить файл</template>
     <template #body>
       <div class="upload-modal__container">
         <transition name="fade" mode="out-in">
           <div class="upload-modal">
-            <input-text
-              class="upload-modal_long"
-              v-bind:text="form.description"
-              v-on:inputText="addFileDescription">
+            <input-text class="upload-modal_long" v-bind:text="form.description" v-on:inputText="addFileDescription">
               Краткое описание
             </input-text>
           </div>
         </transition>
       </div>
 
-      <hr class="upload-modal__hr" />
+      <hr class="upload-modal__hr">
       <div class="upload-modal__add-file">
-        <upload-files v-bind:file-types="fileType" v-on:upload-file="uploadFile" />
+        <upload-files v-bind:file-types="fileType" v-on:uploadFile="uploads" />
       </div>
     </template>
     <template #button_left> Отменить</template>
@@ -31,29 +28,35 @@
 </template>
 
 <script>
-  import Modal from 'plugins/test-upload/components/Modal.vue';
-  import InputText from 'plugins/test-upload/components/InputText.vue';
-  import UploadFiles from 'plugins/test-upload/components/UploadFiles.vue';
-  import filesStore from 'plugins/test-upload/components/lib/store/files.mjs';
+  import Modal from '../components/Modal.vue';
+  import InputText from '../components/InputText.vue';
+  import UploadFiles from '../components/UploadFiles.vue';
+  import { uploadFile } from './lib/helpers/api.helper.js';
+  import { FILE_UPLOAD } from './lib/constants/api.constants.js';
 
   export default {
     name: 'FileUploadModal',
     components: {
-      'upload-files':UploadFiles,
-      'input-text':InputText,
-      'modal-upload':Modal
+      'upload-files': UploadFiles,
+      'input-text': InputText,
+      'modal-upload': Modal
+    },
+    props: {
+      modal: {
+        type: Boolean
+      }
     },
     data() {
       return {
         form: {
           file: {},
-          description: "",
-          name: ""
+          description: '',
+          name: ''
         },
         selectedSwitcher: {
           id: 1,
-          name: "ZIP",
-          code: "zip"
+          name: 'ZIP',
+          code: 'zip'
         },
         isLoading: false,
         isError: false
@@ -62,20 +65,20 @@
 
     computed: {
       fileType() {
-        return this.selectedSwitcher.name === "ZIP" ? [".zip"] : [".rar"];
+        return this.selectedSwitcher.name === 'ZIP' ? ['.zip'] : ['.rar'];
       },
       validatedForm() {
-        return Boolean(this.form.file.name);
+        return Boolean(this.form.file);
       }
     },
 
     methods: {
       isShowModal(bool) {
-        filesStore.setShowModal(bool, "actionFile");
+        this.$emit('modal', bool);
         if (!bool) {
           this.form.file = {};
-          this.form.description = "";
-          this.form.name = "";
+          this.form.description = '';
+          this.form.name = '';
         }
         this.isError = false;
         this.isLoading = false;
@@ -85,22 +88,32 @@
         this.form.description = description;
       },
 
-      uploadFile(obj) {
-        this.form.file = obj;
+      uploads({fileName, uint8Array1}) {
+        this.form.file = uint8Array1;
         if (!this.form.name) {
-          this.form.name = obj.name.split(".").slice(0, -1).join(".") || this.form.name + "";
+          this.form.name = fileName;
         }
+      },
+      async uploadUserFile(requestData) {
+        return await uploadFile(FILE_UPLOAD, requestData, {
+          successMsg: (info) => {
+            const { descriptor: { uploadCloudInfo: { serviceUrl } } } = info;
+            return `Файл «${serviceUrl}» успешно загружен`;
+          },
+          500: 'Ошибка загрузки файла'
+        });
       },
 
       async addFile() {
+        console.log("addFile");
         const formData = new FormData();
-        formData.append("file", this.form.file);
-        formData.append("name", this.form.name);
-        formData.append("description", this.form.description);
+        formData.append('file', this.form.file);
+        formData.append('name', this.form.name);
+        formData.append('description', this.form.description);
 
         if (this.validatedForm) {
           this.isLoading = true;
-          const uploadFile = await filesStore.uploadUserFile(formData);
+          const uploadFile = await this.uploadUserFile(formData);
 
           this.isLoading = false;
           this.isError = false;
@@ -109,8 +122,8 @@
             this.isShowModal(false);
           } else {
             console.error({
-              text: "Произошла ошибка на стороне сервера",
-              type: "error"
+              text: 'Произошла ошибка на стороне сервера',
+              type: 'error'
             });
           }
         } else {

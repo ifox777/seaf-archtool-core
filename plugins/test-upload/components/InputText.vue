@@ -9,9 +9,9 @@
       v-bind:type="type"
       v-bind:value="text"
       v-bind:maxlength="maxLength"
+      required
       v-on:input="changeValue($event.target)"
-      v-on:keyup.enter="$event.currentTarget.blur()"
-      required/>
+      v-on:keyup.enter="$event.currentTarget.blur()">
     <span class="input__placeholder">
       <slot>Введите текст</slot>
     </span>
@@ -47,7 +47,7 @@
       },
       textError: {
         type: String,
-        default: ""
+        default: ''
       },
       colorGrey: {
         type: Boolean,
@@ -55,7 +55,7 @@
       },
       text: {
         type: String,
-        default: "",
+        default: '',
         required: true
       }
     },
@@ -63,8 +63,8 @@
     data() {
       return {
         isDisabled: false,
-        ERROR_MAX_NUMBER: "Число больше максимального значения",
-        ERROR_MIN_NUMBER: "Число меньше минимального значения"
+        ERROR_MAX_NUMBER: 'Число больше максимального значения',
+        ERROR_MIN_NUMBER: 'Число меньше минимального значения'
       };
     },
 
@@ -77,7 +77,7 @@
         } else if (this.minNumber && number < this.minNumber) {
           return this.ERROR_MIN_NUMBER;
         } else {
-          return "";
+          return '';
         }
       }
     },
@@ -93,7 +93,7 @@
 
       changeValue(target) {
         target.value = this.checkMaxLength(target.value);
-        this.$emit("inputText", target.value);
+        this.$emit('inputText', target.value);
       }
     }
   };
@@ -123,8 +123,8 @@
   padding: 10px 33px 0 10px;
 }
 
-.input__text:focus ~ .input__placeholder,
-.input__text:not(:focus):valid ~ .input__placeholder {
+.input__text:focus~.input__placeholder,
+.input__text:not(:focus):valid~.input__placeholder {
   top: 0;
   left: 10px;
   font-size: 12px;
@@ -166,8 +166,8 @@
   padding: 10px 33px 0 10px;
 }
 
-.isDisabled .input__text:focus ~ .input__placeholder,
-.isDisabled .input__text:not(:focus):valid ~ .input__placeholder {
+.isDisabled .input__text:focus~.input__placeholder,
+.isDisabled .input__text:not(:focus):valid~.input__placeholder {
   top: 0;
   left: 10px;
   font-size: 12px;

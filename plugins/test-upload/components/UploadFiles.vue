@@ -1,6 +1,6 @@
 <template>
   <div class="upload-files">
-    <button-upload class="upload-files__btn" v-bind:color="'outlined'" v-on:click="addFile">
+    <button-upload class="upload-files__btn" v-bind:color="'outlined'" v-on:click="uploadFiles">
       <template #button_text>Выбрать файл</template>
       <template #button_icon> <icon-add-file /> </template>
     </button-upload>
@@ -11,9 +11,7 @@
       name="file"
       v-bind:accept="fileTypes"
       class="upload-files__input"
-      v-bind:multiple="false"
-      v-on:change="uploadFiles"
-      v-on:click="resetFilesUploader"/>
+      v-bind:multiple="false">
     <transition name="fade" mode="out-in">
       <span v-if="fileName" class="upload-files__description">
         {{ fileName }}
@@ -28,8 +26,9 @@
 </template>
 
 <script>
-  import Button from 'plugins/test-upload/components/buttons/Button.vue';
-  import IconAddFile from 'plugins/test-upload/components/icons/IconAddFile.vue';
+  import Button from '../components/buttons/Button.vue';
+  import IconAddFile from '../components/icons/IconAddFile.vue';
+  import gateway from "../../../src/ide/idea/gateway";
 
   export default {
     name: 'UploadFiles',
@@ -51,20 +50,25 @@
       };
     },
     mounted() {
-      this.inputAddFile = this.$refs.inputAddFile;
+      gateway.appendListener('plugin:/idea/gateway/uploaded', this.upload);
+    },
+    unmounted() {
+      gateway.removeListener('plugin:/idea/gateway/uploaded', this.upload);
     },
     methods: {
-      addFile() {
-        this.inputAddFile.click();
+      async uploadFiles() {
+        window.$PAPI.upload();
       },
-      uploadFiles() {
-        if (!this.inputAddFile.files.length) return;
-
-        this.fileName = this.inputAddFile.files[0].name;
-        this.$emit('uploadFile', this.inputAddFile.files[0]);
-      },
-      resetFilesUploader() {
-        this.fileName = '';
+      async upload(file) {
+        const response = Object.values(file)[0];
+        const { data, fileName } = JSON.parse(response);
+        this.fileName = fileName;
+        const binaryString = atob(data);
+        const uint8Array1 = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          uint8Array1[i] = binaryString.charCodeAt(i);
+        }
+        this.$emit('uploadFile', {uint8Array1, fileName});
       }
     }
   };

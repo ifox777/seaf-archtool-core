@@ -4,19 +4,20 @@
     aria-label="button"
     v-bind:class="classes"
     v-bind:type="type"
-    v-bind:disabled="isLoading || isDisabled">
-    <Loader v-if="isLoading" color="white" />
+    v-bind:disabled="isLoading || isDisabled"
+    v-on:click="$emit('click')">
+    <loader v-if="isLoading" color="white" />
     <template v-else>
       <span v-if="buttonText" class="button__text">
-        <slot name="button_text"></slot>
+        <slot name="button_text" />
       </span>
-      <slot v-if="buttonIcon" name="button_icon"></slot>
+      <slot v-if="buttonIcon" name="button_icon" />
     </template>
   </button>
 </template>
 
 <script>
-  import Loader from 'plugins/test-upload/components/loading/Loader.vue';
+  import Loader from '../../components/loading/Loader.vue';
 
   export default {
     name: 'Button',
@@ -63,7 +64,7 @@
         return `button-height_${this.height}`;
       },
       classLoading() {
-        return this.isLoading ? `button_loading` : '';
+        return this.isLoading ? 'button_loading' : '';
       },
       classes() {
         return [this.classBtnColor, this.classBtnHeight, this.classLoading];

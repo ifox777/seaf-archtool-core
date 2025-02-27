@@ -3,10 +3,7 @@
     <div v-if="show" class="modal-mask" v-on:mousedown.self="closeModal">
       <div class="modal-wrapper">
         <div ref="modal" class="modal-container">
-          <button
-            class="modal-close"
-            aria-label="button close"
-            v-on:click="closeModal">
+          <button class="modal-close" aria-label="button close" v-on:click="closeModal">
             <icon-inputs-close />
           </button>
           <div v-if="showHeader" class="modal-header">
@@ -14,17 +11,14 @@
           </div>
 
           <div v-if="showDescription" class="modal-description">
-            <slot name="description"></slot>
+            <slot name="description" />
           </div>
 
           <div v-if="showBody" class="modal-body">
             <slot name="body">default body</slot>
           </div>
 
-          <div
-            v-if="buttonLeft || buttonRight"
-            class="modal-footer"
-            v-bind:class="classBtnPosition">
+          <div v-if="buttonLeft || buttonRight" class="modal-footer" v-bind:class="classBtnPosition">
             <button-upload
               v-if="buttonLeft"
               v-bind:color="'black'"
@@ -32,23 +26,23 @@
               class="modal-footer__button"
               v-on:click="clickButtonLeft">
               <template #button_text>
-                <slot name="button_left"></slot>
+                <slot name="button_left" />
               </template>
               <template #button_icon>
-                <slot name="button_left_icon"></slot>
+                <slot name="button_left_icon" />
               </template>
             </button-upload>
             <button-upload
               v-if="buttonRight"
               v-bind:height="'lg'"
               class="modal-footer__button"
-              v-bind:isLoading="isRightBtnLoading"
+              v-bind:is-loading="isRightBtnLoading"
               v-on:click="clickButtonRight">
               <template #button_text>
-                <slot name="button_right"></slot>
+                <slot name="button_right" />
               </template>
               <template #button_icon>
-                <slot name="button_right_icon"></slot>
+                <slot name="button_right_icon" />
               </template>
             </button-upload>
           </div>
@@ -59,14 +53,14 @@
 </template>
 
 <script>
-  import Button from 'plugins/test-upload/components/buttons/Button.vue';
-  import IconInputsClose from 'plugins/test-upload/components/icons/inputs/IconInputsClose.vue';
+  import Button from '../components/buttons/Button.vue';
+  import IconInputsClose from '../components/icons/inputs/IconInputsClose.vue';
 
   export default {
     name: 'ModalComponent',
     components: {
       'button-upload': Button,
-      'icon-inputs-close':IconInputsClose
+      'icon-inputs-close': IconInputsClose
     },
     props: {
       show: {
@@ -75,8 +69,8 @@
       },
       btnPosition: {
         type: String,
-        default: "center",
-        validator: (value) => ["left", "right", "center"].includes(value)
+        default: 'center',
+        validator: (value) => ['left', 'right', 'center'].includes(value)
       },
       isRightBtnLoading: {
         type: Boolean,
@@ -110,18 +104,18 @@
     },
     watch: {
       show(newVal) {
-        document.body.style.overflowY = newVal ? "hidden" : "auto";
+        document.body.style.overflowY = newVal ? 'hidden' : 'auto';
       }
     },
     methods: {
       clickButtonLeft() {
-        this.$emit("buttonLeft");
+        this.$emit('buttonLeft');
       },
       clickButtonRight() {
-        this.$emit("buttonRight");
+        this.$emit('buttonRight');
       },
       closeModal() {
-        this.$emit("close");
+        this.$emit('close');
       }
     }
   };
@@ -161,8 +155,8 @@
   background-color: #f5f5f5;
   border-radius: 2px;
   box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.04),
-  0px 0px 2px rgba(0, 0, 0, 0.06),
-  0px 0px 1px rgba(0, 0, 0, 0.04);
+    0px 0px 2px rgba(0, 0, 0, 0.06),
+    0px 0px 1px rgba(0, 0, 0, 0.04);
   transition: all 0.3s ease;
 }
 
