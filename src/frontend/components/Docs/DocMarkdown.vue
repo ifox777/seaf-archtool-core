@@ -37,6 +37,7 @@
   import ContextMenu from './DocContextMenu.vue';
   import Spinner from '@front/components/Controls/Spinner.vue';
   import env from '@front/helpers/env';
+  import sanitizeUrl from '@global/helpers/sanitizeUrl.mjs';
 
   export default {
     name: 'DocMarkdown',
@@ -136,7 +137,8 @@
             this.showDocument = true;
             setTimeout(() => {
               this.loadState();
-              window.location.hash && (window.location.href = window.location.hash);
+              const url = sanitizeUrl(window.location.href);
+              window.location.hash && (window.location.href = url.hash);
             }, 50);
           });
         }
