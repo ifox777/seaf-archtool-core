@@ -74,6 +74,24 @@ function sourceType(content) {
     return source.type(content);
 }
 
+// Функция для переопределения встроенной $lookup()
+// должна допускать null в качестве ключа, и возвращать null в этом случае.
+function lookup(source, key) {
+    if (key === null) return null;
+    if (Array.isArray(source)) {
+        const output = [];
+        for (let i = 0; i < source.length; i++) {
+            let value = lookup(source[i], key);
+            if (value !== undefined) {
+                if (Array.isArray(value)) {
+                    output.concat(value);
+                } else output.push(value);
+            }
+        }
+        return output;
+    } else if (typeof source === 'object' && !source._jsonata_function && !source._jsonata_lambda) return source[key];
+}
+
 function log(content, tag) {
     const message = this.logger.groupCollapsed ? JSON.stringify(content, null, 2) : JSON.stringify(content);
     this.logger.log(message, tag, 'verbose');
@@ -117,6 +135,7 @@ export default {
                         this.core = jsonata(this.expression);
                         this.core.assign('self', self_);
                         this.core.assign('params', params);
+                        this.core.registerFunction('lookup', lookup);
                         for (const functionId in coreFunctions) {
                             this.core.registerFunction(functionId, function() {
                                 if (process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.toLowerCase() !== 'on') return coreFunctions[functionId](...arguments);
