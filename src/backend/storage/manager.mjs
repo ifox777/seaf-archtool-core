@@ -171,6 +171,10 @@ export default {
 				entities(storage.manifest, app.storage.schema);
 			}
 		}
+		if (!isCluster) {
+			app.storage.schema = await BaseEntities.getSchema();
+			await datasetsWarmup(app);
+		}
 		if (!isCluster || isPrimary) {
 			await validators(app);        // Выполняет валидаторы
 		}
