@@ -361,6 +361,7 @@ class Parser extends Manifest {
     this.mergeMap[rootPath] = this.mergeMap[rootPath].filter(
       (uri) => uri !== sourceUri
     );
+    this.imports = this.imports.filter((uri) => uri !== sourceUri);
   };
 
   unmountEachObject = ({ path, sourceUri: uri }) => {
@@ -446,7 +447,11 @@ class Parser extends Manifest {
         // Для удаленных импортов регистрируем Unmount
         this.forEachTree({
           uri,
-          callbacks: { eachObject: this.unmountEachObject }
+          callbacks: {
+            eachObject: this.unmountEachObject,
+            eachTree: this.unmountEachTree,
+            eachProp: this.unmountEachProp
+          }
         });
       } else if (action === 'add') {
         // Для добавленных импортов регистрируем Mount
