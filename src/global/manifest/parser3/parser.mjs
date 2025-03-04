@@ -293,7 +293,7 @@ class Parser extends Manifest {
           }
         }
       });
-      
+
       Object.assign(manifest, result);
     };
 
@@ -316,9 +316,7 @@ class Parser extends Manifest {
   }
 
   // ******* вспомогательные cb-функции выполняемые при обходе дерева ***********
-  // ****************************************************************************
-
-  // ----------------------------- mount callbacks ------------------------------
+  // **************************** mount callbacks *******************************
 
   mountEachTree = ({ sourceUri }) => {
     if (this.sources[sourceUri].imports.length) {
@@ -356,7 +354,14 @@ class Parser extends Manifest {
     }
   };
 
-  // ---------------------------- unmount callbacks -----------------------------
+  // *************************** unmount callbacks ******************************
+
+  unmountEachTree = ({ sourceUri }) => {
+    const rootPath = '/';
+    this.mergeMap[rootPath] = this.mergeMap[rootPath].filter(
+      (uri) => uri !== sourceUri
+    );
+  };
 
   unmountEachObject = ({ path, sourceUri: uri }) => {
     if (!this.sourceMap[path]) return;
@@ -369,6 +374,12 @@ class Parser extends Manifest {
     }
 
     this.changes.add(path);
+  };
+
+  unmountEachProp = ({ path, sourceUri }) => {
+    if (this.sourceMap[path]) {
+      this.sourceMap[path].filter(({ sourceUri: uri }) => sourceUri !== uri);
+    }
   };
 
   // ********************************** MOUNT ***********************************
@@ -415,6 +426,7 @@ class Parser extends Manifest {
       callbacks: { eachObject: this.unmountEachObject }
     });
 
+    //  Регистрируем mount для нового source
     this.forEachTreeItem({
       slice: updatedSource.manifest,
       sourceUri: uri,
@@ -434,7 +446,7 @@ class Parser extends Manifest {
         // Для удаленных импортов регистрируем Unmount
         this.forEachTree({
           uri,
-          callbacks: { eachObject: this.eachObjectUnmount }
+          callbacks: { eachObject: this.unmountEachObject }
         });
       } else if (action === 'add') {
         // Для добавленных импортов регистрируем Mount
