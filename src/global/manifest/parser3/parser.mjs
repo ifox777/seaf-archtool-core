@@ -1,0 +1,457 @@
+import cache from '../services/cache.mjs'; // Сервис управления кэшем
+
+import {
+  checkIsObject,
+  createChildPath,
+  getImportsDifferences,
+  getStorePath
+} from './helpers.mjs';
+
+class SourceItem {
+  constructor({ owner, uri, data }) {
+    this.uri = uri;
+    this.owner = owner;
+    this.manifest = data;
+
+    const imports = data?.imports ?? [];
+    this.imports = imports.map((path) => cache.makeURIByBaseURI(path, uri));
+
+    delete this.manifest.imports;
+  }
+}
+
+class Manifest {
+  constructor() {
+    this.sources = {};
+    this.manifest = {};
+    this.imports = [];
+  }
+
+  // ********************************* ЗАГРУЗКА *********************************
+  // ****************************************************************************
+
+  pushRequest(uri) {
+    const request = this.onPullSource
+      ? this.onPullSource(uri, '/', this)
+      : this.cache.request(uri, '/');
+
+    return new Promise((res, rej) => {
+      request
+        .then((response) => {
+          const data =
+            typeof response.data === 'object'
+              ? response.data
+              : JSON.parse(response.data);
+
+          data ? res(data) : rej();
+        })
+        .catch(rej);
+    });
+  }
+
+  _loadSourceTree({ uri, owner = null, root, sources, imports }) {
+    imports.push(uri);
+    return this.pushRequest(uri)
+      .then((data) => {
+        const source = new SourceItem({
+          owner,
+          uri,
+          data
+        });
+
+        sources[uri] = source;
+
+        root.importStack += source.imports.length - 1;
+
+        if (root.importStack <= 0) {
+          // Загрузка дерева импортов упешно завершена
+          root.res({ sources, imports });
+        }
+
+        root.isRootImport = false;
+
+        source.imports.forEach((childUri) => {
+          this._loadSourceTree({
+            uri: cache.makeURIByBaseURI(childUri, source.uri),
+            owner: source,
+            root,
+            sources,
+            imports
+          });
+        });
+      })
+      .catch(() => {
+        // todo Обработать ошибку при загрузке
+        // (вызов options.rej() - вернет ошибку загрузки всего дереве)
+        if (root.isRootImport) {
+          root.rej();
+          // ошибка при загрузке entryPoint импорта
+        } else {
+          // todo ошибка при загрузке вложенного импорта
+        }
+      });
+  }
+
+  loadSourceTree({ uri, owner = null }) {
+    const sources = {};
+    const imports = [];
+
+    return new Promise((res, rej) => {
+      const root = { importStack: 1, res, rej, isRootImport: true };
+      this._loadSourceTree({ uri, owner, root, sources, imports });
+    });
+  }
+
+  async loadManifestTree({ uri }) {
+    const { sources, imports } = await this.loadSourceTree({ uri });
+    let startIndex = this.imports.indexOf(uri) + this.imports.length + 1;
+    this.imports.splice(startIndex, 0, ...imports);
+    Object.assign(this.sources, sources);
+  }
+
+  // ********************************** МЕРЖ ************************************
+  // ****************************************************************************
+
+  mergeArray({ source, manifest, key }) {
+    if (!manifest[key] || !Array.isArray(manifest[key])) manifest[key] = [];
+
+    const sourceValue = source[key];
+    const temp = [];
+    let result = [];
+
+    manifest[key].map((distItem) => {
+      const distContent = JSON.stringify(distItem);
+      if (
+        !sourceValue.find((srcItem, index) => {
+          !temp[index] && (temp[index] = JSON.stringify(srcItem));
+          return distContent === temp[index];
+        })
+      ) {
+        result.push(distItem);
+      }
+    });
+    result = sourceValue.concat(result);
+
+    manifest[key] = result;
+  }
+
+  // ****************************** ОБХОД ДЕРЕВА ********************************
+  // ****************************************************************************
+
+  forEachTree({ uri, callbacks }) {
+    const source = this.sources[uri];
+
+    if (callbacks?.eachTree) {
+      callbacks.eachTree({ sourceUri: uri });
+    }
+
+    this.forEachTreeItem({
+      slice: source.manifest,
+      path: '/',
+      sourceUri: uri,
+      callbacks
+    });
+
+    source.imports.forEach((childUri) =>
+      this.forEachTree({ uri: childUri, callbacks })
+    );
+  }
+
+  forEachTreeItem({ slice, path, sourceUri, callbacks }) {
+    if (callbacks?.eachObject) {
+      callbacks.eachObject({ slice, path, sourceUri });
+    }
+
+    for (let key in slice) {
+      const childPath = createChildPath(path, key);
+
+      if (checkIsObject(slice[key])) {
+        this.forEachTreeItem({
+          slice: slice[key],
+          path: childPath,
+          sourceUri,
+          callbacks
+        });
+      } else {
+        if (callbacks?.eachProp) {
+          callbacks.eachProp({ slice, path: childPath, key, sourceUri });
+        }
+      }
+    }
+  }
+}
+
+class Parser extends Manifest {
+  constructor() {
+    super();
+
+    this.mergeMap = {};
+    this.sourceMap = {};
+
+    this.changes = new Set();
+  }
+
+  // *********************************** MAPS ***********************************
+  // ****************************************************************************
+
+  pushToMergeMap({ path, sourceUri }) {
+    const storePath = getStorePath(path);
+
+    let locations = this.mergeMap[storePath];
+
+    !locations && (this.mergeMap[storePath] = locations = []);
+    locations.indexOf(sourceUri) < 0 && locations.push(sourceUri);
+  }
+
+  sortSourceMapQueue(path) {
+    this.sourceMap[path].sort((a, b) => {
+      const indexA = this.imports.indexOf(a.sourceUri);
+      const indexB = this.imports.indexOf(b.sourceUri);
+      return indexA - indexB;
+    });
+  }
+
+  // ***************** Функция для внесения изменений в манифест ****************
+  // ****************************************************************************
+
+  applyChange() {
+    const unmountSliceByPath = (path) => {
+      const keys = path.split('/').slice(1);
+
+      if (keys[0] === '') return;
+
+      let currentSlice = this.manifest;
+      let parentSlice = null;
+      let currentKey = null;
+      for (let i = 0; i < keys.length; i++) {
+        currentKey = keys[i];
+        parentSlice = currentSlice;
+        if (checkIsObject(parentSlice[currentKey])) {
+          // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-unused-vars
+          currentSlice = parentSlice[currentKey];
+        } else {
+          return;
+        }
+      }
+      delete parentSlice[currentKey];
+    };
+
+    const getManifestSliceByPath = (path) => {
+      const keys = path.split('/').slice(1);
+
+      if (keys[0] === '') return this.manifest;
+
+      let currentSlice = this.manifest;
+      let parentSlice = null;
+      let currentKey = null;
+      for (let i = 0; i < keys.length; i++) {
+        currentKey = keys[i];
+
+        parentSlice = currentSlice;
+
+        if (!checkIsObject(parentSlice[currentKey])) {
+          parentSlice[currentKey] = {};
+        }
+        currentSlice = parentSlice[currentKey];
+      }
+      return currentSlice;
+    };
+
+    const removePrimitiveValues = (object, path) => {
+      for (let key in object) {
+        if (!checkIsObject(object[key])) {
+          delete object[key];
+          // delete this.mergeMap[getStorePath(path)];
+        }
+      }
+    };
+
+    const updatePrimitiveValues = (manifest, sources, path) => {
+      const result = {};
+      const startIndex =
+        sources.findLastIndex(({ slice }) => slice === null) + 1;
+
+      sources.slice(startIndex).forEach(({ slice, sourceUri }) => {
+        for (let key in slice) {
+          if (checkIsObject(slice[key])) {
+            if (key in result) {
+              delete result[key];
+            }
+          } else if (Array.isArray(slice[key])) {
+            this.mergeArray({ source: slice, manifest: result, key });
+
+            this.pushToMergeMap({
+              path: createChildPath(path, key),
+              sourceUri
+            });
+          } else {
+            result[key] = slice[key];
+            this.pushToMergeMap({
+              path: createChildPath(path, key),
+              sourceUri
+            });
+          }
+        }
+      });
+      
+      Object.assign(manifest, result);
+    };
+
+    this.changes.forEach((path) => {
+      const sources = this.sourceMap[path];
+
+      if (sources === undefined || sources.length === 0) {
+        unmountSliceByPath(path); // если есть примитив то не трогаем
+        // delete this.mergeMap[getStorePath(path)];
+        return;
+      }
+
+      const manifestSlice = getManifestSliceByPath(path);
+
+      removePrimitiveValues(manifestSlice, path);
+      updatePrimitiveValues(manifestSlice, sources, path);
+    });
+
+    this.changes.clear();
+  }
+
+  // ******* вспомогательные cb-функции выполняемые при обходе дерева ***********
+  // ****************************************************************************
+
+  // ----------------------------- mount callbacks ------------------------------
+
+  mountEachTree = ({ sourceUri }) => {
+    if (this.sources[sourceUri].imports.length) {
+      this.pushToMergeMap({
+        path: '/imports',
+        sourceUri
+      });
+    }
+    this.pushToMergeMap({ path: '/', sourceUri });
+  };
+
+  mountEachObject = ({ slice, path, sourceUri }) => {
+    if (!this.sourceMap[path]) this.sourceMap[path] = [];
+    const item = { sourceUri, slice };
+    this.sourceMap[path].push(item);
+    this.sortSourceMapQueue(path);
+
+    this.changes.add(path);
+
+    if (!this.mergeMap[getStorePath(path)]) {
+      this.pushToMergeMap({ path, sourceUri });
+    }
+  };
+
+  mountEachProp = ({ path, sourceUri }) => {
+    if (this.changes.has(path)) {
+      this.changes.delete(path);
+    }
+
+    if (this.sourceMap[path]) {
+      this.sourceMap[path].push({
+        slice: null,
+        sourceUri
+      });
+    }
+  };
+
+  // ---------------------------- unmount callbacks -----------------------------
+
+  unmountEachObject = ({ path, sourceUri: uri }) => {
+    if (!this.sourceMap[path]) return;
+    this.sourceMap[path] = this.sourceMap[path].filter(({ sourceUri }) => {
+      return sourceUri !== uri;
+    });
+
+    if (this.sourceMap[path].length === 0) {
+      delete this.sourceMap[path];
+    }
+
+    this.changes.add(path);
+  };
+
+  // ********************************** MOUNT ***********************************
+  // ****************************************************************************
+
+  async registerMount(uri) {
+    await this.loadManifestTree({ uri });
+
+    const callbacks = {
+      eachObject: this.mountEachObject,
+      eachProp: this.mountEachProp,
+      eachTree: this.mountEachTree
+    };
+
+    this.forEachTree({ uri, callbacks });
+  }
+
+  async import(uri) {
+    await this.registerMount(uri);
+    this.applyChange();
+  }
+
+  // ********************************* UPDATE ***********************************
+  // ****************************************************************************
+
+  async registerUpdate(uri) {
+    const owner = this.sources[uri];
+
+    const updatedSource = await this.pushRequest(uri).then((data) => {
+      return new SourceItem({
+        owner,
+        uri,
+        data
+      });
+    });
+
+    //  Регистрируем Unmount для устаревшего source
+    const sourceToUnmount = this.sources[uri].manifest;
+
+    this.forEachTreeItem({
+      slice: sourceToUnmount,
+      sourceUri: uri,
+      path: '/',
+      callbacks: { eachObject: this.unmountEachObject }
+    });
+
+    this.forEachTreeItem({
+      slice: updatedSource.manifest,
+      sourceUri: uri,
+      path: '/',
+      callbacks: { eachObject: this.mountEachObject }
+    });
+
+    //  Проверяем изменились ли импорты
+    const importsDifferences = getImportsDifferences({
+      new: updatedSource.imports,
+      old: this.sources[uri].imports
+    });
+
+    for (let i = 0; i < importsDifferences.length; i++) {
+      const { uri, action } = importsDifferences[i];
+      if (action === 'remove') {
+        // Для удаленных импортов регистрируем Unmount
+        this.forEachTree({
+          uri,
+          callbacks: { eachObject: this.eachObjectUnmount }
+        });
+      } else if (action === 'add') {
+        // Для добавленных импортов регистрируем Mount
+        await this.registerMount(uri);
+      }
+    }
+
+    this.sources[uri] = updatedSource;
+
+    this.applyChange();
+  }
+
+  async onChange(list) {
+    list.forEach(async(uri) => {
+      await this.registerUpdate(uri);
+    });
+  }
+}
+
+export default Parser;
