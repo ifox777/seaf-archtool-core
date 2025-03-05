@@ -27,6 +27,39 @@ class Manifest {
     this.imports = [];
   }
 
+  // ***************************** ОБРАБОТКА ОШИБОК *****************************
+  // ****************************************************************************
+
+  registerError(e, uri) {
+    try {
+      if (typeof e === 'string') e = JSON.parse(e);
+    } catch (e) {
+      true;
+    }
+    let errorType = (() => {
+      switch (e.name) {
+        case 'YAMLSyntaxError':
+        case 'YAMLSemanticError':
+          return 'syntax';
+        case 'TypeError':
+          return 'core';
+        case 'EntryIsADirectory (FileSystemError)':
+          return 'file-system';
+        case 'Package':
+          uri = e.uri;
+          return 'package';
+        default:
+          return 'net';
+      }
+    })();
+
+    this.onError &&
+      this.onError(errorType, {
+        uri,
+        error: e
+      });
+  }
+
   // ********************************* ЗАГРУЗКА *********************************
   // ****************************************************************************
 
@@ -43,16 +76,23 @@ class Manifest {
               ? response.data
               : JSON.parse(response.data);
 
-          data ? res(data) : rej();
+          if (data) {
+            res(data);
+          } else {
+            throw new Error(
+              `Файл ${uri} пустой или содержит ошибку в манифесте`
+            );
+          }
         })
         .catch(rej);
     });
   }
 
   _loadSourceTree({ uri, owner = null, root, sources, imports }) {
-    imports.push(uri);
     return this.pushRequest(uri)
       .then((data) => {
+        imports.push(uri);
+
         const source = new SourceItem({
           owner,
           uri,
@@ -61,14 +101,7 @@ class Manifest {
 
         sources[uri] = source;
 
-        root.importStack += source.imports.length - 1;
-
-        if (root.importStack <= 0) {
-          // Загрузка дерева импортов упешно завершена
-          root.res({ sources, imports });
-        }
-
-        root.isRootImport = false;
+        root.importStack += source.imports.length;
 
         source.imports.forEach((childUri) => {
           this._loadSourceTree({
@@ -80,14 +113,22 @@ class Manifest {
           });
         });
       })
-      .catch(() => {
-        // todo Обработать ошибку при загрузке
-        // (вызов options.rej() - вернет ошибку загрузки всего дереве)
+      .catch((e) => {
+        this.registerError(e, uri);
         if (root.isRootImport) {
-          root.rej();
           // ошибка при загрузке entryPoint импорта
         } else {
-          // todo ошибка при загрузке вложенного импорта
+          // ошибка при загрузке вложенного импорта
+        }
+      })
+      .finally(() => {
+        root.isRootImport = false;
+
+        root.importStack -= 1;
+
+        if (root.importStack <= 0) {
+          // Загрузка дерева импортов упешно завершена
+          root.res({ sources, imports });
         }
       });
   }
@@ -140,6 +181,8 @@ class Manifest {
 
   forEachTree({ uri, callbacks }) {
     const source = this.sources[uri];
+
+    if (!source) return;
 
     if (callbacks?.eachTree) {
       callbacks.eachTree({ sourceUri: uri });
