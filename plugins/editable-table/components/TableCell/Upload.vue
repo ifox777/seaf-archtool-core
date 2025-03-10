@@ -42,7 +42,7 @@
 
     methods: {
       upload(response) {
-        this.link = response?.descriptor?.uploadCloudInfo?.serviceUrl;
+        this.link = response?.descriptor?.uploadCloudInfo?.cloudUrl;
         this.$emit('input', this.link);
       }
     }
