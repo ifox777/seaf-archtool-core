@@ -36,6 +36,17 @@
       v-if="type === 'fn'" 
       v-bind:value="value"
       v-bind:styles="styles" />
+
+    <dh-upload
+      v-if="type === 'upload' && !value" 
+      v-bind:value="value"
+      v-bind:styles="styles"
+      v-on:input="updateInput" />
+    <dh-link
+      v-if="type === 'upload' && value" 
+      v-bind:value="value"
+      v-bind:styles="styles"
+      v-on:input="updateInput" />
   </div>
 </template>
 
@@ -46,6 +57,7 @@
   import Text from './Text.vue';
   import Link from './Link.vue';
   import Function from './Function.vue';
+  import Upload from './Upload.vue';
 
   export default {
     components: {
@@ -54,7 +66,8 @@
       'dh-checkbox': Checkbox,
       'dh-text': Text,
       'dh-link': Link,
-      'dh-fn': Function
+      'dh-fn': Function,
+      'dh-upload': Upload
     },
     props: {
       value: {

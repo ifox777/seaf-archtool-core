@@ -10,7 +10,6 @@
         "plugins/editable-table",
         "plugins/arch-formater",
         "plugins/meta-integration",
-        "plugins/excel",
-        "plugins/test-upload"
+        "plugins/excel"
     ]
 }

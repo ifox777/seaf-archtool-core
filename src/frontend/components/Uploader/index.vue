@@ -15,6 +15,9 @@
     methods: {
       setModal(bool) {
         this.modal = bool;
+      },
+      upload(response) {
+        this.$emit('upload', response);
       }
     }
   };
@@ -25,7 +28,7 @@
     <button title="Загрузить файл" class="data__upload" v-on:click="modal = true">
       <icon-upload />
     </button>
-    <action-file-modal v-bind:modal="modal" v-on:modal="setModal" />
+    <action-file-modal v-bind:modal="modal" v-on:modal="setModal" v-on:upload="upload" />
   </div>
 </template>
 
