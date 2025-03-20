@@ -84,7 +84,7 @@ function lookup(source, key) {
             let value = lookup(source[i], key);
             if (value !== undefined) {
                 if (Array.isArray(value)) {
-                    output.concat(value);
+                    output.push(...value);
                 } else output.push(value);
             }
         }
