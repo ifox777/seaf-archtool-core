@@ -1,11 +1,6 @@
-import cache from '../services/cache.mjs'; // Сервис управления кэшем
+import cache from "../services/cache.mjs"; // Сервис управления кэшем
 
-import {
-  checkIsObject,
-  createChildPath,
-  getImportsDifferences,
-  getStorePath
-} from './helpers.mjs';
+import { checkIsObject, createChildPath, getImportsDifferences, getStorePath } from "./helpers.mjs";
 
 class SourceItem {
   constructor({ owner, uri, data }) {
@@ -32,24 +27,24 @@ class Manifest {
 
   registerError(e, uri) {
     try {
-      if (typeof e === 'string') e = JSON.parse(e);
+      if (typeof e === "string") e = JSON.parse(e);
     } catch (e) {
       true;
     }
     let errorType = (() => {
       switch (e.name) {
-        case 'YAMLSyntaxError':
-        case 'YAMLSemanticError':
-          return 'syntax';
-        case 'TypeError':
-          return 'core';
-        case 'EntryIsADirectory (FileSystemError)':
-          return 'file-system';
-        case 'Package':
+        case "YAMLSyntaxError":
+        case "YAMLSemanticError":
+          return "syntax";
+        case "TypeError":
+          return "core";
+        case "EntryIsADirectory (FileSystemError)":
+          return "file-system";
+        case "Package":
           uri = e.uri;
-          return 'package';
+          return "package";
         default:
-          return 'net';
+          return "net";
       }
     })();
 
@@ -64,24 +59,17 @@ class Manifest {
   // ****************************************************************************
 
   pushRequest(uri) {
-    const request = this.onPullSource
-      ? this.onPullSource(uri, '/', this)
-      : this.cache.request(uri, '/');
+    const request = this.onPullSource ? this.onPullSource(uri, "/", this) : this.cache.request(uri, "/");
 
     return new Promise((res, rej) => {
       request
         .then((response) => {
-          const data =
-            typeof response.data === 'object'
-              ? response.data
-              : JSON.parse(response.data);
+          const data = typeof response.data === "object" ? response.data : JSON.parse(response.data);
 
           if (data) {
             res(data);
           } else {
-            throw new Error(
-              `Файл ${uri} пустой или содержит ошибку в манифесте`
-            );
+            throw new Error(`Файл ${uri} пустой или содержит ошибку в манифесте`);
           }
         })
         .catch(rej);
@@ -143,13 +131,6 @@ class Manifest {
     });
   }
 
-  async loadManifestTree({ uri }) {
-    const { sources, imports } = await this.loadSourceTree({ uri });
-    let startIndex = this.imports.indexOf(uri) + this.imports.length + 1;
-    this.imports.splice(startIndex, 0, ...imports);
-    Object.assign(this.sources, sources);
-  }
-
   // ********************************** МЕРЖ ************************************
   // ****************************************************************************
 
@@ -190,14 +171,12 @@ class Manifest {
 
     this.forEachTreeItem({
       slice: source.manifest,
-      path: '/',
+      path: "/",
       sourceUri: uri,
       callbacks
     });
 
-    source.imports.forEach((childUri) =>
-      this.forEachTree({ uri: childUri, callbacks })
-    );
+    source.imports.forEach((childUri) => this.forEachTree({ uri: childUri, callbacks }));
   }
 
   forEachTreeItem({ slice, path, sourceUri, callbacks }) {
@@ -232,6 +211,8 @@ class Parser extends Manifest {
     this.sourceMap = {};
 
     this.changes = new Set();
+
+    this.rootImports = [];
   }
 
   // *********************************** MAPS ***********************************
@@ -259,9 +240,9 @@ class Parser extends Manifest {
 
   applyChange() {
     const unmountSliceByPath = (path) => {
-      const keys = path.split('/').slice(1);
+      const keys = path.split("/").slice(1);
 
-      if (keys[0] === '') return;
+      if (keys[0] === "") return;
 
       let currentSlice = this.manifest;
       let parentSlice = null;
@@ -280,9 +261,9 @@ class Parser extends Manifest {
     };
 
     const getManifestSliceByPath = (path) => {
-      const keys = path.split('/').slice(1);
+      const keys = path.split("/").slice(1);
 
-      if (keys[0] === '') return this.manifest;
+      if (keys[0] === "") return this.manifest;
 
       let currentSlice = this.manifest;
       let parentSlice = null;
@@ -311,8 +292,7 @@ class Parser extends Manifest {
 
     const updatePrimitiveValues = (manifest, sources, path) => {
       const result = {};
-      const startIndex =
-        sources.findLastIndex(({ slice }) => slice === null) + 1;
+      const startIndex = sources.findLastIndex(({ slice }) => slice === null) + 1;
 
       sources.slice(startIndex).forEach(({ slice, sourceUri }) => {
         for (let key in slice) {
@@ -364,11 +344,11 @@ class Parser extends Manifest {
   mountEachTree = ({ sourceUri }) => {
     if (this.sources[sourceUri].imports.length) {
       this.pushToMergeMap({
-        path: '/imports',
+        path: "/imports",
         sourceUri
       });
     }
-    this.pushToMergeMap({ path: '/', sourceUri });
+    this.pushToMergeMap({ path: "/", sourceUri });
   };
 
   mountEachObject = ({ slice, path, sourceUri }) => {
@@ -400,10 +380,8 @@ class Parser extends Manifest {
   // *************************** unmount callbacks ******************************
 
   unmountEachTree = ({ sourceUri }) => {
-    const rootPath = '/';
-    this.mergeMap[rootPath] = this.mergeMap[rootPath].filter(
-      (uri) => uri !== sourceUri
-    );
+    const rootPath = "/";
+    this.mergeMap[rootPath] = this.mergeMap[rootPath].filter((uri) => uri !== sourceUri);
     this.imports = this.imports.filter((uri) => uri !== sourceUri);
   };
 
@@ -429,9 +407,12 @@ class Parser extends Manifest {
   // ********************************** MOUNT ***********************************
   // ****************************************************************************
 
-  async registerMount(uri) {
-    await this.loadManifestTree({ uri });
+  rebuildLayers() {
+    this.rootImports.forEach((uri) => this.registerMount(uri));
+    this.applyChange();
+  }
 
+  registerMount(uri) {
     const callbacks = {
       eachObject: this.mountEachObject,
       eachProp: this.mountEachProp,
@@ -442,8 +423,15 @@ class Parser extends Manifest {
   }
 
   async import(uri) {
-    await this.registerMount(uri);
-    this.applyChange();
+    try {
+      const { sources, imports } = await this.loadSourceTree({ uri });
+      let startIndex = this.imports.indexOf(uri) + this.imports.length + 1;
+      this.imports.splice(startIndex, 0, ...imports);
+      Object.assign(this.sources, sources);
+      this.rootImports.push(uri);
+    } catch (e) {
+      this.registerError(e, e?.uri || uri);
+    }
   }
 
   // ********************************* UPDATE ***********************************
@@ -466,7 +454,7 @@ class Parser extends Manifest {
     this.forEachTreeItem({
       slice: sourceToUnmount,
       sourceUri: uri,
-      path: '/',
+      path: "/",
       callbacks: { eachObject: this.unmountEachObject }
     });
 
@@ -474,7 +462,7 @@ class Parser extends Manifest {
     this.forEachTreeItem({
       slice: updatedSource.manifest,
       sourceUri: uri,
-      path: '/',
+      path: "/",
       callbacks: { eachObject: this.mountEachObject }
     });
 
@@ -486,7 +474,7 @@ class Parser extends Manifest {
 
     for (let i = 0; i < importsDifferences.length; i++) {
       const { uri, action } = importsDifferences[i];
-      if (action === 'remove') {
+      if (action === "remove") {
         // Для удаленных импортов регистрируем Unmount
         this.forEachTree({
           uri,
@@ -496,21 +484,22 @@ class Parser extends Manifest {
             eachProp: this.unmountEachProp
           }
         });
-      } else if (action === 'add') {
+      } else if (action === "add") {
         // Для добавленных импортов регистрируем Mount
-        await this.registerMount(uri);
+        await this.import(uri);
+        this.registerMount(uri);
       }
     }
 
     this.sources[uri] = updatedSource;
-
-    this.applyChange();
   }
 
   async onChange(list) {
-    list.forEach(async(uri) => {
+    for (let i = 0; i < list.length; i++) {
+      const uri = list[i];
       await this.registerUpdate(uri);
-    });
+    }
+    this.applyChange();
   }
 }
 

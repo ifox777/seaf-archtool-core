@@ -1,29 +1,26 @@
-import Parser from './parser.mjs';
+import Parser from "./parser.mjs";
 
 function ParserAdapter() {
   const parser = new Parser();
 
-  parser.startLoad = function() {
-
+  parser.startLoad = function () {
     this.onStartReload && this.onStartReload(parser);
   };
 
-  parser.stopLoad = function() {
+  parser.stopLoad = function () {
+    this.rebuildLayers();
     this.onReloaded && this.onReloaded(this);
   };
 
-  parser.clean = function() {
-
+  parser.clean = function () {
     // parser.resetManifest();
   };
 
-  parser.checkAwaitedPackages = function() {
-
+  parser.checkAwaitedPackages = function () {
     return true;
   };
 
-  parser.checkLoaded = function() {
-
+  parser.checkLoaded = function () {
     return true;
   };
 
