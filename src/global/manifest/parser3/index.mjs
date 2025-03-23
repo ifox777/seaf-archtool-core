@@ -642,6 +642,4 @@ export class Parser {
 
 const parser = new Parser();
 
-window.PPPF = parser;
-
 export default parser;

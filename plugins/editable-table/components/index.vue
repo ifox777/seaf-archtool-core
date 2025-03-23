@@ -497,9 +497,7 @@
           })
           .then((updatedSlicedData) => {
             if (env.isBackendMode()) {
-              return this.putContent(null, updatedSlicedData)
-                .then(res => this.commitStatus = res.status)
-                .catch(() => this.commitStatus = 400);
+              return this.putContent(updatedSlicedData);
             }
             for (let path in updatedSlicedData) {
               this.putContent(path, updatedSlicedData[path]);

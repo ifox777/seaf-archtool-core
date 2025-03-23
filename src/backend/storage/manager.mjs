@@ -1,5 +1,5 @@
 import { logger } from '../utils/logger/index.mjs';
-import manifestParser from '../../global/manifest/parser.mjs';
+import manifestParser from '../../global/manifest/parser3/index.mjs';
 import cache from './cache.mjs';
 import md5 from 'md5';
 import events from '../helpers/events.mjs';
@@ -132,8 +132,7 @@ export default {
 		logger.log('Full reload is done', LOG_TAG, 'info');
 		const result = {
 			manifest: baseManifest,
-			rootLayers: manifestParser?.rootLayers,
-			layers: manifestParser?.layers,
+			parser: manifestParser,
 			hash: objectHash(baseManifest), // HASH состояния для контроля в кластере
 			mergeMap: {},								// Карта склейки объектов
 			md5Map: {}, 								// Карта путей к ресурсам по md5 пути

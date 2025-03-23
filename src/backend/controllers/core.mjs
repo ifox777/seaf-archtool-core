@@ -12,7 +12,6 @@ import { prepareRequestBody } from '../middlewares/prepareRequestBody.mjs';
 import bitbucket from '../helpers/bitbucket.mjs';
 import axios from 'axios';
 import { checkRepositoryAPI } from '../middlewares/checkRepositoryAPI.mjs';
-import parser from '../../global/manifest/parser.mjs';
 
 const compressor = compression();
 
@@ -207,6 +206,7 @@ export default (app) => {
         prepareRequestBody,
         async function requestBitbucket(req, res) {
             const hash = req.params.hash || '$unknown$';
+
             const startPath = app.storage?.md5Map[hash]
                 .split('@')[1]
                 .split('/')
@@ -214,11 +214,11 @@ export default (app) => {
                 .join('/');
 
             const userName = getUserName(req.headers);
-            const { url, content } = req.body;
+            const { content } = req.body;
 
             // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
             const [protocol, projectID, repositoryID, source] =
-                process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.split(':');
+                process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.split(':');  
 
             const [branch] = source.split('@');
             const requestUri = bitbucket.makeSourceURI(projectID, repositoryID);
@@ -227,32 +227,26 @@ export default (app) => {
             data.append('branch', branch);
             data.append('author', userName ?? '');
 
-            if (url) {
-                data.append(`/${startPath}/` + url, content);
-            } else {
-                for (let url in content) {
-                    data.append(`/${startPath}/` + url, content[url]);
-                }
+            const layersToUpdate = [];
+            const uriStart = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.split('@')[0];
+
+            for (let url in content) {
+                data.append(`/${startPath}/` + url, content[url]);
+                layersToUpdate.push(`${uriStart}@${url}`);
             }
 
             try {
-                const result = await axios({
+                await axios({
                     method: 'POST',
                     url: requestUri.toString(),
                     data
                 });
 
-                const uri = app.storage.md5Map[hash];
-                const layer = parser.findLayers.call(app.storage, (layer) => layer.uri === uri);
-                const layersToUpdate = layer.owner?.imported
-                    .map(({ uri }) => uri)
-                    .filter((uri) => uri !== layer.uri);
+                await app.storage.parser.onChange(layersToUpdate);
 
-                await parser.onChange.call(app.storage, layersToUpdate);
-
-                res.status(result.status).json({message: result.statusText});
+                res.status(201).json({message: 'Created'});
             } catch (err) {
-                res.status(err.response.status).json(err.response.data);
+                res.status(err?.response?.status).json(err?.response?.data);
             }
 
         }
