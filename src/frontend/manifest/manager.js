@@ -4,7 +4,7 @@ import env from '@front/helpers/env';
 
 // import manifestParserV1 from '@global/manifest/parser.mjs';
 // import manifestParserV2 from '@global/manifest/parser2.mjs';
-import manifestParserV3 from '@global/manifest/parser3.mjs';
+import manifestParserV3 from '@global/manifest/parser3';
 
 // const manifestParser = env.isBackendMode() ? manifestParserV1 : manifestParserV2;
 const manifestParser = manifestParserV3;
