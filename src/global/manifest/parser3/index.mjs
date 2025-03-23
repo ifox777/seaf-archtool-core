@@ -1,11 +1,11 @@
-import cache from "../services/cache.mjs"; // Сервис управления кэшем
+import cache from '../services/cache.mjs'; // Сервис управления кэшем
 
 import {
   checkIsObject,
   createChildPath,
   getImportsDifferences,
-  getStorePath,
-} from "./helpers.mjs";
+  getStorePath
+} from './helpers.mjs';
 
 class SourceItem {
   constructor({ owner, uri, data }) {
@@ -24,7 +24,7 @@ export class Parser {
   constructor(params = {}) {
     const { request } = params;
 
-    this.parserVersion = "v2";
+    this.parserVersion = 'v3';
 
     this.request = request;
 
@@ -50,32 +50,32 @@ export class Parser {
     this.pushToMergeMap({ path: errorPath, location: uri });
 
     try {
-      if (typeof e === "string") e = JSON.parse(e);
+      if (typeof e === 'string') e = JSON.parse(e);
     } catch (e) {
       true;
     }
 
     let errorType = (() => {
       switch (e.name) {
-        case "YAMLSyntaxError":
-        case "YAMLSemanticError":
-          return "syntax";
-        case "TypeError":
-          return "core";
-        case "EntryIsADirectory (FileSystemError)":
-          return "file-system";
-        case "Package":
+        case 'YAMLSyntaxError':
+        case 'YAMLSemanticError':
+          return 'syntax';
+        case 'TypeError':
+          return 'core';
+        case 'EntryIsADirectory (FileSystemError)':
+          return 'file-system';
+        case 'Package':
           uri = e.uri;
-          return "package";
+          return 'package';
         default:
-          return "net";
+          return 'net';
       }
     })();
 
     this.onError &&
       this.onError(errorType, {
         uri,
-        error: e,
+        error: e
       });
   }
 
@@ -89,15 +89,15 @@ export class Parser {
       request = this.request(uri);
     } else {
       request = this.onPullSource
-        ? this.onPullSource(uri, "/", this)
-        : this.cache.request(uri, "/");
+        ? this.onPullSource(uri, '/', this)
+        : this.cache.request(uri, '/');
     }
 
     return new Promise((res, rej) => {
       request
         .then((response) => {
           const data =
-            typeof response.data === "object"
+            typeof response.data === 'object'
               ? response.data
               : JSON.parse(response.data);
 
@@ -121,7 +121,7 @@ export class Parser {
         const source = new SourceItem({
           owner,
           uri,
-          data,
+          data
         });
 
         sources[uri] = source;
@@ -134,7 +134,7 @@ export class Parser {
             owner: source,
             root,
             sources,
-            imports,
+            imports
           });
         });
       })
@@ -196,10 +196,10 @@ export class Parser {
     this.forEachTreeItem({
       source: source.manifest,
       manifest,
-      path: "/",
+      path: '/',
       sourceUri: uri,
       callbacks,
-      parents: null,
+      parents: null
     });
 
     source.imports.forEach((childUri) =>
@@ -213,7 +213,7 @@ export class Parser {
     path,
     sourceUri,
     callbacks,
-    parents,
+    parents
   }) {
     if (callbacks?.eachObject) {
       callbacks.eachObject({ source, manifest, path, sourceUri, parents });
@@ -297,14 +297,14 @@ export class Parser {
       path,
       parentPath: parents?.path || null,
       parentKey: parents?.key || null,
-      value: this.isManifestBuilded ? null : {},
+      value: this.isManifestBuilded ? null : {}
     };
   }
 
   pushObjectToSourceMap(source, path, sourceUri, parents) {
     const sourceItem = { sourceUri, source };
 
-    const { sources, value } = this.sourceMap[path];
+    const { sources } = this.sourceMap[path];
 
     sources.push(sourceItem);
     sources.sort((a, b) => {
@@ -338,7 +338,7 @@ export class Parser {
     if (this.sourceMap[path]) {
       const sourceItem = {
         source: null,
-        sourceUri,
+        sourceUri
       };
       this.sourceMap[path].sources.push(sourceItem);
     }
@@ -347,7 +347,7 @@ export class Parser {
       this.merge({
         source: parents.source,
         manifest: this.sourceMap[parents.path].value,
-        key: parents.key,
+        key: parents.key
       });
     }
   }
@@ -356,9 +356,9 @@ export class Parser {
   // ****************************************************************************
 
   getManifestSliceByPath = (path) => {
-    const keys = path.split("/").slice(1);
+    const keys = path.split('/').slice(1);
 
-    if (keys[0] === "") return this.manifest;
+    if (keys[0] === '') return this.manifest;
 
     let currentSlice = this.manifest;
     let parentSlice = null;
@@ -377,9 +377,9 @@ export class Parser {
   };
 
   removeManifestSliceByPath = (path) => {
-    const keys = path.split("/").slice(1);
+    const keys = path.split('/').slice(1);
 
-    if (keys[0] === "") return;
+    if (keys[0] === '') return;
 
     let currentSlice = this.manifest;
     let parentSlice = null;
@@ -420,13 +420,13 @@ export class Parser {
 
           this.pushToMergeMap({
             path: createChildPath(path, key),
-            sourceUri,
+            sourceUri
           });
         } else {
           result[key] = source[key];
           this.pushToMergeMap({
             path: createChildPath(path, key),
-            sourceUri,
+            sourceUri
           });
         }
       }
@@ -467,11 +467,11 @@ export class Parser {
   mountEachTree = ({ sourceUri }) => {
     if (this.sources[sourceUri].imports.length) {
       this.pushToMergeMap({
-        path: "/imports",
-        sourceUri,
+        path: '/imports',
+        sourceUri
       });
     }
-    this.pushToMergeMap({ path: "/", sourceUri });
+    this.pushToMergeMap({ path: '/', sourceUri });
   };
 
   mountEachObject = ({ source, path, sourceUri, parents }) => {
@@ -498,7 +498,7 @@ export class Parser {
     const callbacks = {
       eachObject: this.mountEachObject,
       eachProp: this.mountEachProp,
-      eachTree: this.mountEachTree,
+      eachTree: this.mountEachTree
     };
 
     this.forEachTree({ uri, callbacks });
@@ -513,7 +513,7 @@ export class Parser {
   // ********************************* UNMOUNT **********************************
 
   unmountEachTree = ({ sourceUri }) => {
-    const rootPath = "/";
+    const rootPath = '/';
     this.mergeMap[rootPath] = this.mergeMap[rootPath].filter(
       (uri) => uri !== sourceUri
     );
@@ -541,7 +541,7 @@ export class Parser {
       return new SourceItem({
         owner,
         uri,
-        data,
+        data
       });
     });
 
@@ -551,37 +551,37 @@ export class Parser {
     this.forEachTreeItem({
       source: sourceToUnmount,
       sourceUri: uri,
-      path: "/",
-      callbacks: { eachObject: this.unmountEachObject },
+      path: '/',
+      callbacks: { eachObject: this.unmountEachObject }
     });
 
     //  Регистрируем Mount для нового source
     this.forEachTreeItem({
       source: updatedSource.manifest,
       sourceUri: uri,
-      path: "/",
-      callbacks: { eachObject: this.mountEachObject },
+      path: '/',
+      callbacks: { eachObject: this.mountEachObject }
     });
 
     //  Проверяем изменились ли импорты
     const importsDifferences = getImportsDifferences({
       new: updatedSource.imports,
-      old: this.sources[uri].imports,
+      old: this.sources[uri].imports
     });
 
     for (let i = 0; i < importsDifferences.length; i++) {
       const { uri, action } = importsDifferences[i];
-      if (action === "remove") {
+      if (action === 'remove') {
         // Для удаленных импортов регистрируем Unmount
         this.forEachTree({
           uri,
           callbacks: {
             eachObject: this.unmountEachObject,
             eachTree: this.unmountEachTree,
-            eachProp: this.unmountEachProp,
-          },
+            eachProp: this.unmountEachProp
+          }
         });
-      } else if (action === "add") {
+      } else if (action === 'add') {
         // Для добавленных импортов регистрируем Mount
         await this.import(uri);
         this.registerMountTree(uri);
