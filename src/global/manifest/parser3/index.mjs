@@ -492,6 +492,8 @@ export class Parser {
     }
 
     this.updateInitSourceMapValue(path, sourceUri, parents);
+
+    this.pushToMergeMap({path, sourceUri});
   };
 
   registerMountTree(uri) {
