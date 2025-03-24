@@ -7,7 +7,7 @@ export default function sanitizeUrl(input) {
 
     const url = new URL(processedInput);
         
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    if (url.protocol !== 'http:' && url.protocol !== 'https:' && url.protocol !== 'file:') {
         return false;
     }
 
