@@ -12,6 +12,7 @@ import { prepareRequestBody } from '../middlewares/prepareRequestBody.mjs';
 import bitbucket from '../helpers/bitbucket.mjs';
 import axios from 'axios';
 import { checkRepositoryAPI } from '../middlewares/checkRepositoryAPI.mjs';
+import objectHash from 'object-hash';
 
 const compressor = compression();
 
@@ -243,6 +244,8 @@ export default (app) => {
                 });
 
                 await app.storage.parser.onChange(layersToUpdate);
+
+                app.storage.hash = objectHash(app.storage.manifest);
 
                 res.status(201).json({message: 'Created'});
             } catch (err) {

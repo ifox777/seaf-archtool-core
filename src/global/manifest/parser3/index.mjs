@@ -82,7 +82,7 @@ export class Parser {
   // ********************************* ЗАГРУЗКА *********************************
   // ****************************************************************************
 
-  pushRequest(uri) {
+  pushRequest = async function(uri) {
     let request;
 
     if (this.request) {
@@ -111,7 +111,7 @@ export class Parser {
         })
         .catch(rej);
     });
-  }
+  };
 
   _loadSourceTree({ uri, owner = null, root, sources, imports }) {
     return this.pushRequest(uri)
@@ -169,7 +169,7 @@ export class Parser {
     });
   }
 
-  async import(uri) {
+  import = async function(uri) {
     try {
       const { sources, imports } = await this.loadSourceTree({ uri });
       let startIndex = this.imports.indexOf(uri) + this.imports.length + 1;
@@ -179,12 +179,12 @@ export class Parser {
     } catch (e) {
       this.registerError(e, e?.uri || uri);
     }
-  }
+  };
 
   // ****************************** ОБХОД ДЕРЕВА ********************************
   // ****************************************************************************
 
-  forEachTree({ uri, manifest = null, callbacks }) {
+  forEachTree = function({ uri, manifest = null, callbacks }) {
     const source = this.sources[uri];
 
     if (!source) return;
@@ -205,16 +205,16 @@ export class Parser {
     source.imports.forEach((childUri) =>
       this.forEachTree({ uri: childUri, manifest, callbacks })
     );
-  }
+  };
 
-  forEachTreeItem({
+  forEachTreeItem = ({
     source,
     manifest = null,
     path,
     sourceUri,
     callbacks,
     parents
-  }) {
+  }) => {
     if (callbacks?.eachObject) {
       callbacks.eachObject({ source, manifest, path, sourceUri, parents });
     }
@@ -240,12 +240,12 @@ export class Parser {
         }
       }
     }
-  }
+  };
 
   // ********************************** МЕРЖ ************************************
   // ****************************************************************************
 
-  merge({ source, manifest, key }) {
+  merge = ({ source, manifest, key }) => {
     if (Array.isArray(source[key])) {
       if (!manifest[key] || !Array.isArray(manifest[key])) {
         manifest[key] = [];
@@ -254,9 +254,9 @@ export class Parser {
     } else {
       manifest[key] = source[key];
     }
-  }
+  };
 
-  mergeArray({ source, manifest, key }) {
+  mergeArray = ({ source, manifest, key }) => {
     if (!manifest[key] || !Array.isArray(manifest[key])) manifest[key] = [];
 
     const sourceValue = source[key];
@@ -277,21 +277,21 @@ export class Parser {
     result = sourceValue.concat(result);
 
     manifest[key] = result;
-  }
+  };
 
   // *********************************** MAPS ***********************************
   // ****************************************************************************
 
-  pushToMergeMap({ path, sourceUri }) {
+  pushToMergeMap = function({ path, sourceUri }) {
     const storePath = getStorePath(path);
 
     let locations = this.mergeMap[storePath];
 
     !locations && (this.mergeMap[storePath] = locations = []);
     locations.indexOf(sourceUri) < 0 && locations.push(sourceUri);
-  }
+  };
 
-  createSourceMap(path, parents) {
+  createSourceMap = function(path, parents) {
     this.sourceMap[path] = {
       sources: [],
       path,
@@ -299,9 +299,9 @@ export class Parser {
       parentKey: parents?.key || null,
       value: this.isManifestBuilded ? null : {}
     };
-  }
+  };
 
-  pushObjectToSourceMap(source, path, sourceUri, parents) {
+  pushObjectToSourceMap = function(source, path, sourceUri, parents) {
     const sourceItem = { sourceUri, source };
 
     const { sources } = this.sourceMap[path];
@@ -320,9 +320,9 @@ export class Parser {
     ) {
       delete this.sourceMap[parents.path].value[parents.key];
     }
-  }
+  };
 
-  removeObjectFromSourceMap(uri, path) {
+  removeObjectFromSourceMap = function(uri, path) {
     this.sourceMap[path].sources = this.sourceMap[path].sources.filter(
       ({ sourceUri }) => {
         return sourceUri !== uri;
@@ -332,9 +332,9 @@ export class Parser {
     if (this.sourceMap[path]?.sources.length === 0) {
       delete this.sourceMap[path];
     }
-  }
+  };
 
-  updateInitSourceMapValue(path, sourceUri, parents) {
+  updateInitSourceMapValue = function(path, sourceUri, parents) {
     if (this.sourceMap[path]) {
       const sourceItem = {
         source: null,
@@ -350,12 +350,12 @@ export class Parser {
         key: parents.key
       });
     }
-  }
+  };
 
   // *********************** ВНЕСЕНИЕ ИЗМЕНИЙ В МАНИФЕСТ ************************
   // ****************************************************************************
 
-  getManifestSliceByPath = (path) => {
+  getManifestSliceByPath = function(path) {
     const keys = path.split('/').slice(1);
 
     if (keys[0] === '') return this.manifest;
@@ -376,7 +376,7 @@ export class Parser {
     return currentSlice;
   };
 
-  removeManifestSliceByPath = (path) => {
+  removeManifestSliceByPath = function(path) {
     const keys = path.split('/').slice(1);
 
     if (keys[0] === '') return;
@@ -396,7 +396,7 @@ export class Parser {
     delete parentSlice[currentKey];
   };
 
-  removePrimitiveValues = (object) => {
+  removePrimitiveValues = function(object) {
     for (let key in object) {
       if (!checkIsObject(object[key])) {
         delete object[key];
@@ -404,7 +404,7 @@ export class Parser {
     }
   };
 
-  updatePrimitiveValues = (manifest, sources, path) => {
+  updatePrimitiveValues = function(manifest, sources, path) {
     const result = {};
     const startIndex =
       sources.findLastIndex(({ source }) => source === null) + 1;
@@ -435,7 +435,7 @@ export class Parser {
     Object.assign(manifest, result);
   };
 
-  applyChanges() {
+  applyChanges = async function() {
     this.changes.forEach((path) => {
       const { sources, value } = this.sourceMap[path];
 
@@ -457,14 +457,14 @@ export class Parser {
 
     this.isManifestBuilded = true;
     this.changes.clear();
-  }
+  };
 
   // ********************* РЕГИСТРАЦИЯ И ПРИМЕНЕНИЕ ИЗМЕНИЙ *********************
   // ****************************************************************************
 
   // ********************************** MOUNT ***********************************
 
-  mountEachTree = ({ sourceUri }) => {
+  mountEachTree = function({ sourceUri }) {
     if (this.sources[sourceUri].imports.length) {
       this.pushToMergeMap({
         path: '/imports',
@@ -474,7 +474,7 @@ export class Parser {
     this.pushToMergeMap({ path: '/', sourceUri });
   };
 
-  mountEachObject = ({ source, path, sourceUri, parents }) => {
+  mountEachObject = function({ source, path, sourceUri, parents }) {
     this.changes.add(path);
 
     if (!this.sourceMap[path]) this.createSourceMap(path);
@@ -486,25 +486,25 @@ export class Parser {
     }
   };
 
-  mountEachProp = ({ path, sourceUri, parents }) => {
+  mountEachProp = function({ path, sourceUri, parents }) {
     if (this.changes.has(path)) {
       this.changes.delete(path);
     }
 
     this.updateInitSourceMapValue(path, sourceUri, parents);
 
-    this.pushToMergeMap({path, sourceUri});
+    this.pushToMergeMap({ path, sourceUri });
   };
 
-  registerMountTree(uri) {
+  registerMountTree = function(uri) {
     const callbacks = {
-      eachObject: this.mountEachObject,
-      eachProp: this.mountEachProp,
-      eachTree: this.mountEachTree
+      eachObject: this.mountEachObject.bind(this),
+      eachProp: this.mountEachProp.bind(this),
+      eachTree: this.mountEachTree.bind(this)
     };
 
     this.forEachTree({ uri, callbacks });
-  }
+  };
 
   // Первичная сборка
   build() {
@@ -514,7 +514,7 @@ export class Parser {
 
   // ********************************* UNMOUNT **********************************
 
-  unmountEachTree = ({ sourceUri }) => {
+  unmountEachTree = function({ sourceUri }) {
     const rootPath = '/';
     this.mergeMap[rootPath] = this.mergeMap[rootPath].filter(
       (uri) => uri !== sourceUri
@@ -522,13 +522,13 @@ export class Parser {
     this.imports = this.imports.filter((uri) => uri !== sourceUri);
   };
 
-  unmountEachObject = ({ path, sourceUri }) => {
+  unmountEachObject = function({ path, sourceUri }) {
     if (!this.sourceMap[path]) return;
     this.removeObjectFromSourceMap(sourceUri, path);
     this.changes.add(path);
   };
 
-  unmountEachProp = ({ path, sourceUri }) => {
+  unmountEachProp = function({ path, sourceUri }) {
     if (this.sourceMap[path]) {
       this.removeObjectFromSourceMap(sourceUri, path);
     }
@@ -536,7 +536,7 @@ export class Parser {
 
   // ********************************* UPDATE ***********************************
 
-  async registerUpdate(uri) {
+  registerUpdate = async function(uri) {
     const owner = this.sources[uri];
 
     const updatedSource = await this.pushRequest(uri).then((data) => {
@@ -554,7 +554,7 @@ export class Parser {
       source: sourceToUnmount,
       sourceUri: uri,
       path: '/',
-      callbacks: { eachObject: this.unmountEachObject }
+      callbacks: { eachObject: this.unmountEachObject.bind(this) }
     });
 
     //  Регистрируем Mount для нового source
@@ -562,7 +562,7 @@ export class Parser {
       source: updatedSource.manifest,
       sourceUri: uri,
       path: '/',
-      callbacks: { eachObject: this.mountEachObject }
+      callbacks: { eachObject: this.mountEachObject.bind(this) }
     });
 
     //  Проверяем изменились ли импорты
@@ -578,9 +578,9 @@ export class Parser {
         this.forEachTree({
           uri,
           callbacks: {
-            eachObject: this.unmountEachObject,
-            eachTree: this.unmountEachTree,
-            eachProp: this.unmountEachProp
+            eachObject: this.unmountEachObject.bind(this),
+            eachTree: this.unmountEachTree.bind(this),
+            eachProp: this.unmountEachProp.bind(this)
           }
         });
       } else if (action === 'add') {
@@ -591,9 +591,9 @@ export class Parser {
     }
 
     this.sources[uri] = updatedSource;
-  }
+  };
 
-  async onChange(sources) {
+  onChange = async function(sources) {
     const list = sources.filter((uri) => this.imports.includes(uri));
 
     this.onStartReload && this.onStartReload();
@@ -605,10 +605,22 @@ export class Parser {
     this.applyChanges();
 
     this.onReloaded && this.onReloaded(this);
-  }
+  };
 
   // ********************************* HANDLERS *********************************
   // ****************************************************************************
+
+  getParserData() {
+    return {
+      rootImports: this.rootImports,
+      imports: this.imports,
+      sources: this.sources,
+      sourceMap: this.sourceMap,
+      mergeMap: this.mergeMap,
+      manifest: this.manifest,
+      isManifestBuilded: this.isManifestBuilded
+    };
+  }
 
   clean() {
     this.rootImports = [];

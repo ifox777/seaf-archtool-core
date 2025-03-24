@@ -167,13 +167,17 @@ export default {
 				app.storage.schema = await BaseEntities.getSchema();
 				await datasetsWarmup(app);
 			} else {
+				app.storage.parser = {
+					...manifestParser,
+					...app.storage.parser,
+					manifest: storage.manifest
+				};
 				entities(storage.manifest, app.storage.schema);
 			}
 		}
 		if (!isCluster || isPrimary) {
 			await validators(app);        // Выполняет валидаторы
 		}
-		Object.freeze(app.storage);
 
 		if (!isCluster || !isPrimary) {
 			this.onApplyManifest.map((listener) => listener(app));
