@@ -8,6 +8,7 @@
   import gateway from '@idea/gateway';
   import ExcelJS from 'exceljs';
   import yaml from 'yaml';
+  import env, { Plugins } from '@front/helpers/env';
 
   export default {
     props: {
@@ -21,6 +22,10 @@
         required: false
       },
       pullData: {
+        type: Function,
+        required: true
+      },
+      getContent: {
         type: Function,
         required: true
       }
@@ -46,66 +51,152 @@
       },
 
       async upload(file) {
-        const response = Object.values(file)[0];
-        const { data } = JSON.parse(response);
+        gateway.removeListener('plugin:/idea/gateway/uploaded', this.upload);
 
-        const binaryString = atob(data);
+        const tableResult = await this.uploadWorkbook(file);
+        if (!tableResult) return;
 
-        const uint8Array1 = new Uint8Array(binaryString.length);
-        for (let i = 0; i < binaryString.length; i++) {
-          uint8Array1[i] = binaryString.charCodeAt(i);
+        const sources = await this.getSourceData();
+
+        const result = await this.updateSourceData(sources);
+        if (!result) return;
+
+        for (let path in sources) {
+          this.putContent(path, yaml.stringify(sources[path]));
         }
 
-        const blob = new Blob([uint8Array1], { type: 'application/vnd.ms-excel' });
+        gateway.appendListener('plugin:/idea/gateway/uploaded', this.upload);
+      },
 
-        const arrayBuffer = await blob.arrayBuffer();
-        const uint8Array = new Uint8Array(arrayBuffer);
+      async uploadWorkbook(file) {
+        try {
+          const response = Object.values(file)[0];
+          const { data } = JSON.parse(response);
 
-        const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.load(uint8Array);
+          const binaryString = atob(data);
+
+          const uint8Array1 = new Uint8Array(binaryString.length);
+          for (let i = 0; i < binaryString.length; i++) {
+            uint8Array1[i] = binaryString.charCodeAt(i);
+          }
+
+          const blob = new Blob([uint8Array1], { type: 'application/vnd.ms-excel' });
+
+          const arrayBuffer = await blob.arrayBuffer();
+          const uint8Array = new Uint8Array(arrayBuffer);
+
+          const workbook = new ExcelJS.Workbook();
+          await workbook.xlsx.load(uint8Array);
 
 
-        workbook.worksheets.forEach((list) => {
-          const tables = list.getTables();
+          workbook.worksheets.forEach((list) => {
+            const tables = list.getTables();
 
-          tables.forEach(({ table, name }) => {
+            tables.forEach(({ table, name }) => {
 
-            const tableData = [];
+              const tableData = [];
 
-            const [firstCell, lastCell] = table.tableRef.split(':');
-            const { col: firstColIndex, row: firstRowIndex } = list.getCell(firstCell).fullAddress;
-            const { col: lastColIndex, row: lastRowIndex } = list.getCell(lastCell).fullAddress;
+              const [firstCell, lastCell] = table.tableRef.split(':');
+              const { col: firstColIndex, row: firstRowIndex } = list.getCell(firstCell).fullAddress;
+              const { col: lastColIndex, row: lastRowIndex } = list.getCell(lastCell).fullAddress;
 
-            let currentRowIndex = firstRowIndex + 1;
+              let currentRowIndex = firstRowIndex + 1;
 
-            while (currentRowIndex <= lastRowIndex) {
-              const rowData = [];
-              const row = list.getRow(currentRowIndex);
-              let currentColIndex = firstColIndex;
+              while (currentRowIndex <= lastRowIndex) {
+                const rowData = [];
+                const row = list.getRow(currentRowIndex);
+                let currentColIndex = firstColIndex;
 
-              while (currentColIndex <= lastColIndex) {
-                rowData.push(row.getCell(currentColIndex).value || null);
-                currentColIndex++;
+                while (currentColIndex <= lastColIndex) {
+                  rowData.push(row.getCell(currentColIndex).value || null);
+                  currentColIndex++;
+                }
+                tableData.push(rowData);
+                currentRowIndex++;
               }
-              tableData.push(rowData);
-              currentRowIndex++;
-            }
 
-            this.data[name] = tableData;
+              this.data[name] = tableData;
+            });
           });
-        });
 
-        this.profile.tables.forEach(async({ name, output, source }, index) => {
-          let data;
+          return this.data;
+        } catch {
+          // eslint-disable-next-line no-console
+          console.error('Ошибка при получении данных из табллицы');
+          return;
+        }
+
+      },
+
+      async getSourceData() {
+        const sources = {};
+        this.profile.tables.forEach(({ output }) => sources[output] = null);
+        const sourceList = Object.keys(sources);
+
+        return Promise.all(sourceList.map(path => this.getDataFromFile(path))).then((list) => {
+          list.forEach((source, index) => {
+            const path = sourceList[index];
+            sources[path] = source;
+          });
+
+          return sources;
+        });
+      },
+
+      async updateSourceData(sources) {
+        const FILE_DATA_NAME = 'file';
+        const TABLE_DATA_NAME = 'table';
+
+        for (let i = 0; i < this.profile?.tables?.length; i++) {
+          const table = this.profile?.tables[i];
+          const { name, output, source } = table;
+
           try {
-            data = await this.pullData(source, this.profile, this.params, this.data[name]);
-            this.putContent(output, yaml.stringify(data));
+            const origin = sources[output]
+              ? { ...this.profile.origin, [TABLE_DATA_NAME]: `(${TABLE_DATA_NAME})`, [FILE_DATA_NAME]: `(${FILE_DATA_NAME})` }
+              : { ...this.profile.origin, [TABLE_DATA_NAME]: `(${TABLE_DATA_NAME})` };
+
+            const manifest = sources[output]
+              ? { ...this.manifest, [FILE_DATA_NAME]: sources[output], [TABLE_DATA_NAME]: this.data[name] }
+              : { ...this.manifest, [TABLE_DATA_NAME]: this.data[name] };
+
+            sources[output] = await this.pullData(
+              { ...this.profile, origin, source },
+              null,
+              this.$attrs.params,
+              manifest
+            );
           } catch {
             // eslint-disable-next-line no-console
-            console.error(`Ошибка при выполнении JSONata выражения в tables c индексом ${index} (name: ${name}). Файл не сохранен`);
+            console.error(`Ошибка при выполнении JSONata выражения в tables c индексом ${i} (name: ${name}). Файл не сохранен`);
+            return;
           }
-        });
+        }
+
+        return sources;
+      },
+
+      async getDataFromFile(path) {
+        return this.getContent(path)
+          .then((res) => {
+            let data;
+            if (env.isPlugin(Plugins.idea)) {
+              data = res.data;
+            } else {
+              data = yaml.parse(res.data);
+            }
+            return data;
+          })
+          .catch((err) => {
+            // eslint-disable-next-line no-console
+            console.log(
+              `Не удалось получить данные из файла "${path}". При сохранении, будет создан новый файл`,
+              err
+            );
+            return null;
+          });
       }
+
     }
   };
 </script>
