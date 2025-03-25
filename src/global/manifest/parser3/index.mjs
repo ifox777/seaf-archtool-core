@@ -437,12 +437,13 @@ export class Parser {
 
   applyChanges = async function() {
     this.changes.forEach((path) => {
-      const { sources, value } = this.sourceMap[path];
 
-      if (sources === undefined || sources.length === 0) {
+      if (this.sourceMap[path] === undefined || this.sourceMap[path]?.sources?.length === 0) {
         this.removeManifestSliceByPath(path); // если есть примитив то не трогаем
         return;
       }
+
+      const { sources, value } = this.sourceMap[path];
 
       const manifestSlice = this.getManifestSliceByPath(path);
 
