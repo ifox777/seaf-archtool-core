@@ -1,5 +1,5 @@
 export default {
-    type(source) {
+    type(source, subject) {
         if (typeof source === 'string') {
             if (source.startsWith('source:')) {
                 return 'resource-inline';
@@ -8,7 +8,9 @@ export default {
             } else if (source.endsWith('.jsonata')) {
                 return 'jsonata-file';
             } else if (source.endsWith('.yaml') || source.endsWith('.json') || source.endsWith('.xml')) {
-                return 'data-file';
+                return subject?.type === 'manifest' 
+                    ? 'data-manifest'
+                    : 'data-file';
             } else {
                 return 'id';
             }

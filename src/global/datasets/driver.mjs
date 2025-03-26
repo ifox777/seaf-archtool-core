@@ -1,4 +1,5 @@
-import source from "./source.mjs";
+import { Manifest } from '../../global/manifest/manifest.mjs';
+import source from './source.mjs';
 
 export default {
 	// Метод получения объекта данных по пути в структуре
@@ -38,7 +39,7 @@ export default {
 	parseSource(context, data, subject, params, baseURI, trace) {
 		let logger = null;
 		return new Promise((resolve, reject) => {
-			const sourceType = source.type(data);
+			const sourceType = source.type(data, subject);
 			switch(sourceType) {
 				case 'data-object':
 					resolve(JSON.parse(JSON.stringify(data)));
@@ -69,6 +70,18 @@ export default {
 							.then((result) => resolve(result))
 							.catch((e) => reject(e));
 					}).catch(reject);
+				} break;
+				case 'data-manifest': {
+					const manifest = new Manifest();
+					manifest.onPullSource = this.request;
+
+					manifest.import(data, baseURI)
+						.then((response) => {
+							this.parseSource(context, response.manifest)
+								.then((result) => resolve(result))
+								.catch((e) => reject(e));
+						}).catch(reject);
+
 				} break;
 				case 'resource': {
 					reject(`Тип данных 'resource' не реализован  [${data}]`);
