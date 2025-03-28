@@ -159,18 +159,17 @@
         };
       },
       putContentForBackend() {
-        return (url, content) => {
+        return (content) => {
           const hash = this.baseURI.split('/')[2];
           this.commitStatus = 'loading';
           this.isDialogActive = true;
           return requests.request(`backend://put-content/${hash}`, this.baseURI, {
             method: 'post',
             data: {
-              content,
-              url
+              content
             }
           }) 
-            .then(res => this.commitStatus = res.status)
+            .then(() => this.commitStatus = 201)
             .catch(() => this.commitStatus = 400);
         };
       },
