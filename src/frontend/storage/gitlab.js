@@ -150,7 +150,7 @@ export default {
                 errors.missing_files && context.commit('appendProblems', errors.missing_files);
                 errors.package && context.commit('appendProblems', errors.package);
 
-                const manifest = Object.freeze(parser.manifest);
+                const manifest = parser.manifest;
                 // Обновляем манифест и фризим объекты
                 context.commit('setManifest', manifest);
                 context.commit('setSources', parser.mergeMap);

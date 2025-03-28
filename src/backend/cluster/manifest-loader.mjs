@@ -11,5 +11,6 @@ storeManager.reloadManifest(null).then(async(result) => {
     const app = {};
     await storeManager.applyManifest(app, result, true, true);
     logger.log('Apply manifest in primary worker finished', LOG_TAG, 'debug');
+    app.storage.parser = app.storage.parser.getParserData();
     parentPort.postMessage(app.storage);
 });

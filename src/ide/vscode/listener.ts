@@ -5,7 +5,7 @@ import config from '@front/config';
 import { Buffer } from 'buffer';
 import router from '@front/router';
 import { Route } from 'vue-router';
-import parser from '@global/manifest/parser2.mjs';
+import parser from '../../global/manifest/parser3/index.mjs';
 
 enum Files {
   'jpg',
@@ -73,7 +73,7 @@ export default (store: Store<any>): void => {
     const {command, content, error} = event?.data;
 
     if(command === 'changeFile') {
-      if(parser.layers.find(({uri}) => uri === content.uri)) {
+      if(parser.imports.find(({uri}) => uri === content.uri)) {
         window.$PAPI.invalidateCache();
       }
     }
@@ -114,17 +114,17 @@ export default (store: Store<any>): void => {
 
       try {
         const data = normalizeResponse(type, value);
-        const { resolver, args, res } = listeners[uuid]
+        const { resolver, args, res } = listeners[uuid];
         if (data.hasCache) {
           // Если кэш есть - отдаем его
-          res(JSON.parse(data.cache))
+          res(JSON.parse(data.cache));
           return;
         } else if(!data.hasCache && listeners[uuid].resolver) {
           // Если нет - Получаем его из резолвера и аргументов
-          const key = data.key
+          const key = data.key;
           resolver(...Object.entries(args)).then((data: any) => {
             // Вызываем updateCache и отдаем данные
-            window.$PAPI.updateCache(key, data)
+            window.$PAPI.updateCache(key, data);
             res(data);
           });
           return;
