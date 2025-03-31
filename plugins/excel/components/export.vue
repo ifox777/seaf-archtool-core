@@ -91,7 +91,7 @@
 
         this.profile.pages.forEach(page => {
           const { name, link, title, subtitle, description, components = [] } = page;
-          const list = book.createPage(name);
+          const list = book.createPage(page);
 
           list.addLink(link);
           list.addTitle(title);
@@ -121,6 +121,8 @@
 
             list.addEmptyRows(1);
           });
+
+          list.applyPageSettings(page);
         });
 
         !this.error && book.download();
