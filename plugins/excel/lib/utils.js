@@ -6,8 +6,8 @@ export class Book {
     this.options = options;
   }
 
-  createPage(pageName) {
-    return new List(this.workbook, this.options, pageName);
+  createPage(data) {
+    return new List(this.workbook, this.options, data);
   }
 
   download() {
@@ -29,7 +29,7 @@ export class Book {
 }
 
 export class List {
-  constructor(workbook, options, pageName) {
+  constructor(workbook, options, pageData) {
     this.options = options;
 
     this.gap = {
@@ -42,7 +42,11 @@ export class List {
       col: 1
     };
 
-    this.worksheet = workbook.addWorksheet(pageName, {
+    this.init(workbook, options, pageData);
+  }
+
+  init(workbook, options, pageData) {
+    this.worksheet = workbook.addWorksheet(pageData.name, {
       views: [
         {
           showGridLines: Boolean(options['show-grid-lines'] !== false)
@@ -60,6 +64,35 @@ export class List {
       this.worksheet.getColumn(1).width = options['margin-left'];
       this.gap.col++;
       this.pointer.col++;
+    }
+  }
+
+  applyPageSettings(pageData) {
+    if (pageData.rows) {
+      for (let key in pageData.rows) {
+        const num = parseInt(key);
+        const options = pageData.rows[key];
+        if (isNaN(num)) return;
+        const row = this.worksheet.getRow(num);
+        this.applyRowAndColumnOptions(row, options);
+      }
+    }
+
+    if (pageData.columns) {
+      for (let key in pageData.columns) {
+        const num = parseInt(key);
+        const options = pageData.columns[key];
+        if (isNaN(num)) return;
+        const row = this.worksheet.getColumn(num);
+        this.applyRowAndColumnOptions(row, options);
+      }
+    }
+  }
+
+  applyRowAndColumnOptions(line, options) {
+    for (let optionName in options) {
+      const optionValue = options[optionName];
+      line[optionName] = optionValue;
     }
   }
 
@@ -124,7 +157,7 @@ export class List {
   }
 
   addComponentTable(component, data) {
-    const {headers: sourseHeaders, body: rows} = data;
+    const { headers: sourseHeaders, body: rows } = data;
 
     const headers = sourseHeaders || component.headers;
 
