@@ -89,6 +89,7 @@
     formatHeaderOptions,
     mergeHeaders
   } from '../lib/helpers';
+  import jsonata from 'jsonata';
 
   export default {
     components: {
@@ -447,7 +448,8 @@
 
         const pathList = this.getPathList();
 
-        Promise.all(pathList.map((path) => ({ [path]: this.getDataFromFile(path) })))
+        Promise.all(pathList.map((path) => this.getDataFromFile(path)))
+          .then((slices) => slices.map(((result, index) => ({[pathList[index]]: result}))))
           .then((slices) => Object.assign({}, ...slices))
           .then(async(slicedData) => {
 
@@ -458,24 +460,30 @@
               const slicedTableData = Object.assign({}, ...this.mergeDataTable(pathList.map((path) => ({ [path]: undefined }))));
               this.mergeDataTable(slicedTableData);
 
+              let data;
+              try {
+                const originNames = Object.keys(this.profile.origin);
+                const originData = await Promise.all(originNames.map((name) => this.pullData(
+                  this.profile.origin[name], null, this.$attrs.params
+                )));
+                const origin = Object.assign({}, ...originNames.map((name, ind) => ({[name]: originData[ind]})));
+                data = Object.assign({}, origin);
+              } catch(err) {
+                throw new Error('Произошла ошибка при вычислении origin.');
+              }
+
               for (let path in slicedData) {
 
-                const origin = slicedData[path]
-                  ? { ...this.profile.origin, [TABLE_DATA_NAME]: `(${TABLE_DATA_NAME})`, [FILE_DATA_NAME]: `(${FILE_DATA_NAME})` }
-                  : { ...this.profile.origin, [TABLE_DATA_NAME]: `(${TABLE_DATA_NAME})` };
-
                 const manifest = slicedData[path]
-                  ? { ...this.manifest, [FILE_DATA_NAME]: slicedData[path], [TABLE_DATA_NAME]: slicedTableData[path] }
-                  : { ...this.manifest, [TABLE_DATA_NAME]: slicedTableData[path] };
+                  ? Object.assign({}, data, {[FILE_DATA_NAME]: slicedData[path], [TABLE_DATA_NAME]: slicedTableData[path]})
+                  : Object.assign({}, data, {[TABLE_DATA_NAME]: slicedTableData[path]});
 
                 try {
-                  slicedData[path] = await this.pullData(
-                    { ...this.profile, origin, source: this.profile.format },
-                    null,
-                    this.$attrs.params,
-                    manifest
-                  );
-
+                  const expression = jsonata(this.profile.format);
+                  const externalVars = {
+                    'params': this.$attrs.params
+                  };
+                  slicedData[path] = await expression.evaluate(manifest, externalVars);
                 } catch (e) {
                   throw new Error(`
                     Произошла ошибка при попытки трансформации данных. 
