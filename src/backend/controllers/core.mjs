@@ -203,17 +203,31 @@ export default (app) => {
         '/core/storage/put-content/:hash',
         prepareRequestBody,
         async function requestBitbucket(req, res) {
+            const hash = req.params.hash || '$unknown$';
+            const rootPath = app.storage?.md5Map[hash]
+            .split('@')[1]
+            .split('/')
+            .slice(0, -1)
+            .join('/');
+
+            const basePath = Boolean(rootPath) && rootPath !== '/'
+                ? `${rootPath}/`
+                : '';
+
             const { content } = req.body;
 
             const layersToUpdate = [];  
             const uriStart = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.split('@')[0];    
 
+            const updatedContent = {};
             for (let url in content) {
-                layersToUpdate.push(`${uriStart}@${url}`);
+                const path = `${basePath}${url}`;
+                layersToUpdate.push(`${uriStart}@${path}`);
+                updatedContent[path] = content[url];
             }
 
             try {
-                await commitToBitbucket(content);
+                await commitToBitbucket(updatedContent);
 
                 await app.storage.parser.onChange(layersToUpdate);
 

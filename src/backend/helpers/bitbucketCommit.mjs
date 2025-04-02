@@ -8,6 +8,14 @@ const [protocol, projectID, repositoryID, source] =
 const [branch] = source.split('@');
 const baseURL = process.env.VUE_APP_DOCHUB_BITBUCKET_URL;
 
+const checkItWasRequestWithoutChanges = (err) => {
+  return (
+    err?.response?.status === 409 &&
+    err?.response?.data?.errors[0]?.message ===
+      'The content provided is the same as what already exists. No change was committed.'
+  );
+};
+
 const createBranch = (newBranchName) => {
   const url = `${baseURL}rest/api/1.0/projects/${projectID}/repos/${repositoryID}/branches`;
 
@@ -41,7 +49,7 @@ const updateFile = (branch, fileName, content) => {
 
   const headers = body.getHeaders();
 
-  return new Promise((resolve, rej) => {
+  return new Promise((resolve, reject) => {
     axios({
       method: 'PUT',
       headers,
@@ -52,7 +60,11 @@ const updateFile = (branch, fileName, content) => {
         resolve(res);
       })
       .catch((err) => {
-        rej(err);
+        if (checkItWasRequestWithoutChanges(err)) {
+          resolve();
+        } else {
+          reject(err);
+        }
       });
   });
 };
