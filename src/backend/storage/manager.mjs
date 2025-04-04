@@ -14,6 +14,7 @@ import uriTool from '../helpers/uri.mjs';
 import datasetsWarmup from '../cluster/datasets-warmup.mjs';
 import {BaseEntities} from '../../global/entities/entities.mjs';
 import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
+import userMenuWarmup from '../cluster/user-menu-warmup.mjs';
 
 const LOG_TAG = 'storage-manager';
 logger.log(`Storage manager uses manifest parser ${manifestParser.parserVersion}`, LOG_TAG, 'info');
@@ -166,6 +167,7 @@ export default {
 			if (isPrimary) {
 				app.storage.schema = await BaseEntities.getSchema();
 				await datasetsWarmup(app);
+				await userMenuWarmup(app, cache);
 			} else {
 				app.storage.parser = {
 					...manifestParser,
