@@ -98,6 +98,12 @@
       'mass-fill': MassDataFillCard,
       'new-row': NewRowCard
     },
+    provide() {
+      return {
+        originData: this.originData,
+        params: this.$attrs.params
+      };
+    },
     props: {
       profile: {
         type: Object,
@@ -135,7 +141,9 @@
           editable: null,
           maxWidth: 'auto',
           pageSize: this.profile.page_size ?? 20
-        }
+        },
+
+        originData: {}
       };
     },
 
@@ -171,6 +179,16 @@
         this.selectedRows = value;
       },
 
+      async loadOriginData() {
+        const originNames = Object.keys(this.profile.origin ?? {});
+
+        const originData = await Promise.all(originNames.map((name) => this.pullData(
+          this.profile.origin[name], null, this.$attrs.params
+        )));
+
+        return Object.assign({}, ...originNames.map((name, ind) => ({ [name]: originData[ind] })));
+      },
+      
       async initTable() {
         this.loading = true;
 
@@ -309,6 +327,15 @@
         // ************************** DATA **************************
         const tableData = await this.prepareTableData(body, formatedHeaders);
 
+        try {
+          const data = await this.loadOriginData();
+          Object.assign(this.originData, data);
+        } catch(e) {
+          const message = 'Произошла ошибка при вычислении origin.';
+          this.activeDialog = { type: 'error', message };
+          return this.loading = false;
+        }
+
         this.tableData = tableData;
         this.tableHeaders = formatedHeaders;
         this.loading = false;
@@ -400,7 +427,7 @@
             if (type === 'checkbox' && !tableValue) {
               tableValue = false;
             } else if (
-              !tableValue ||
+              (!tableValue && tableValue !== 0) ||
               (Array.isArray(tableValue) && tableValue.length === 0)
             ) {
               delete slicedData[path]?.[rowID]?.[headerID];
@@ -460,23 +487,11 @@
               const slicedTableData = Object.assign({}, ...this.mergeDataTable(pathList.map((path) => ({ [path]: undefined }))));
               this.mergeDataTable(slicedTableData);
 
-              let data;
-              try {
-                const originNames = Object.keys(this.profile.origin);
-                const originData = await Promise.all(originNames.map((name) => this.pullData(
-                  this.profile.origin[name], null, this.$attrs.params
-                )));
-                const origin = Object.assign({}, ...originNames.map((name, ind) => ({[name]: originData[ind]})));
-                data = Object.assign({}, origin);
-              } catch(err) {
-                throw new Error('Произошла ошибка при вычислении origin.');
-              }
-
               for (let path in slicedData) {
 
                 const manifest = slicedData[path]
-                  ? Object.assign({}, data, {[FILE_DATA_NAME]: slicedData[path], [TABLE_DATA_NAME]: slicedTableData[path]})
-                  : Object.assign({}, data, {[TABLE_DATA_NAME]: slicedTableData[path]});
+                  ? Object.assign({}, this.originData, {[FILE_DATA_NAME]: slicedData[path], [TABLE_DATA_NAME]: slicedTableData[path]})
+                  : Object.assign({}, this.originData, {[TABLE_DATA_NAME]: slicedTableData[path]});
 
                 try {
                   const expression = jsonata(this.profile.format);
