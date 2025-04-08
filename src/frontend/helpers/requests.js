@@ -63,7 +63,7 @@ axios.interceptors.response.use(async(response) => {
 			else if (
 				(url.indexOf('.xml/raw') >= 0)
 				|| (url.endsWith('.xml'))
-				|| (response?.headers || {})['content-type'] === 'application/xml') 
+				|| (response?.headers || {})['content-type'] === 'application/xml')
 				response.data = xml.parse(response.data);
 		}
 	}
@@ -160,7 +160,7 @@ export default {
 
 	expandResourceURI(URI) {
 		const url = new URL(URI);
-		const objectPath = url.pathname.slice(1);
+    const objectPath = `${url.hostname}${url.pathname}`;
 		const subPath = this.encodeRelPath(url.hash.slice(1));
 		const result = uriTool.makeURL(uriTool.makeURIByBaseURI(subPath, uriTool.getBaseURIOfPath(objectPath))).url;
 		return result.toString();
