@@ -7,7 +7,7 @@ import helpers from './helpers.mjs';
 import compression from '../../global/compress/compress.mjs';
 import {getRoles, getUserName} from '../helpers/jwt.mjs';
 import { logger } from '../utils/logger/index.mjs';
-import {DEFAULT_ROLE, getCurrentRuleId, getCurrentRules, isRolesMode} from '../utils/rules.mjs';
+import {getCurrentRuleId, getCurrentRules, isRolesMode} from '../utils/rules.mjs';
 import { prepareRequestBody } from '../middlewares/prepareRequestBody.mjs';
 import objectHash from 'object-hash';
 import { commitToBitbucket } from '../helpers/bitbucketCommit.mjs';

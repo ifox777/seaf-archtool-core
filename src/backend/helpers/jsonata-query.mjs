@@ -1,6 +1,7 @@
 import datasets from '../helpers/datasets.mjs';
 import cache from '../storage/cache.mjs';
 import {DEFAULT_ROLE, isRolesMode} from '../utils/rules.mjs';
+import storeManager from '../storage/manager.mjs';
 
 // Создает ответ на JSONata запрос и при необходимости кэширует ответ
 // app - express app instance
