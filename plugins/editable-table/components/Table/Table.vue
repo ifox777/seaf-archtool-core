@@ -369,23 +369,25 @@
           }
 
           let isPassed;
-          switch (type) {
-            case 'text':
-              isPassed = currentValue
-                .toLowerCase()
-                .includes(filterValue.toLowerCase());
-              break;
-            case 'select':
-              isPassed = filterValue === currentValue;
-              break;
-            case 'multiple-select':
-              isPassed = filterValue.every((current) =>
-                currentValue.includes(current)
-              );
-              break;
-            case 'checkbox':
-              isPassed = filterValue === String(currentValue);
-              break;
+          if(type === 'text') {
+            const lowerCaseValue = typeof currentValue === 'string'
+              ? currentValue.toLowerCase()
+              : String(currentValue);
+
+            const lowerCaseFilterValue = typeof filterValue === 'string'
+              ? filterValue.toLowerCase()
+              : String(filterValue);
+
+            isPassed = lowerCaseValue.includes(lowerCaseFilterValue);
+          } else if (type === 'select') {
+            isPassed = filterValue === currentValue;
+
+          } else if (type === 'multiple-select') {
+            isPassed = filterValue.every((current) =>
+              currentValue.includes(current)
+            );
+          } else if (type === 'checkbox') {
+            isPassed = filterValue === String(currentValue);
           }
 
           if (!isPassed) {
