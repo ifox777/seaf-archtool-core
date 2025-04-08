@@ -7,9 +7,11 @@
 </template>
 
 <script>
+  import jsonata from 'jsonata';
   import { getStylesToApply } from '../../lib/helpers';
 
   export default {
+    inject: ['originData', 'params'],
     props: {
       value: {
         type: Object,
@@ -58,11 +60,15 @@
 
     methods: {
       updateCalculateValue() {
-        this.pullData({
-          ...this.mainProfile,
-          origin: {...this.mainProfile.origin, row: this.value.rowOrigin},
-          source: this.value.fn
-        })
+
+        const expression = jsonata(this.value.fn);
+        const externalVars = {
+          'params': this.params
+        };
+
+        const data = Object.assign({}, this.originData, {row: this.value.rowOrigin});
+        
+        expression.evaluate(data, externalVars)
           .then(res => {
             this.valueToShow = res;
             this.value.computed = res;
