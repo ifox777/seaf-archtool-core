@@ -149,8 +149,8 @@ let config = {
 				'@global': path.resolve(__dirname, './src/global'),
 				'@': path.resolve(__dirname, './')
 			},
-			extensions: ['.ts', '.js']
-		}
+      extensions: ['.ts', '.js', '.tsx', '.jsx']
+    }
 	}
 };
 
