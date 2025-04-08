@@ -188,7 +188,7 @@
           const k = this.viewBox.height / originHeight;
           this.svgEl.style.height = this.$el.clientHeight;
           this.viewBox.height = this.$el.clientHeight * k;
-        } 
+        }
 
         const offsetX = (this.viewBox.width - originWidth) / 2;
         const offsetY = (this.$el.clientHeight - originHeight) / 2;
@@ -266,6 +266,7 @@
 .plantuml-schema svg {
   width: 100%;
   height: auto;
+  aspect-ratio: 1 / 1;
 }
 .plantuml-place {
   position: relative;
