@@ -7,7 +7,7 @@ export default function sanitizeUrl(input) {
 
     const url = new URL(processedInput);
         
-    if (url.protocol !== 'http:' && url.protocol !== 'https:' && url.protocol !== 'file:') {
+    if (url.protocol !== 'http:' && url.protocol !== 'https:' && url.protocol !== 'file:' && url.protocol !== 'vscode-webview:') {
         return false;
     }
 

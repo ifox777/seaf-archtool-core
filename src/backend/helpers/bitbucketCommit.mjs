@@ -2,11 +2,20 @@ import axios from 'axios';
 import FormData from 'form-data';
 import bitbucket from './bitbucket.mjs';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
-const [protocol, projectID, repositoryID, source] =
-  process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.split(':');
-const [branch] = source.split('@');
-const baseURL = process.env.VUE_APP_DOCHUB_BITBUCKET_URL;
+const getRepositoryOptions = () => {
+  const [protocol, projectID, repositoryID, source] =
+    process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.split(':');
+  const [branch] = source.split('@');
+  const baseURL = process.env.VUE_APP_DOCHUB_BITBUCKET_URL;
+  return {
+    protocol,
+    projectID,
+    repositoryID,
+    source,
+    branch,
+    baseURL
+  };
+};
 
 const checkItWasRequestWithoutChanges = (err) => {
   return (
@@ -17,6 +26,7 @@ const checkItWasRequestWithoutChanges = (err) => {
 };
 
 const createBranch = (newBranchName) => {
+  const { baseURL, projectID, repositoryID, branch } = getRepositoryOptions();
   const url = `${baseURL}rest/api/1.0/projects/${projectID}/repos/${repositoryID}/branches`;
 
   const body = {
@@ -40,6 +50,8 @@ const createBranch = (newBranchName) => {
 };
 
 const updateFile = (branch, fileName, content) => {
+  const { baseURL, projectID, repositoryID } = getRepositoryOptions();
+
   const url = `${baseURL}rest/api/1.0/projects/${projectID}/repos/${repositoryID}/browse/${fileName}`;
 
   const body = new FormData();
@@ -70,6 +82,8 @@ const updateFile = (branch, fileName, content) => {
 };
 
 const createNewFile = async(branch, fileName, content) => {
+  const { baseURL, projectID, repositoryID } = getRepositoryOptions();
+
   const url = `${baseURL}rest/api/1.0/projects/${projectID}/repos/${repositoryID}/${fileName}`;
 
   const body = new FormData();
@@ -137,6 +151,8 @@ const writeFileListWidthDelay = (branch, contentObject) => {
 };
 
 const createPR = (fromBranch) => {
+  const { baseURL, projectID, repositoryID, branch } = getRepositoryOptions();
+
   const url = `${baseURL}rest/api/1.0/projects/${projectID}/repos/${repositoryID}/pull-requests`;
 
   const body = {
@@ -167,6 +183,8 @@ const createPR = (fromBranch) => {
 };
 
 const mergePR = (prId, version) => {
+  const { baseURL, projectID, repositoryID } = getRepositoryOptions();
+
   const url = `${baseURL}rest/api/1.0/projects/${projectID}/repos/${repositoryID}/pull-requests/${prId}/merge`;
 
   const body = {
@@ -220,6 +238,8 @@ const commitToBitbucketApiV1 = (content) => {
 };
 
 const commitToBitbucketApiV2 = (content) => {
+  const { projectID, repositoryID, branch } = getRepositoryOptions();
+
   const requestUri = bitbucket.makeSourceURI(projectID, repositoryID);
 
   const data = new URLSearchParams();
