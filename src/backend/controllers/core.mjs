@@ -11,6 +11,7 @@ import {DEFAULT_ROLE, getCurrentRuleId, getCurrentRules, isRolesMode} from '../u
 import { prepareRequestBody } from '../middlewares/prepareRequestBody.mjs';
 import objectHash from 'object-hash';
 import { commitToBitbucket } from '../helpers/bitbucketCommit.mjs';
+import { checkRepositoryAPI } from '../middlewares/checkRepositoryAPI.mjs';
 
 const compressor = compression();
 
@@ -201,6 +202,7 @@ export default (app) => {
     // Создает коммит в репозитории
     app.post(
         '/core/storage/put-content/:hash',
+        checkRepositoryAPI,
         prepareRequestBody,
         async function requestBitbucket(req, res) {
             const hash = req.params.hash || '$unknown$';
