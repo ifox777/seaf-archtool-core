@@ -27,8 +27,8 @@
     "smartants-up": "node src/backend/smartants-main.mjs"
   },
   "dependencies": {
-    "@asyncapi/react-component": "2.3.4",
-    "@asyncapi/web-component": "2.3.4",
+    "@asyncapi/react-component": "2.6.3",
+    "@asyncapi/web-component": "2.6.3",
     "@mdi/font": "5.9.55",
     "@mermaid-js/mermaid-mindmap": "9.3.0",
     "ajv": "8.12.0",
