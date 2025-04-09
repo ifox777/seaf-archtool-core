@@ -12,7 +12,6 @@
 
 <script>
   import Spinner from '@front/components/Controls/Spinner.vue';
-  import ExcelJS from 'exceljs';
   import { Book } from '../lib/utils';
 
   export default {
@@ -87,7 +86,7 @@
       },
 
       async onSave() {
-        const book = new Book(ExcelJS, this.profile.options);
+        const book = new Book(this.profile.options);
 
         this.profile.pages.forEach(page => {
           const { name, link, title, subtitle, description, components = [] } = page;
