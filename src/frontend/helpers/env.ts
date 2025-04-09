@@ -122,7 +122,9 @@ export default {
   },
   // Определяет сервер рендеринга
   get plantUmlServer(): TEnvValue {
-    const envValue = this.dochub.VUE_APP_PLANTUML_SERVER || consts.plantuml.DEFAULT_SERVER;
+    const envValue = this.dochub.VUE_APP_PLANTUML_SERVER === 'ORIGIN'
+      ? consts.plantuml.ORIGIN
+      : this.dochub.VUE_APP_PLANTUML_SERVER || consts.plantuml.DEFAULT_SERVER;
     if (this.isPlugin(Plugins.idea)) {
       return this.ideSettings?.isEnterprise ? envValue : (
         this.ideSettings?.render?.external ? this.ideSettings?.render?.server : null
