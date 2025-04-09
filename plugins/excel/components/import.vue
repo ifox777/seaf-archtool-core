@@ -38,21 +38,31 @@
     },
 
     mounted() {
-      gateway.appendListener('plugin:/idea/gateway/uploaded', this.upload);
+      if(env.isPlugin(Plugins.idea)) {
+        gateway.appendListener('plugin:/idea/gateway/uploaded', this.upload);
+      }
     },
 
     unmounted() {
-      gateway.removeListener('plugin:/idea/gateway/uploaded', this.upload);
+      if(env.isPlugin(Plugins.idea)) {
+        gateway.removeListener('plugin:/idea/gateway/uploaded', this.upload);
+      }
     },
 
     methods: {
       async onLoad() {
-        window.$PAPI.upload();
+        const result = window.$PAPI.upload();
+
+        if(env.isPlugin(Plugins.vscode)) {
+          result.then(res => this.upload(res));
+        }
       },
 
       async upload(file) {
-        gateway.removeListener('plugin:/idea/gateway/uploaded', this.upload);
-
+        if(env.isPlugin(Plugins.idea)) {
+          gateway.removeListener('plugin:/idea/gateway/uploaded', this.upload);
+        }
+        
         const tableResult = await this.uploadWorkbook(file);
         if (!tableResult) return;
 
@@ -65,7 +75,9 @@
           this.putContent(path, yaml.stringify(sources[path]));
         }
 
-        gateway.appendListener('plugin:/idea/gateway/uploaded', this.upload);
+        if(env.isPlugin(Plugins.idea)) {
+          gateway.appendListener('plugin:/idea/gateway/uploaded', this.upload);
+        }
       },
 
       async uploadWorkbook(file) {
