@@ -22,10 +22,7 @@ document.addEventListener('DOMContentLoaded', async() => {
 
   if(process.env.VUE_APP_DOCHUB_MODE === 'backend') {
     try {
-      const response = await fetch('/api/title', {
-        method: 'GET',
-        mode: 'no-cors'
-      });
+      const response = await fetch('/api/title');
       const data = await response.json();
 
       const headerTitle = document.querySelector('.v-toolbar__title');
