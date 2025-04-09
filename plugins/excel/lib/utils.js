@@ -1,9 +1,15 @@
+import ExcelJS from 'exceljs';
 import { STYLES } from './const';
 
+const OPTION_LIST_NAME = 'LOOKUPS';
+
 export class Book {
-  constructor(ExcelJS, options = {}) {
+  constructor(options = {}) {
     this.workbook = new ExcelJS.Workbook();
     this.options = options;
+
+    const optionsList = this.workbook.addWorksheet(OPTION_LIST_NAME);
+    optionsList.state = 'veryHidden';
   }
 
   createPage(data) {
@@ -43,6 +49,21 @@ export class List {
     };
 
     this.init(workbook, options, pageData);
+  }
+
+  createOptionFormulae(options) {
+    const optionsList = this.worksheet.workbook.getWorksheet(OPTION_LIST_NAME);
+
+    const row = optionsList.addRow(options);
+
+    const firstCellAddress = row._cells[0]['$col$row'];
+    const lastCellAddress = row._cells[row._cells.length - 1]['$col$row'];
+
+    const formulae = [
+      `${optionsList.name}!${firstCellAddress}:${lastCellAddress}`
+    ];
+
+    return formulae;
   }
 
   init(workbook, options, pageData) {
@@ -111,12 +132,13 @@ export class List {
 
   setSelectCell(cell, options) {
     if (!options) return;
+
     cell.dataValidation = {
       type: 'list',
       operator: 'equal',
       showErrorMessage: true,
       allowBlank: true,
-      formulae: [`"${options.toString()}"`],
+      formulae: this.createOptionFormulae(options),
       errorStyle: 'error',
       errorTitle: 'Ошибка',
       error: 'Выберите значение из списка'
