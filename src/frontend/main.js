@@ -1,4 +1,5 @@
 import { init } from './bootstrap';
+import {handledRequest} from '@front/components/Uploader/lib/helpers/api.helper';
 
 const app = init(process.env);
 
@@ -22,8 +23,7 @@ document.addEventListener('DOMContentLoaded', async() => {
 
   if(process.env.VUE_APP_DOCHUB_MODE === 'backend') {
     try {
-      const response = await fetch('/api/title');
-      const data = await response.json();
+      const data = await handledRequest('/api/title');
 
       const headerTitle = document.querySelector('.v-toolbar__title');
 
