@@ -26,8 +26,8 @@
           v-on:click="onClickMenuItem(item)">
           {{ item.title }} ({{ problemsCount }})
         </v-subheader>
-        <v-subheader v-else class="menu-item-header" v-on:click="onClickMenuItem(item)">
-          {{ item.title }}
+        <v-subheader v-else class="menu-item-header">
+          <v-btn class="menu-item-link" v-bind:href="item.route" v-on:click.prevent="onClickMenuItem(item)">{{ item.title }}</v-btn>
         </v-subheader>
         <v-list-item-action v-if="item.icon" class="menu-item-action menu-item-ico">
           <v-icon>{{ item.icon }}</v-icon>
@@ -239,5 +239,34 @@
 
 .menu-item-selected * {
   color: #fff !important;
+}
+
+.menu-item .menu-item-header .menu-item-link {
+  height: 30px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  overflow-x: hidden;
+  text-align: start;
+}
+
+.menu-item .menu-item-header .menu-item-link::before {
+  display: none;
+}
+
+.menu-item .menu-item-header :deep(.menu-item-link) span {
+  max-width: 100%;
+  text-transform: none;
+  letter-spacing: normal;
+  text-indent: 0%;
+  font-weight: 400;
+  font-size: 12px;
+  text-wrap-mode: wrap;
+}
+
+.menu-item .menu-item-header :deep(.menu-item-link) .v-ripple__container {
+  display: none;
 }
 </style>
