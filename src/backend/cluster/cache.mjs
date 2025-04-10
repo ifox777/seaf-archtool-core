@@ -1,26 +1,17 @@
 import { logger } from '../utils/logger/index.mjs';
 import redis from '../drivers/redis.mjs';
+import { CLUSTER_MANIFEST, NodeStatus } from './constants.mjs';
 
 const LOG_TAG = 'cluster-cache';
 
 const CLUSTER_MASTER_INFO = 'SEAF.master';
 const CLUSTER_MASTER_COMMAND = 'SEAF.master.command';
 const CLUSTER_MASTER_COMMAND_STATE = 'SEAF.master.state';
-const CLUSTER_MANIFEST = 'SEAF.manifest.';
 const CLUSTER_CACHE_PREFIX = 'SEAF.cache.';
 
 const CLUSTER_MASTER_TIMEOUT = 60000;
 const MASTER_SET_CHECK = 2;
 const CLEAR_CACHE_DELAY = 60000;
-
-export const NodeStatus = Object.freeze({
-    MASTER: 0,
-    WAIT: 1,
-    SLAVE: 2,
-    NO_MANIFEST: 3,
-    RELOAD: 4
-});
-
 
 export class ClusterCache {
 
@@ -88,17 +79,16 @@ export class ClusterCache {
         }
         return {status: NodeStatus.WAIT};
     }
-
-    async setManifest(storage) {
+    
+    async initializeManifest(hash) {
         try {
-            await this.redis.set(CLUSTER_MANIFEST + storage.hash, JSON.stringify(storage));
             const info = JSON.parse(await this.redis.get(CLUSTER_MASTER_INFO));
             info.updated = Date.now();
-            info.manifest = storage.hash;
+            info.manifest = hash;
             await this.redis.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
             setTimeout(() => this.clearCache(info.manifest), CLEAR_CACHE_DELAY);
         } catch (error) {
-            logger.log(`Set manifest to redis failed. Error ${error}`, LOG_TAG, 'warn');
+            logger.log(`Initialize manifest from redis failed. Error ${error}`, LOG_TAG, 'warn');
         }
     }
 
