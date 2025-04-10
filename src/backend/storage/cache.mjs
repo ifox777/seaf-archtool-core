@@ -168,7 +168,7 @@ export default Object.assign(prototype, {
                     error: e
                 });
             }
-            return undefined;
+            return Promise.reject(e);
         }
     },
     // Выполняет запрос к данным
