@@ -163,21 +163,17 @@ export default {
 		app.storage = storage;  // Инициализируем данные хранилища
 		this.resetCustomFunctions(storage.manifest);
 		app.storage.roles = [];
-		if (isCluster) {
-			if (isPrimary) {
-				app.storage.schema = await BaseEntities.getSchema();
-				await datasetsWarmup(app);
-				await userMenuWarmup(app, cache);
-			} else {
-				app.storage.parser = {
-					...manifestParser,
-					...app.storage.parser,
-					manifest: storage.manifest
-				};
-				entities(storage.manifest, app.storage.schema);
-			}
-		}
-		if (!isCluster || isPrimary) {
+		if (isCluster && !isPrimary) {
+			app.storage.parser = {
+				...manifestParser,
+				...app.storage.parser,
+				manifest: storage.manifest
+			};
+			entities(storage.manifest, app.storage.schema);
+		} else {
+			app.storage.schema = await BaseEntities.getSchema();
+			await datasetsWarmup(app);
+			await userMenuWarmup(app, cache);
 			await validators(app);        // Выполняет валидаторы
 		}
 
