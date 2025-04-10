@@ -142,7 +142,7 @@
             setTimeout(() => {
               this.loadState();
               const url = sanitizeUrl(window.location.href);
-              window.location.hash && (window.location.href = encodeURIComponent(url.hash));
+              window.location.hash && (window.location.href = url.hash);
             }, 50);
           });
         }
