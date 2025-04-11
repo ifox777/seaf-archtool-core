@@ -13,6 +13,8 @@ import controllerProbes from './controllers/probes.mjs';
 import middlewareAccess from './middlewares/access.mjs';
 import manifestMutator from './controllers/manifestMutator.mjs';
 import recorder from './utils/logger/perf-recorder.mjs';
+import controllerNewChat from './controllers/newChat.mjs';
+import { setupIndexingOnStartup } from './services/embeddings/index-on-startup.mjs';
 
 const LOG_TAG = 'server';
 
@@ -31,6 +33,9 @@ middlewareAccess(app);
 
 // Подключаем контролер доступности
 controllerProbes(app);
+
+// Подключаем контроллер чата
+controllerNewChat(app);
 
 // Основной цикл приложения
 const mainLoop = async function() {
@@ -81,3 +86,15 @@ const mainLoop = async function() {
 };
 
 mainLoop();
+
+// Global error handler for uncaught exceptions
+process.on('uncaughtException', (error) => {
+    logger.error(LOG_TAG, 'Uncaught Exception:', error);
+    // Keep the process running despite the error
+});
+
+// Global handler for unhandled promise rejections
+process.on('unhandledRejection', (reason, promise) => {
+    logger.error(LOG_TAG, 'Unhandled Rejection at:', promise, 'reason:', reason);
+    // Keep the process running despite the rejection
+});
