@@ -220,9 +220,13 @@
         this.selectedLog = item.id;
       },
       log(value, tag) {
+        if (!this.jsonata) {
+          console.error(`this.log has been invoked but this.jsonata is ${this.jsonata}`);
+          return value;
+        }
         this.logItems.push({
           id: this.logItems.length,
-          moment: (((new Date()).getTime() - this.jsonata.expOrigin?.trace?.start || 0) * 0.001).toFixed(5),
+          moment: (((new Date()).getTime() - this.jsonata?.expOrigin?.trace?.start || 0) * 0.001).toFixed(5),
           value: value ? JSON.parse(JSON.stringify(value)) : value,
           tag
         });
@@ -250,7 +254,7 @@
             const result = JSON.stringify(data, null, 4);
             this.logItems.push({
               id: this.logItems.length,
-              moment: ((this.jsonata.expOrigin?.trace?.end - this.jsonata.expOrigin?.trace?.start || 0) * 0.001).toFixed(5),
+              moment: ((this.jsonata?.expOrigin?.trace?.end - this.jsonata?.expOrigin?.trace?.start || 0) * 0.001).toFixed(5),
               tag: 'END',
               value: result
             });
