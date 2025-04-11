@@ -9,7 +9,7 @@
     <div class="main-layout__header">
       <div class="main-layout__header__menu">
         <v-app-bar-nav-icon v-on:click="() => handleDrawer()">
-          <menu-icon style="padding: 5px 6px 4px 4px"/>
+          <menu-icon style="padding: 5px 6px 4px 4px" />
         </v-app-bar-nav-icon>
         <div class="main-layout__header__menu__logo" style="cursor: pointer" v-on:click="onLogoClick">
           <header-logo />
@@ -112,8 +112,6 @@
         this.user = userName ? userName + ' (Logout)' : null;
         if (this.user) {
           window.Vuex.dispatch('reloadRootManifest');
-        } else {
-          window.Vuex.dispatch('clean');
         }
       });
     },
