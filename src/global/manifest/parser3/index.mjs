@@ -197,6 +197,7 @@ export class Parser {
       source: source.manifest,
       manifest,
       path: '/',
+      structuredPath: [],
       sourceUri: uri,
       callbacks,
       parents: null
@@ -211,12 +212,13 @@ export class Parser {
     source,
     manifest = null,
     path,
+    structuredPath,
     sourceUri,
     callbacks,
     parents
   }) => {
     if (callbacks?.eachObject) {
-      callbacks.eachObject({ source, manifest, path, sourceUri, parents });
+      callbacks.eachObject({ source, manifest, path, structuredPath, sourceUri, parents });
     }
 
     const params = { source, manifest, path, sourceUri, callbacks, parents };
@@ -227,6 +229,7 @@ export class Parser {
       params.path = childPath;
       params.source = source[key];
       params.manifest = manifest === null ? manifest : manifest[key];
+      params.structuredPath = [...structuredPath, key];
 
       if (checkIsObject(source[key])) {
         if (callbacks?.beforeEachObject) {
@@ -291,10 +294,11 @@ export class Parser {
     locations.indexOf(sourceUri) < 0 && locations.push(sourceUri);
   };
 
-  createSourceMap = function(path, parents) {
+  createSourceMap = function(path, parents, structuredPath) {
     this.sourceMap[path] = {
       sources: [],
       path,
+      structuredPath,
       parentPath: parents?.path || null,
       parentKey: parents?.key || null,
       value: this.isManifestBuilded ? null : {}
@@ -355,10 +359,8 @@ export class Parser {
   // *********************** ВНЕСЕНИЕ ИЗМЕНИЙ В МАНИФЕСТ ************************
   // ****************************************************************************
 
-  getManifestSliceByPath = function(path) {
-    const keys = path.split('/').slice(1);
-
-    if (keys[0] === '') return this.manifest;
+  getManifestSliceByPath = function(keys) {
+    if (keys.length === 0) return this.manifest;
 
     let currentSlice = this.manifest;
     let parentSlice = null;
@@ -443,12 +445,12 @@ export class Parser {
         return;
       }
 
-      const { sources, value } = this.sourceMap[path];
+      const { sources, value, structuredPath } = this.sourceMap[path];
 
-      const manifestSlice = this.getManifestSliceByPath(path);
+      const manifestSlice = this.getManifestSliceByPath(structuredPath);
 
       if (this.isManifestBuilded) {
-        this.removePrimitiveValues(manifestSlice, path);
+        this.removePrimitiveValues(manifestSlice);
         this.updatePrimitiveValues(manifestSlice, sources, path);
       } else {
         Object.assign(manifestSlice, value);
@@ -475,10 +477,10 @@ export class Parser {
     this.pushToMergeMap({ path: '/', sourceUri });
   };
 
-  mountEachObject = function({ source, path, sourceUri, parents }) {
+  mountEachObject = function({ source, path, structuredPath, sourceUri, parents }) {
     this.changes.add(path);
 
-    if (!this.sourceMap[path]) this.createSourceMap(path);
+    if (!this.sourceMap[path]) this.createSourceMap(path, null, structuredPath);
 
     this.pushObjectToSourceMap(source, path, sourceUri, parents);
 
@@ -555,6 +557,7 @@ export class Parser {
       source: sourceToUnmount,
       sourceUri: uri,
       path: '/',
+      structuredPath: [],
       callbacks: { eachObject: this.unmountEachObject.bind(this) }
     });
 
@@ -563,6 +566,7 @@ export class Parser {
       source: updatedSource.manifest,
       sourceUri: uri,
       path: '/',
+      structuredPath: [],
       callbacks: { eachObject: this.mountEachObject.bind(this) }
     });
 
