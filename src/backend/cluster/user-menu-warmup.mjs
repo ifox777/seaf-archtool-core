@@ -14,6 +14,8 @@ export default async function(app, cache) {
               app.storage.manifest,
               query
             );
+        }).catch(() => {
+            logger.log('User menu warm up failed', LOG_TAG, 'error');
         });
     } else {
         const roleManifest = retrieveRolesManifest();
@@ -23,6 +25,8 @@ export default async function(app, cache) {
                   app.storage.manifest[role],
                   query
                 );
+            }).catch(() => {
+                logger.log('User menu warm up failed', LOG_TAG, 'error');
             });
         }
     }

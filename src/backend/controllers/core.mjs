@@ -161,7 +161,9 @@ export default (app) => {
                     }
                     return await ds.getData(storageManifest, profile, params);
                 }
-            }, res);
+            }, res).catch(() => {
+                logger.error('Error of release data', LOG_TAG);
+            });
 
             const jsonLog = JSON.stringify({
               userName,

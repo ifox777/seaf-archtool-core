@@ -44,6 +44,8 @@ export default function(app) {
 				if (sourceType === 'id') {
 					return await cache.pullFromCache(app.storage.hash, `{"path":"/datasets/${data}"}`, async() => {
 						return await this.parentParseSource(context, data, subject, params, baseURI);
+					}).catch(() => {
+						return;
 					});
 				} else {
 					return await this.parentParseSource(context, data, subject, params, baseURI);
