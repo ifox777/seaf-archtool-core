@@ -82,8 +82,11 @@ axios.interceptors.response.use(async(response) => {
 
 function injectPAPIMiddleware() {
 	if (window.$PAPI && !window.$PAPI.middleware) {
-		window.$PAPI.middleware = function(response, request) {
+		window.$PAPI.middleware = function(response, request, params) {
 			if (!response) return response;
+      if (params.responseHook) {
+        response = params.responseHook(response);
+      }
 			let type = response.contentType;
 			switch (type) {
 				case 'yaml': response.data = YAML.parse(response.data); break;
