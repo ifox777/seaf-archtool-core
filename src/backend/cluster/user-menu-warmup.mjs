@@ -12,6 +12,8 @@ export default async function(app, cache) {
           app.storage.manifest,
           query
         );
+    }).catch(() => {
+        logger.log('User menu warm up failed', LOG_TAG, 'error');
     });
     logger.log('User menu cache warm up finished', LOG_TAG, 'debug');
 }

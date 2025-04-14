@@ -96,6 +96,8 @@ export default function(app) {
             const cacheKey = JSON.stringify({entity: entityID, presentation: presentationID, params: entityParams});
             const data = await cache.pullFromCache(app.storage.hash, cacheKey, async()=> {
                 return await datasets(app).releaseData(path, entityParams);
+            }).catch(() => {
+                logger.log('Entity fetch failed', LOG_TAG, 'error');
             });
 
             // Если шаблон есть, рендерим его

@@ -31,6 +31,8 @@ export async function makeJSONataQueryResponse(app, query, res, params, subject,
       subject,
       params
     );
-  }, res);
+  }, res).catch(() => {
+    return;
+  });
 }
 
