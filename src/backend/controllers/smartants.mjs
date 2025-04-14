@@ -26,6 +26,8 @@ export default function(app) {
             } else {
                 res.send(result);
             }
+        }).catch((err) => {
+            res.status(503).send({ message: 'Smartants Error', result: err });
         });
     });
 }
