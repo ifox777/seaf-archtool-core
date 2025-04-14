@@ -15,7 +15,7 @@ const PAPI = {
 				try {
 					const parseData = result || 'null';
 					if (window.$PAPI?.middleware)
-						res(window.$PAPI.middleware(JSON.parse(parseData), params));
+						res(window.$PAPI.middleware(JSON.parse(parseData), undefined, params));
 					else
 						res(JSON.parse(parseData));
 				} catch (e) {
