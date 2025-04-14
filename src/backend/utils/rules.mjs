@@ -2,19 +2,18 @@ import cache from "../storage/cache.mjs";
 
 export const DEFAULT_ROLE = 'default';
 
+export async function retrieveRolesManifest() {
+    const { URI } = global.$roles;
+    const url = new URL(URI);
+    return await loader(url);
+}
+
 export async function getCurrentRuleId(rules) {
     if(rules.length === 0) return 'default';
 
     const ids = [];
 
-    const {URI} =  global.$roles;
-    const url = new URL(URI);
-    const response = await cache.request(url, '/');
-
-    const manifest = response && (typeof response.data === 'object'
-        ? response.data
-        : JSON.parse(response.data));
-
+    const manifest = retrieveRolesManifest();
 
     for(let rule in rules) {
         for(let nRule in manifest?.roles) {
@@ -31,13 +30,7 @@ export async function getCurrentRules(rules) {
     if(rules.length === 0) return [];
 
     const result = [];
-    const {URI} =  global.$roles;
-    const url = new URL(URI);
-    const response = await cache.request(url, '/');
-
-    const manifest = response && (typeof response.data === 'object'
-        ? response.data
-        : JSON.parse(response.data));
+    const manifest = retrieveRolesManifest();
 
     for(let rule in rules) {
         for(let nRule in manifest?.roles) {
