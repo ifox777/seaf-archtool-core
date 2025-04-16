@@ -37,6 +37,7 @@
   import ContextMenu from './DocContextMenu.vue';
   import Spinner from '@front/components/Controls/Spinner.vue';
   import env from '@front/helpers/env';
+  import sanitizeUrl from '@global/helpers/sanitizeUrl.mjs';
 
   export default {
     name: 'DocMarkdown',
@@ -79,6 +80,10 @@
     mixins: [DocMixin],
     props: {
       tocShow: {
+        type: Boolean,
+        default: true
+      },
+      inline: {
         type: Boolean,
         default: true
       }
@@ -136,7 +141,8 @@
             this.showDocument = true;
             setTimeout(() => {
               this.loadState();
-              window.location.hash && (window.location.href = window.location.hash);
+              const url = sanitizeUrl(window.location.href);
+              window.location.hash && (window.location.href = url.hash);
             }, 50);
           });
         }
@@ -147,7 +153,7 @@
       tocRendered(tocHTML) {
         // Не выводим оглавление, если в нем всего три раздела или меньше
         // eslint-disable-next-line no-useless-escape
-        if (this.tocShow && ((tocHTML.match(/\<li\>.*\<\/li\>/g) || []).length > 3))
+        if (!this.inline && this.tocShow && ((tocHTML.match(/\<li\>.*\<\/li\>/g) || []).length > 3))
           this.toc = tocHTML;
       },
       prepareMarkdown(content) {

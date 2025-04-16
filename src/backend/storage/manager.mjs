@@ -1,5 +1,5 @@
 import { logger } from '../utils/logger/index.mjs';
-import manifestParser from '../../global/manifest/parser.mjs';
+import manifestParser from '../../global/manifest/parser3/index.mjs';
 import cache from './cache.mjs';
 import md5 from 'md5';
 import events from '../helpers/events.mjs';
@@ -13,8 +13,11 @@ import {newManifest, loader, isRolesMode, DEFAULT_ROLE} from '../utils/rules.mjs
 import uriTool from '../helpers/uri.mjs';
 import datasetsWarmup from '../cluster/datasets-warmup.mjs';
 import {BaseEntities} from '../../global/entities/entities.mjs';
+import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
+import userMenuWarmup from '../cluster/user-menu-warmup.mjs';
 
 const LOG_TAG = 'storage-manager';
+logger.log(`Storage manager uses manifest parser ${manifestParser.parserVersion}`, LOG_TAG, 'info');
 
 manifestParser.logger = logger;
 manifestParser.cache = cache;
@@ -41,7 +44,7 @@ export default {
 
 		jsonataDriver.customFunctions = () => {
 			if (!this.cacheFunction)
-				this.cacheFunction = jsonataFunctions(jsonataDriver, storage.functions || {});
+				this.cacheFunction = jsonataFunctions(jsonataDriver, storage.functions || {}, jsonataPerformanceLogger);
 			return this.cacheFunction;
 		};
 
@@ -130,8 +133,7 @@ export default {
 		logger.log('Full reload is done', LOG_TAG, 'info');
 		const result = {
 			manifest: baseManifest,
-			onChange: manifestParser?.onChange,
-			findLayers: manifestParser?.findLayers,
+			parser: manifestParser,
 			hash: objectHash(baseManifest), // HASH состояния для контроля в кластере
 			mergeMap: {},								// Карта склейки объектов
 			md5Map: {}, 								// Карта путей к ресурсам по md5 пути
@@ -161,18 +163,19 @@ export default {
 		app.storage = storage;  // Инициализируем данные хранилища
 		this.resetCustomFunctions(storage.manifest);
 		app.storage.roles = [];
-		if (isCluster) {
-			if (isPrimary) {
-				app.storage.schema = await BaseEntities.getSchema();
-				await datasetsWarmup(app);
-			} else {
-				entities(storage.manifest, app.storage.schema);
-			}
-		}
-		if (!isCluster || isPrimary) {
+		if (isCluster && !isPrimary) {
+			app.storage.parser = {
+				...manifestParser,
+				...app.storage.parser,
+				manifest: storage.manifest
+			};
+			entities(storage.manifest, app.storage.schema);
+		} else {
+			app.storage.schema = await BaseEntities.getSchema();
+			await datasetsWarmup(app);
+			await userMenuWarmup(app, cache);
 			await validators(app);        // Выполняет валидаторы
 		}
-		Object.freeze(app.storage);
 
 		if (!isCluster || !isPrimary) {
 			this.onApplyManifest.map((listener) => listener(app));

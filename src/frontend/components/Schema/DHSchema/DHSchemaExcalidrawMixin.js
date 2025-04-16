@@ -13,7 +13,7 @@ export default {
         // Добавляет связь
         exdAppendLink(context, track) {
             const box = {
-                x: null, 
+                x: null,
                 y: null,
                 dx: null,
                 dy: null
@@ -160,7 +160,7 @@ export default {
                         updated: now,
                         link: null,
                         locked: false
-                    });    
+                    });
                     box.node.title && this.exdAppendText(
                         context,
                         box.node.title,
@@ -171,7 +171,7 @@ export default {
                         16,
                         14,
                         'left',
-                        group
+                        [group]
                     );
                 } else {
                     context.elements.push({
@@ -198,7 +198,7 @@ export default {
                         link: null,
                         locked: false,
                         status: 'saved',
-                        fileId: `0${box.node.symbol}`,
+                        fileId: `dh_${box.node.symbol}`,
                         scale: [1, 1]
                     });
 
@@ -212,8 +212,8 @@ export default {
                         16,
                         14,
                         'center',
-                        group
-                    );                    
+                        [group]
+                    );
                 }
             }
         },
@@ -224,7 +224,7 @@ export default {
             this.symbols.map((symbol) => {
                 const bbox = this.$el.getElementById(symbol.id)?.getBBox() || {width: 1, height: 1};
                 const svg = `
-                    <svg 
+                    <svg
                         xmlns="http://www.w3.org/2000/svg"
                         xmlns:xlink="http://www.w3.org/1999/xlink"
                         viewBox="0 0 ${bbox.x + bbox.width} ${bbox.y + bbox.height}"
@@ -234,8 +234,8 @@ export default {
                     </svg>
                     `;
 
-                files[`0${symbol.id}`] = {
-                    id: symbol.id,
+                files[`dh_${symbol.id}`] = {
+                    id: `dh_${symbol.id}`,
                     mimeType: 'image/svg+xml',
                     dataURL: this.exdMakeSVGDataURL(svg),
                     created: now,

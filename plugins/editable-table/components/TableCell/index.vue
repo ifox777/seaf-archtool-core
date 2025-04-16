@@ -26,6 +26,27 @@
       v-bind:disabled="disabled"
       v-bind:styles="styles"
       v-on:input="updateInput" />
+
+    <dh-link
+      v-if="type === 'link'" 
+      v-bind:value="value"
+      v-bind:styles="styles" />
+
+    <dh-fn
+      v-if="type === 'fn'" 
+      v-bind:value="value"
+      v-bind:styles="styles" />
+
+    <dh-upload
+      v-if="type === 'upload' && !value" 
+      v-bind:value="value"
+      v-bind:styles="styles"
+      v-on:input="updateInput" />
+    <dh-link
+      v-if="type === 'upload' && value" 
+      v-bind:value="value"
+      v-bind:styles="styles"
+      v-on:input="updateInput" />
   </div>
 </template>
 
@@ -34,13 +55,19 @@
   import Select from './Select.vue';
   import Checkbox from './Checkbox.vue';
   import Text from './Text.vue';
+  import Link from './Link.vue';
+  import Function from './Function.vue';
+  import Upload from './Upload.vue';
 
   export default {
     components: {
       'dh-textarea': Textarea,
       'dh-select': Select,
       'dh-checkbox': Checkbox,
-      'dh-text': Text
+      'dh-text': Text,
+      'dh-link': Link,
+      'dh-fn': Function,
+      'dh-upload': Upload
     },
     props: {
       value: {

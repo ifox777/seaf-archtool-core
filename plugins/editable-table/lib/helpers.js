@@ -1,3 +1,54 @@
+export function deepMerge(target, source) {
+  for (let key in source) {
+    const value = source[key];
+
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      if (typeof target[key] === 'undefined') {
+        target[key] = {};
+      }
+      const deepTarget = target[key];
+      deepMerge(deepTarget, value);
+    } else {
+      target[key] = value;
+    }
+  }
+  return target;
+}
+
+export function mergeHeaders(targetList, sourceList) {
+  if (!targetList || !sourceList) {
+    return targetList ?? sourceList;
+  }
+
+  const HEADER_INDEX_MAP = {};
+  targetList.forEach((header, index) => {
+    HEADER_INDEX_MAP[header.value] = index;
+  });
+
+  sourceList.forEach((header) => {
+    let index = HEADER_INDEX_MAP[header.value];
+
+    if (index === undefined) {
+      targetList.push(header);
+    } else {
+      deepMerge(targetList[index], header);
+    }
+  });
+
+  return targetList;
+}
+
+export function formatHeaderOptions(optionList) {
+  if (!Array.isArray(optionList)) return null;
+  const formatedOptions = [];
+  for (let i = 0; i < optionList.length; i++) {
+    const { value, text } = optionList[i];
+    if (!value) return null;
+    formatedOptions.push({ value, text: text ?? value });
+  }
+  return formatedOptions;
+}
+
 export function checkIsValueEmpty(value) {
   return (
     value === undefined ||
@@ -5,15 +56,6 @@ export function checkIsValueEmpty(value) {
     value === '' ||
     (Array.isArray(value) && value.length === 0)
   );
-}
-
-export function parseSelectOptions(options) {
-  const parsedOptions = [];
-  for (let value in options) {
-    const text = options[value].type ?? value;
-    parsedOptions.push({ value, text });
-  }
-  return parsedOptions;
 }
 
 export function getMultipleRowSorter(sortList) {
@@ -53,39 +95,49 @@ export function getMultipleRowSorter(sortList) {
   };
 }
 
-function checkIsEqual(value, checkValue) {
-  return value === checkValue;
-}
+export function checkRowIsPassedFiltering(rowObject, filteres, headers) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
+  const [_, row] = rowObject;
+  for (let i = 0; i < headers.length; i++) {
+    const { headerID, type } = headers[i];
 
-function checkIsStringIncludeValue(value, checkValue) {
-  return value.includes(checkValue);
-}
+    const filterValue = filteres[headerID];
+    const currentValue = row[headerID];
 
-function parseRegExp(str) {
-  const [pattern, flags] = str.split('/').slice(1);
-  return new RegExp(pattern, flags);
-}
-function checkByRegExp(value, regExp) {
-  return value.match(parseRegExp(regExp)) !== null;
-}
+    if (checkIsValueEmpty(filterValue)) {
+      continue;
+    }
 
-function checkIsConditionPassed(type, value, checkValue) {
-  switch (type) {
-    case 'equal':
-      return checkIsEqual(value, checkValue);
-    case 'includes':
-      return checkIsStringIncludeValue(value, checkValue);
-    case 'match':
-      return checkByRegExp(value, checkValue);
-    case '>':
-      return Number(value) > Number(checkValue);
-    case '>=':
-      return Number(value) >= Number(checkValue);
-    case '<':
-      return Number(value) < Number(checkValue);
-    case '<=':
-      return Number(value) <= Number(checkValue);
+    if (checkIsValueEmpty(currentValue)) {
+      return false;
+    }
+
+    let isPassed;
+    switch (type) {
+      case 'text':
+        isPassed = currentValue
+          .toLowerCase()
+          .includes(filterValue.toLowerCase());
+        break;
+      case 'select':
+        isPassed = filterValue === currentValue;
+        break;
+      case 'multiple-select':
+        isPassed = filterValue.every((current) =>
+          currentValue.includes(current)
+        );
+        break;
+      case 'checkbox':
+        isPassed = filterValue === String(currentValue);
+        break;
+    }
+
+    if (!isPassed) {
+      return false;
+    }
   }
+
+  return true;
 }
 
 export function getStylesToApply(value, styles) {
@@ -114,65 +166,37 @@ export function getStylesToApply(value, styles) {
   return result;
 }
 
-export function deepMerge(target, source) {
-  for (let key in source) {
-    const value = source[key];
-
-    if (typeof value === 'object' && !Array.isArray(value)) {
-      if (typeof target[key] === 'undefined') {
-        target[key] = {};
-      }
-      const deepTarget = target[key];
-      deepMerge(deepTarget, value);
-    } else {
-      target[key] = value;
-    }
+function checkIsConditionPassed(type, value, checkValue) {
+  switch (type) {
+    case 'equal':
+      return checkIsEqual(value, checkValue);
+    case 'includes':
+      return checkIsStringIncludeValue(value, checkValue);
+    case 'match':
+      return checkByRegExp(value, checkValue);
+    case '>':
+      return Number(value) > Number(checkValue);
+    case '>=':
+      return Number(value) >= Number(checkValue);
+    case '<':
+      return Number(value) < Number(checkValue);
+    case '<=':
+      return Number(value) <= Number(checkValue);
   }
-  return target;
 }
 
-export function mergeHeaders(targetList, sourceList) {
-  if(!targetList || !sourceList) {
-    return targetList ?? sourceList;
-  }
-
-  const HEADER_INDEX_MAP = {};
-  targetList.forEach((header, index) => {
-    HEADER_INDEX_MAP[header.value] = index;
-  });
-
-  sourceList.forEach((header) => {
-    let index = HEADER_INDEX_MAP[header.value];
-
-    if(index === undefined) {
-      targetList.push(header);
-    } else {
-      deepMerge(targetList[index], header);
-    }
-  });
-
-  return targetList;
+function checkIsEqual(value, checkValue) {
+  return value === checkValue;
 }
 
-export function prepareTableData(data, headers) {
-  const dataTable = {};
+function checkIsStringIncludeValue(value, checkValue) {
+  return value.includes(checkValue);
+}
 
-  for (let rowID in data) {
-    const row = data[rowID];
-
-    if (dataTable[rowID] === undefined) {
-      dataTable[rowID] = {};
-    }
-    
-    for (let headerID in headers) {
-      const { type } = headers[headerID];
-
-      if (type === 'checkbox') {
-        dataTable[rowID][headerID] = !!row[headerID];
-        continue;
-      }
-      dataTable[rowID][headerID] = row[headerID] ?? null;
-    }
-  }
-  return dataTable;
+function parseRegExp(str) {
+  const [pattern, flags] = str.split('/').slice(1);
+  return new RegExp(pattern, flags);
+}
+function checkByRegExp(value, regExp) {
+  return value.match(parseRegExp(regExp)) !== null;
 }

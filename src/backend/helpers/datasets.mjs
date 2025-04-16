@@ -7,6 +7,7 @@ import {isRolesMode, DEFAULT_ROLE} from '../utils/rules.mjs';
 import md5 from 'md5';
 import source from '../../global/datasets/source.mjs';
 import cache from '../storage/cache.mjs';
+import { performanceLogger } from '../utils/logger/index.mjs';
 
 
 export default function(app) {
@@ -34,6 +35,8 @@ export default function(app) {
 			request,
 			// Драйвер запросов JSONata
 			jsonataDriver,
+			// Логгер расширенного логирования
+			performanceLogger,
 			// Включает/выключает трассировку запросов JSONata
 			traceJsonata: process.env.VUE_APP_DOCHUB_JSONATA_ANALYZER?.toLowerCase() === 'y',
 			async parseSource(context, data, subject, params, baseURI) {
@@ -41,6 +44,8 @@ export default function(app) {
 				if (sourceType === 'id') {
 					return await cache.pullFromCache(app.storage.hash, `{"path":"/datasets/${data}"}`, async() => {
 						return await this.parentParseSource(context, data, subject, params, baseURI);
+					}).catch(() => {
+						return;
 					});
 				} else {
 					return await this.parentParseSource(context, data, subject, params, baseURI);

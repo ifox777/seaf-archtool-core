@@ -5,6 +5,8 @@ import datasetDriver from '@global/datasets/driver.mjs';
 import pathTool from '@global/manifest/tools/path.mjs';
 import env from '@front/helpers/env';
 import compress from '@global/compress/compress.mjs';
+import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
+import logger from '@global/logger/logger.mjs';
 
 const compressor = compress({
   // eslint-disable-next-line no-undef
@@ -43,6 +45,7 @@ export default function() {
       },
       // Драйвер запросов JSONata
       jsonataDriver: query,
+      performanceLogger: env.isPerfLoggerEnabled() ? new PerformanceLogger(logger) : null,
       async parseSource(context, data, subject, params, baseURI) {
         const sourceType = source.type(data);
         if (sourceType === 'id' && env.isPlugin()) {

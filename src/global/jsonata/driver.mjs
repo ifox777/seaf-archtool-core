@@ -3,12 +3,11 @@ import ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import source from '../datasets/source.mjs';
 import { BaseEntities } from '../../global/entities/entities.mjs';
+import { PerformanceLogger } from '../logger/perf-logger.mjs';
+import logger from '../../global/logger/logger.mjs';
 
 // import ajv_localize from 'ajv-i18n/localize/ru';
 // const ajv_localize = require('ajv-i18n/localize/ru');
-
-const LOG_TAG = 'jsonata';
-const TRACER_LOG_TAG = 'jsonata-tracer';
 
 // Расширенные функции JSONata
 function wcard(id, template) {
@@ -75,15 +74,42 @@ function sourceType(content) {
     return source.type(content);
 }
 
+// Функция для переопределения встроенной $lookup()
+// должна допускать null в качестве ключа, и возвращать null в этом случае.
+function lookup(source, key) {
+    if (key === null) return null;
+    if (Array.isArray(source)) {
+        const output = [];
+        for (let i = 0; i < source.length; i++) {
+            let value = lookup(source[i], key);
+            if (value !== undefined) {
+                if (Array.isArray(value)) {
+                    output.push(...value);
+                } else output.push(value);
+            }
+        }
+        return output;
+    } else if (typeof source === 'object' && !source._jsonata_function && !source._jsonata_lambda) return source[key];
+}
+
 function log(content, tag) {
     const message = this.logger.groupCollapsed ? JSON.stringify(content, null, 2) : JSON.stringify(content);
     this.logger.log(message, tag, 'verbose');
 }
 
+const coreFunctions = {
+    manifestschema: manifestSchema,
+    sourcetype: sourceType,
+    wcard: wcard,
+    mergedeep: mergeDeep,
+    jsonschema: jsonSchema
+};
+
 export default {
     // Функция должна возвращать коллекцию пользовательских функций JSONata
     customFunctions: null,
-    logger: console,
+    logger: logger,
+    performanceLogger: new PerformanceLogger(logger),
     // Создает объект запроса JSONata
     //  expression - JSONata выражение
     //  self    - объект, который вызывает запрос (доступен по $self в запросе)
@@ -99,19 +125,27 @@ export default {
             onError: null,  // Событие ошибки выполнения запроса
             store: {},      // Хранилище вспомогательных переменных для запросов
             logger: this.logger,    // Логгер трассировки запросов
+            performanceLogger: this.performanceLogger,   // Логгер производительности функций
             // Исполняет запрос
             //  context - контекст исполнения запроса
             async evaluate(context) {
                 try {
+                    const performanceLogger = this.performanceLogger;
                     if (!this.core) {
                         this.core = jsonata(this.expression);
                         this.core.assign('self', self_);
                         this.core.assign('params', params);
-                        this.core.registerFunction('wcard', wcard);
-                        this.core.registerFunction('mergedeep', mergeDeep);
-                        this.core.registerFunction('jsonschema', jsonSchema);
-                        this.core.registerFunction('manifestschema', manifestSchema);
-                        this.core.registerFunction('sourcetype', sourceType);
+                        this.core.registerFunction('lookup', lookup);
+                        for (const functionId in coreFunctions) {
+                            this.core.registerFunction(functionId, function() {
+                                if (process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.toLowerCase() !== 'on') return coreFunctions[functionId](...arguments);
+                                const logger = performanceLogger?.getJsonataLogger(functionId, arguments);
+                                logger?.setStart();
+                                const output = coreFunctions[functionId](...arguments);
+                                logger?.setEnd(output);
+                                return output;
+                            });
+                        }
                         for (const functionId in this.customFunctions) {
                             this.core.registerFunction(functionId, this.customFunctions[functionId]);
                         }
@@ -137,21 +171,7 @@ export default {
                         const doStat = (result) => {
                             obj.trace.end = (new Date()).getTime();
                             obj.trace.exposition = this.trace.end - this.trace.start;
-                            if (this.logger.groupCollapsed) {
-                                this.logger.groupCollapsed(`JSONata tracer expression (${obj.trace.exposition / 1000} seconds):`);
-                                this.logger.info('Statistics:', obj.trace);
-                                this.logger.info('Query:', obj.expression);
-                                result && this.logger.info('Result:', result);
-                                this.logger.groupEnd();
-                            } else {
-                                this.logger.log(JSON.stringify({
-                                    name: `JSONata tracer expression (${obj.trace.exposition / 1000} seconds)`,
-                                    statistics: obj.trace,
-                                    query: obj.expression,
-                                    result
-                                }), TRACER_LOG_TAG, 'debug');
-                            }
-
+                            this.logger.jsonataTrace(obj, result);
                         };
                         this.core.evaluate(context)
                             .then((result) => {
@@ -165,13 +185,7 @@ export default {
                     });
 
                 } catch (e) {
-                    if (this.logger.groupCollapsed) {
-                        this.logger.error('JSONata error:');
-                        this.logger.log(this.expression.slice(0, e.position) + '%c' + this.expression.slice(e.position), 'color:red');
-                        this.logger.error(e);
-                    } else {
-                        this.logger.error(JSON.stringify(e), LOG_TAG);
-                    }
+                    this.logger.jsonataError(e, this.expression);
                     throw e;
                 }
             }

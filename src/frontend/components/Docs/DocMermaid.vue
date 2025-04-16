@@ -16,30 +16,31 @@
   import DocMixin from './DocMixin';
 
   import {diagram} from '@mermaid-js/mermaid-mindmap/dist/diagram-definition.ae1f7a29.js';
-  import {diagram as architecture_diagram} from 'mermaid/dist/chunks/mermaid.core/architectureDiagram-UYN6MBPD';
-  import {diagram as c4Diagram} from 'mermaid/dist/chunks/mermaid.core/c4Diagram-6F5ED5ID';
-  import {diagram as classDiagram} from 'mermaid/dist/chunks/mermaid.core/classDiagram-LNE6IOMH';
-  import {diagram as classDiagram_v2} from 'mermaid/dist/chunks/mermaid.core/classDiagram-v2-MQ7JQ4JX';
-  import {render as dagreDiagram} from 'mermaid/dist/chunks/mermaid.core/dagre-4EVJKHTY';
-  import {diagram as diagramDiagram} from 'mermaid/dist/chunks/mermaid.core/diagram-QW4FP2JN';
-  import {diagram as erDiagram} from 'mermaid/dist/chunks/mermaid.core/erDiagram-6RL3IURR';
-  import {diagram as flowDiagram} from 'mermaid/dist/chunks/mermaid.core/flowDiagram-7ASYPVHJ';
-  import {diagram as ganttDiagram} from 'mermaid/dist/chunks/mermaid.core/ganttDiagram-NTVNEXSI';
-  import {diagram as gitGraphDiagram} from 'mermaid/dist/chunks/mermaid.core/gitGraphDiagram-NRZ2UAAF';
-  import {diagram as infoDiagram} from 'mermaid/dist/chunks/mermaid.core/infoDiagram-A4XQUW5V';
-  import {diagram as journeyDiagram} from 'mermaid/dist/chunks/mermaid.core/journeyDiagram-G5WM74LC';
-  import {diagram as kanbanDiagram} from 'mermaid/dist/chunks/mermaid.core/kanban-definition-QRCXZQQD';
-  import {diagram as mindmapDiagram} from 'mermaid/dist/chunks/mermaid.core/mindmap-definition-GWI6TPTV';
-  import {diagram as pieDiagram} from 'mermaid/dist/chunks/mermaid.core/pieDiagram-YF2LJOPJ';
-  import {diagram as quadrantDiagram} from 'mermaid/dist/chunks/mermaid.core/quadrantDiagram-OS5C2QUG';
-  import {diagram as requirementDiagram} from 'mermaid/dist/chunks/mermaid.core/requirementDiagram-MIRIMTAZ';
-  import {diagram as sankeyDiagram} from 'mermaid/dist/chunks/mermaid.core/sankeyDiagram-Y46BX6SQ';
-  import {diagram as sequenceDiagram} from 'mermaid/dist/chunks/mermaid.core/sequenceDiagram-G6AWOVSC';
-  import {diagram as stateDiagram} from 'mermaid/dist/chunks/mermaid.core/stateDiagram-MAYHULR4';
-  import {diagram as stateDiagram_v2} from 'mermaid/dist/chunks/mermaid.core/stateDiagram-v2-4JROLMXI';
-  import {diagram as timelineDiagram} from 'mermaid/dist/chunks/mermaid.core/timeline-definition-U7ZMHBDA';
-  import {diagram as xychartDiagram} from 'mermaid/dist/chunks/mermaid.core/xychartDiagram-6QU3TZC5';
-  import {diagram as blockDiagram} from 'mermaid/dist/chunks/mermaid.core/blockDiagram-ZHA2E4KO';
+  import {diagram as architecture_diagram} from 'mermaid/dist/chunks/mermaid.core/architectureDiagram-IEHRJDOE';
+  import {diagram as c4Diagram} from 'mermaid/dist/chunks/mermaid.core/c4Diagram-VJAJSXHY';
+  import {diagram as classDiagram} from 'mermaid/dist/chunks/mermaid.core/classDiagram-GIVACNV2';
+  import {diagram as classDiagram_v2} from 'mermaid/dist/chunks/mermaid.core/classDiagram-v2-COTLJTTW';
+  import {render as dagreDiagram} from 'mermaid/dist/chunks/mermaid.core/dagre-OKDRZEBW';
+  import {diagram as diagramDiagram} from 'mermaid/dist/chunks/mermaid.core/diagram-SSKATNLV';
+  import {diagram as diagramDiagram_2} from 'mermaid/dist/chunks/mermaid.core/diagram-VNBRO52H';
+  import {diagram as erDiagram} from 'mermaid/dist/chunks/mermaid.core/erDiagram-Q7BY3M3F';
+  import {diagram as flowDiagram} from 'mermaid/dist/chunks/mermaid.core/flowDiagram-4HSFHLVR';
+  import {diagram as ganttDiagram} from 'mermaid/dist/chunks/mermaid.core/ganttDiagram-APWFNJXF';
+  import {diagram as gitGraphDiagram} from 'mermaid/dist/chunks/mermaid.core/gitGraphDiagram-7IBYFJ6S';
+  import {diagram as infoDiagram} from 'mermaid/dist/chunks/mermaid.core/infoDiagram-PH2N3AL5';
+  import {diagram as journeyDiagram} from 'mermaid/dist/chunks/mermaid.core/journeyDiagram-U35MCT3I';
+  import {diagram as kanbanDiagram} from 'mermaid/dist/chunks/mermaid.core/kanban-definition-NDS4AKOZ';
+  import {diagram as mindmapDiagram} from 'mermaid/dist/chunks/mermaid.core/mindmap-definition-ALO5MXBD';
+  import {diagram as pieDiagram} from 'mermaid/dist/chunks/mermaid.core/pieDiagram-IB7DONF6';
+  import {diagram as quadrantDiagram} from 'mermaid/dist/chunks/mermaid.core/quadrantDiagram-7GDLP6J5';
+  import {diagram as requirementDiagram} from 'mermaid/dist/chunks/mermaid.core/requirementDiagram-KVF5MWMF';
+  import {diagram as sankeyDiagram} from 'mermaid/dist/chunks/mermaid.core/sankeyDiagram-QLVOVGJD';
+  import {diagram as sequenceDiagram} from 'mermaid/dist/chunks/mermaid.core/sequenceDiagram-X6HHIX6F';
+  import {diagram as stateDiagram} from 'mermaid/dist/chunks/mermaid.core/stateDiagram-DGXRK772';
+  import {diagram as stateDiagram_v2} from 'mermaid/dist/chunks/mermaid.core/stateDiagram-v2-YXO3MK2T';
+  import {diagram as timelineDiagram} from 'mermaid/dist/chunks/mermaid.core/timeline-definition-BDJGKUSR';
+  import {diagram as xychartDiagram} from 'mermaid/dist/chunks/mermaid.core/xychartDiagram-VJFVF3MP';
+  import {diagram as blockDiagram} from 'mermaid/dist/chunks/mermaid.core/blockDiagram-JOT3LUYC';
   /*
   mermaid.initialize({
     startOnLoad:true
@@ -49,7 +50,8 @@
   mermaid.initialize({
     flowchart: {
       htmlLabels: false
-    }
+    },
+    htmlLabels: false
   });
 
 
@@ -73,6 +75,8 @@
     console.log(dagreDiagram);
     // eslint-disable-next-line no-console
     console.log(diagramDiagram);
+    // eslint-disable-next-line no-console
+    console.log(diagramDiagram_2);
     // eslint-disable-next-line no-console
     console.log(erDiagram);
     // eslint-disable-next-line no-console

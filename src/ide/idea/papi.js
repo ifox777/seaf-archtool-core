@@ -15,7 +15,7 @@ const PAPI = {
 				try {
 					const parseData = result || 'null';
 					if (window.$PAPI?.middleware)
-						res(window.$PAPI.middleware(JSON.parse(parseData), params));
+						res(window.$PAPI.middleware(JSON.parse(parseData), undefined, params));
 					else
 						res(JSON.parse(parseData));
 				} catch (e) {
@@ -61,6 +61,9 @@ const PAPI = {
 	},
 	download(content, title, description, extension) {
 		this.request({ url: 'plugin:/idea/gateway/download', content, title, description, extension });
+	},
+	upload() {
+		this.request({ url: 'plugin:/idea/gateway/upload'});
 	},
 	applyEntitiesSchema(schema) {
 		this.request({ url: 'plugin:/idea/entities/applyschema', schema });
