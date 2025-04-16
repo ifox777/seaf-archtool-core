@@ -63,7 +63,7 @@ axios.interceptors.response.use(async(response) => {
 			else if (
 				(url.indexOf('.xml/raw') >= 0)
 				|| (url.endsWith('.xml'))
-				|| (response?.headers || {})['content-type'] === 'application/xml') 
+				|| (response?.headers || {})['content-type'] === 'application/xml')
 				response.data = xml.parse(response.data);
 		}
 	}
@@ -82,8 +82,11 @@ axios.interceptors.response.use(async(response) => {
 
 function injectPAPIMiddleware() {
 	if (window.$PAPI && !window.$PAPI.middleware) {
-		window.$PAPI.middleware = function(response, request) {
+		window.$PAPI.middleware = function(response, request, params) {
 			if (!response) return response;
+      if (params.responseHook) {
+        response = params.responseHook(response);
+      }
 			let type = response.contentType;
 			switch (type) {
 				case 'yaml': response.data = YAML.parse(response.data); break;
@@ -160,7 +163,7 @@ export default {
 
 	expandResourceURI(URI) {
 		const url = new URL(URI);
-		const objectPath = url.pathname.slice(1);
+    const objectPath = `${url.hostname}${url.pathname}`;
 		const subPath = this.encodeRelPath(url.hash.slice(1));
 		const result = uriTool.makeURL(uriTool.makeURIByBaseURI(subPath, uriTool.getBaseURIOfPath(objectPath))).url;
 		return result.toString();

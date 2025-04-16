@@ -126,12 +126,12 @@ export default Object.assign(prototype, {
                   if (!result) {
                       result = await redisClient.get(md5Key);
                       if (result) {
-                          result = this.cacheToObject(result);
+                          result = this.cacheToObject(result)?.value;
                       } else {
                           const startTime = performance.now();
                           result = await resolve();
-                          logger.log(`${key} Time: ${performance.now() - startTime}ms`, LOG_TAG, 'debug');
-                          await redisClient.set(md5Key, this.objectToCache(result));
+                          logger.log(`${key} \n Time: ${performance.now() - startTime}ms`, LOG_TAG, 'debug');
+                          await redisClient.set(md5Key, this.objectToCache({value: result}));
                       }
                       // eslint-disable-next-line no-undef
                       memoryCache[md5Key] = result && typeof result === 'object' ? new WeakRef(result) : null;
@@ -168,7 +168,7 @@ export default Object.assign(prototype, {
                     error: e
                 });
             }
-            return undefined;
+            return Promise.reject(e);
         }
     },
     // Выполняет запрос к данным

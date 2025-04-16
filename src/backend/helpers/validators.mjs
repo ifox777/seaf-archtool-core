@@ -25,7 +25,7 @@ export default async function(app) {
 	if(isRolesMode()) {
 		storageManifest = app.storage.manifests[app.storage.roleId];
 	}
-	logger.log(`Executing validators.. ${storageManifest}`, LOG_TAG);
+	logger.log('Executing validators...', LOG_TAG, 'info');
 	const context = validators(datasets(app), storageManifest, pushValidator, pushValidator);
 
 	await waitForStackToClear(context);

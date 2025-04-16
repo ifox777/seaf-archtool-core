@@ -54,7 +54,9 @@
     },
 
     mounted() {
-      this.checkAuthStatus(window.location.href);
+      const href = decodeURI(window.location.href).replace(/[^a-zA-Z0-9\-._~:/?#[\]@!$&%'()*+,;=]/g, '');
+      const url = new URL(href).toString();
+      this.checkAuthStatus(url);
     },
 
     methods: {

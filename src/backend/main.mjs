@@ -12,8 +12,11 @@ import controllerLogger from './controllers/logger.mjs';
 import controllerProbes from './controllers/probes.mjs';
 import middlewareAccess from './middlewares/access.mjs';
 import manifestMutator from './controllers/manifestMutator.mjs';
+import recorder from './utils/logger/perf-recorder.mjs';
 
 const LOG_TAG = 'server';
+
+if (global.$logger.profileEnable) recorder.start();
 
 //const express = require('express');
 const app = express();

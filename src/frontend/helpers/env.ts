@@ -60,6 +60,9 @@ export default {
   isTraceJSONata(): boolean {
     return (this.dochub.VUE_APP_DOCHUB_JSONATA_ANALYZER || 'N').toUpperCase() === 'Y';
   },
+  isPerfLoggerEnabled(): boolean {
+    return !this.isBackendMode() && process?.env?.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE === 'on';
+  },
   cacheWithPriority(priority: CACHE_LEVEL): boolean {
     const systemSetting = +this.dochub.VUE_APP_DOCHUB_CACHE_LEVEL;
 
@@ -119,7 +122,9 @@ export default {
   },
   // Определяет сервер рендеринга
   get plantUmlServer(): TEnvValue {
-    const envValue = this.dochub.VUE_APP_PLANTUML_SERVER || consts.plantuml.DEFAULT_SERVER;
+    const envValue = this.dochub.VUE_APP_PLANTUML_SERVER === 'ORIGIN'
+      ? consts.plantuml.ORIGIN
+      : this.dochub.VUE_APP_PLANTUML_SERVER || consts.plantuml.DEFAULT_SERVER;
     if (this.isPlugin(Plugins.idea)) {
       return this.ideSettings?.isEnterprise ? envValue : (
         this.ideSettings?.render?.external ? this.ideSettings?.render?.server : null

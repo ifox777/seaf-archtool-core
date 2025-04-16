@@ -10,24 +10,30 @@ import middlewareAccess from './middlewares/access.mjs';
 import cluster from 'node:cluster';
 import {Worker} from 'node:worker_threads';
 import storeManager from './storage/manager.mjs';
-import {NodeStatus, ClusterCache} from './cluster/cache.mjs';
+import { ClusterCache } from './cluster/cache.mjs';
 import storageCache from './storage/cache.mjs';
+import perfRecorder from './utils/logger/perf-recorder.mjs';
+import { NodeStatus } from './cluster/constants.mjs';
 
 
 const LOG_TAG = 'cluster';
 
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 
-function startWorker(cluster, manifest = null) {
+if (global.$logger.profileEnable) perfRecorder.start();
+
+function startWorker(cluster, manifestHash = null) {
     // Пришлось переопределить переменную окружения в текущем процессе. Переданные через options env игнорировались.
     // const workerNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_WORKER });
     process.env.NODE_OPTIONS = process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_WORKER;
     const newWorker = cluster.fork();
-    newWorker.once('online',
-        () => setTimeout(
-            () => newWorker.send({ type: 'manifest', data: manifest })
-            , 1000)
-    );
+    if (manifestHash) {
+        newWorker.once('online',
+            () => setTimeout(
+                () => newWorker.send({ type: 'manifest', data: manifestHash })
+                , 1000)
+        );
+    }
 }
 
 async function applyManifest(app, manifest) {
@@ -108,13 +114,13 @@ if (cluster.isPrimary) {
         startLivenessWorker();
     });
 
-    let manifest = null;
+    let manifestHash = null;
 
     const spreadManifest = function() {
         for (const id in cluster.workers) {
-            cluster.workers[id].send({type: 'manifest', data: manifest});
+            cluster.workers[id].send({type: 'manifest', data: manifestHash});
         }
-        logger.log('Spreading manifest to workers finished', LOG_TAG, 'debug');
+        logger.log('Spreading manifest to workers', LOG_TAG, 'debug');
     };
 
     const spreadReadyz = function(status) {
@@ -136,7 +142,7 @@ if (cluster.isPrimary) {
     // Пробуем перезапустить рабочие воркеры, если они отвалились.
     cluster.on('exit', (worker) => {
         logger.log(`Worker ${worker.process.pid} died, restarting`, LOG_TAG, 'warn');
-        startWorker(cluster, manifest);
+        startWorker(cluster, manifestHash);
     });
 
     let isLoading = false;
@@ -161,9 +167,8 @@ if (cluster.isPrimary) {
                 cache.updateCommandState('ready');
             }, CHECK_CLUSTER_STATUS_INTERVAL * 2);
 
-            manifest = result;
-            manifest.isCluster = true;
-            cache.setManifest(manifest);
+            manifestHash = result?.manifestHash;
+            cache.initializeManifest(manifestHash);
             spreadManifest();
             spreadReadyz();
         });
@@ -183,10 +188,10 @@ if (cluster.isPrimary) {
                 // nothing to do
                 break;
             case NodeStatus.SLAVE:
-                if (status.manifest && status.manifest !== manifest?.hash) {
+                if (status.manifest && status.manifest !== manifestHash) {
                     logger.log(`Slave. Manifest hash updated. Sync. Hash=${status.manifest}`, LOG_TAG, 'info');
-                    manifest = await cache.getManifest(status.manifest);
-                    if (manifest) {
+                    manifestHash = status.manifest; 
+                    if (manifestHash) {
                         spreadManifest();
                     }
                 }
@@ -195,8 +200,8 @@ if (cluster.isPrimary) {
                 logger.log('Waiting', LOG_TAG, 'info');
                 break;
             case NodeStatus.NO_MANIFEST:
-                if (manifest) {
-                    cache.setManifest(manifest);
+                if (manifestHash) {
+                    cache.initializeManifest(manifestHash);
                     cache.updateCommandState('ready');
                 } else {
                     loadManifest();
@@ -229,11 +234,15 @@ if (cluster.isPrimary) {
 
     startClusterWorker(app, serverPort, cache);
 
-    process.on('message', (message) => {
+    process.on('message', async(message) => {
         switch (message.type) {
-            case 'manifest':
-                applyManifest(app, message.data);
+            case 'manifest': {
+                const manifest = await cache.getManifest(message.data);
+                applyManifest(app, manifest).then(() => {
+                    logger.log(`Manifest hash ${message.data}; applied in cluster fork ${process.pid}`, LOG_TAG, 'debug');
+                });
                 break;
+            }
             case 'readyz':
                 app.readyz = message.data;
                 break;

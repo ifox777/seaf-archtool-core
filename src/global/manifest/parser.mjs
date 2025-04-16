@@ -29,6 +29,7 @@ const sectionDeepLog = {
 };
 
 const parser = {
+	parserVersion: 'v1',
 	// Манифест перезагружен
 	onReloaded: null,
 	// Запущена перезагрузка манифеста

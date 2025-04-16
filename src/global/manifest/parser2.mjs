@@ -36,6 +36,7 @@ class PackageError extends Error {
 
 // Парсер манифестов
 const parser = {
+    parserVersion: 'v2',
     logger,
     checkLoaded() { return true; },
     checkAwaitedPackages() { return true; },
@@ -115,7 +116,7 @@ const parser = {
         if (isAffected) {
             // Вызываем слушателя начала обновления данных в манифесте
             this.onStartReload && this.onStartReload();
-            this.rebuildLayers();
+            parser.rebuildLayers.call(this);
             // Вызываем слушателя окончания обновления данных в манифесте
             this.onReloaded && this.onReloaded(this);
         } else {
@@ -160,7 +161,8 @@ parser.mergeMap = new Proxy({}, {
             const nodeId = nodes[i];
             if (!nodeId) continue;
             if (typeof node === 'object' && !Array.isArray(node)) {
-                uri = node.__uriOf__(nodeId);
+                const { destination, source, owner } = node.__uriInfo__;
+                uri = uriOf(destination, source, owner, nodeId);
             } else break;
             node = node?.[nodeId];
         }
@@ -168,6 +170,18 @@ parser.mergeMap = new Proxy({}, {
     }
 });
 
+function uriOf(destination, source, owner, nodeId) {
+    if (source && Object.hasOwn(source, nodeId)) return owner.uri;
+    else if (destination) {
+        return uriOf(
+            destination.__uriInfo__.destination,
+            destination.__uriInfo__.source,
+            destination.__uriInfo__.owner,
+            nodeId
+        );
+    }
+    return null;
+}
 
 // Создает управляемый объект
 // destination - Объект с которым происходит объединение. Низкий приоритет.
@@ -262,10 +276,10 @@ const createManifestObject = (destination, source, owner, path) => {
             switch (propId) {
                 case '__self__': return subject;
                 case '__uri__': return owner.uri;
-                case '__uriOf__': return (propId) => {
-                    if (source && Object.hasOwn(source, propId)) return owner.uri;
-                    else if (destination) return destination.__uriOf__(propId);
-                    else return null;
+                case '__uriInfo__': return {
+                    source,
+                    destination,
+                    owner
                 };
                 case '__setPrototype__': return setPrototype;
                 default: {
@@ -379,7 +393,12 @@ function ManifestLayer(owner) {
             // Устанавливаем текущий идентификатор ресурса
             this.uri = uri;
             // Отправляем загрузку манифеста в очередь
-            parser.pushRequest(uri, this).then((manifest) => {
+            parser.pushRequest(uri, this)
+            .catch((e) => {
+                this.error = e;
+                return null;
+            })
+            .then((manifest) => {
                 // Сохраняем полученные данные манифеста
                 this.manifest = manifest;
                 // Проверяем пустой ли манифест
@@ -390,7 +409,7 @@ function ManifestLayer(owner) {
                 }
                 // Загружаем все импорты
                 imports().then(success).catch(reject);
-            }).catch(reject);
+            });
         });
     };
 
@@ -522,7 +541,7 @@ parser.pushRequest = function(uri, owner) {
 
 // Пересобирает слои из графа страниц
 parser.rebuildLayers = function() {
-    parser.logger.log(`rebuilding layers...`, LOG_TAG, 'verbose');
+    parser.logger.log('rebuilding layers...', LOG_TAG, 'verbose');
     let level = 0;
 
     // Страницы ожидающие разрешения зависимостей
@@ -597,10 +616,11 @@ parser.rebuildLayers = function() {
 
     const expandItem = (item) => {
         try {
+            if(item.error) throw new Error();
             item.imported.map(expandItem);
             resolveDeps(item);
         } catch (e) {
-            this.registerError(e, e?.uri || item.uri);
+            parser.registerError(item.error || e, e?.uri || item.uri);
         }
     };
 
@@ -617,7 +637,7 @@ parser.rebuildLayers = function() {
     // Обновляем ссылку на манифест
     //this.manifest = prototype.expandAll({__proto__: this.layers[level - 1]?.object});
     const topObject = this.layers[level - 1]?.object;
-    this.manifest = prototype.expandAll(Object.assign({ __uriOf__: topObject.__uriOf__ }, topObject));
+    this.manifest = prototype.expandAll(Object.assign({ __uriInfo__: topObject.__uriInfo__ }, topObject));
 };
 
 // Импорт манифеста по идентификатору ресурса

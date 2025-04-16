@@ -1,4 +1,5 @@
 import datasets from '../helpers/datasets.mjs';
+import jsonata from '../helpers/jsonata.mjs';
 import storeManager from '../storage/manager.mjs';
 import cache from '../storage/cache.mjs';
 import queries from '../../global/jsonata/queries.mjs';
@@ -6,41 +7,16 @@ import helpers from './helpers.mjs';
 import compression from '../../global/compress/compress.mjs';
 import {getRoles, getUserName} from '../helpers/jwt.mjs';
 import { logger } from '../utils/logger/index.mjs';
-import {DEFAULT_ROLE, getCurrentRuleId, getCurrentRules, isRolesMode} from '../utils/rules.mjs';
+import {getCurrentRuleId, getCurrentRules, isRolesMode} from '../utils/rules.mjs';
 import { prepareRequestBody } from '../middlewares/prepareRequestBody.mjs';
-import bitbucket from '../helpers/bitbucket.mjs';
-import axios from 'axios';
+import objectHash from 'object-hash';
+import { commitToBitbucket } from '../helpers/bitbucketCommit.mjs';
 import { checkRepositoryAPI } from '../middlewares/checkRepositoryAPI.mjs';
 
 const compressor = compression();
 
 const LOG_TAG = 'controller-core';
 export default (app) => {
-
-    // Создает ответ на JSONata запрос и при необходимости кэширует ответ
-    async function makeJSONataQueryResponse(res, query, params, subject, ruleId) {
-        let key;
-        if(isRolesMode()) {
-            key = { query, params, subject, ruleId };
-        } else {
-            key = { query, params, subject};
-        }
-        cache.pullFromCache(app.storage.hash, JSON.stringify(key), async() => {
-            let context;
-            if(isRolesMode()) {
-                context = ruleId === '' ? app.storage.manifests[DEFAULT_ROLE] : app.storage.manifests[ruleId];
-                storeManager.resetCustomFunctions(context);
-            } else {
-                context =  app.storage.manifest;
-            }
-            return await datasets(app).parseSource(
-                context,
-                query,
-                subject,
-                params
-            );
-        }, res);
-    }
 
     function checkRulesManifest(ruleName) {
         for(let key in app.storage.manifests) {
@@ -85,7 +61,7 @@ export default (app) => {
             ? `(${queries.makeQuery(queries.QUERIES[request.query], request.params)})`
             : request.query;
 
-        await makeJSONataQueryResponse(res, query, request.params, request.subject, id);
+        await jsonata.makeJSONataQueryResponse(app, query, res, request.params, request.subject, id);
         const jsonLog = JSON.stringify({
           userName,
           time: Date.now() - start,
@@ -185,7 +161,9 @@ export default (app) => {
                     }
                     return await ds.getData(storageManifest, profile, params);
                 }
-            }, res);
+            }, res).catch(() => {
+                logger.error('Error of release data', LOG_TAG);
+            });
 
             const jsonLog = JSON.stringify({
               userName,
@@ -230,52 +208,38 @@ export default (app) => {
         prepareRequestBody,
         async function requestBitbucket(req, res) {
             const hash = req.params.hash || '$unknown$';
-            const startPath = app.storage?.md5Map[hash]
-                .split('@')[1]
-                .split('/')
-                .slice(0, -1)
-                .join('/');
+            const rootPath = app.storage?.md5Map[hash]
+            .split('@')[1]
+            .split('/')
+            .slice(0, -1)
+            .join('/');
 
-            const userName = getUserName(req.headers);
-            const { url, content } = req.body;
+            const basePath = Boolean(rootPath) && rootPath !== '/'
+                ? `${rootPath}/`
+                : '';
 
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
-            const [protocol, projectID, repositoryID, source] =
-                process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.split(':');
+            const { content } = req.body;
 
-            const [branch] = source.split('@');
-            const requestUri = bitbucket.makeSourceURI(projectID, repositoryID);
+            const layersToUpdate = [];  
+            const uriStart = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.split('@')[0];    
 
-            const data = new URLSearchParams();
-            data.append('branch', branch);
-            data.append('author', userName ?? '');
-
-            if (url) {
-                data.append(`/${startPath}/` + url, content);
-            } else {
-                for (let url in content) {
-                    data.append(`/${startPath}/` + url, content[url]);
-                }
+            const updatedContent = {};
+            for (let url in content) {
+                const path = `${basePath}${url}`;
+                layersToUpdate.push(`${uriStart}@${path}`);
+                updatedContent[path] = content[url];
             }
 
             try {
-                const result = await axios({
-                    method: 'POST',
-                    url: requestUri.toString(),
-                    data
-                });
+                await commitToBitbucket(updatedContent);
 
-                const uri = app.storage.md5Map[hash];
-                const layer = app.storage.findLayers((layer) => layer.uri === uri);
-                const layersToUpdate = layer.owner?.imported
-                    .map(({ uri }) => uri)
-                    .filter((uri) => uri !== layer.uri);
+                await app.storage.parser.onChange(layersToUpdate);
 
-                await app.storage.onChange(layersToUpdate);
+                app.storage.hash = objectHash(app.storage.manifest);
 
-                res.status(result.status).json({message: result.statusText});
+                res.status(201).json({message: 'Created'});
             } catch (err) {
-                res.status(err.response.status).json(err.response.data);
+                res.status(err?.response?.status).json(err?.response?.data);
             }
 
         }

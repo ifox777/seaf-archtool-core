@@ -43,6 +43,17 @@ export default (): void => {
 
       emit('download', stringifedUri);
     },
+    upload(): Promise<void> {
+      const uuid = uuidv4();
+
+      emit('upload', {
+        uuid
+      });
+
+      return new Promise((res, rej): void => {
+        listeners[uuid] = { res, rej };
+      });
+    },
     goto(source, entity, id): void {
       emit('goto', JSON.stringify({ source, entity, id }));
     },
