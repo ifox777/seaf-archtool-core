@@ -13,12 +13,12 @@ export async function getCurrentRuleId(rules) {
 
     const ids = [];
 
-    const manifest = retrieveRolesManifest();
+    const manifest = await retrieveRolesManifest();
 
     for(let rule in rules) {
         for(let nRule in manifest?.roles) {
             if(rules[rule] === nRule) {
-                ids.push(nRule)
+                ids.push(nRule);
             }
         }
     }
@@ -30,7 +30,7 @@ export async function getCurrentRules(rules) {
     if(rules.length === 0) return [];
 
     const result = [];
-    const manifest = retrieveRolesManifest();
+    const manifest = await retrieveRolesManifest();
 
     for(let rule in rules) {
         for(let nRule in manifest?.roles) {

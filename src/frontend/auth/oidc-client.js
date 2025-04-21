@@ -1,14 +1,15 @@
 export default {
     login() {
-        window.OidcUserManager.signinRedirect()
-            .then(() => {
-                // eslint-disable-next-line no-console
-                console.log('User logged in');
-            })
-            .catch(error => {
-                // eslint-disable-next-line no-console
-                console.error(error);
-            });
+      const currentUrl = window.location.href;
+      window.OidcUserManager.signinRedirect({ state: currentUrl })
+        .then(() => {
+          // eslint-disable-next-line no-console
+          console.log('Redirecting to login...');
+        })
+        .catch(error => {
+          // eslint-disable-next-line no-console
+          console.error('Login error:', error);
+        });
     },
     logout() {
         window.OidcUserManager.signoutRedirect()
@@ -22,12 +23,13 @@ export default {
             });
     },
     async signinCallback() {
-        if (window.location.hash) {
-            await window.OidcUserManager.signinCallback();
-            window.location.hash = '';
-        } else {
-            window.location = window.origin + '/main';
-        }
+      try {
+        const user = await window.OidcUserManager.signinCallback();
+        window.location = user?.state || `${window.origin}/main`;
+      } catch (err) {
+        // eslint-disable-next-line no-console
+        console.error('Signin callback error:', err);
+      }
     },
     async getAccessToken() {
       return (await window.OidcUserManager.getUser())?.access_token;

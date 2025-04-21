@@ -1,4 +1,4 @@
-import {Log, UserManager} from 'oidc-client-ts';
+import {Log, UserManager, WebStorageStateStore} from 'oidc-client-ts';
 
 Log.setLogger(console);
 Log.setLevel(Log.ERROR);
@@ -11,9 +11,10 @@ export const settings = {
     redirect_uri: new URL('/login', url),
     post_logout_redirect_uri: new URL('/logout', url),
     response_type: 'code',
-    scope: 'openid',
+    scope: process.env.VUE_APP_DOCHUB_AUTHORITY_CLIENT_ID,
     response_mode: 'fragment',
-    automaticSilentRenew: true
+    automaticSilentRenew: true,
+    userStore: new WebStorageStateStore({ store: window.localStorage })
 };
 
 export {
