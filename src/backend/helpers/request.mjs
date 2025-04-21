@@ -53,7 +53,7 @@ const CONTENT_TYPE_JSON = 'application/json';
 const CONTENT_TYPE_XML = 'application/xhtml+xml';
 
 // Определяет тип контента
-function getContentType(url) {
+function getContentType(url, result) {
     let contentType = null;
     const uri = url.split('?')[0];
     if (uri.endsWith('.yaml') || uri.endsWith('.yml') || (uri.indexOf('.yaml/raw') >= 0) || (uri.indexOf('.yml/raw') >= 0)) {
@@ -62,6 +62,8 @@ function getContentType(url) {
         contentType = CONTENT_TYPE_JSON;
     } else if (uri.endsWith('.xml') || (uri.indexOf('.xml/raw') >= 0)) {
         contentType = CONTENT_TYPE_XML;
+    } else if (result) {
+      contentType = result?.headers?.['content-type'] ?? null;
     }
     return contentType;
 }
@@ -112,7 +114,7 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
             let result = null;
             try {
                 result = await axios({ url, responseType: 'stream', ...params }).finally(() => requestLogger?.setEnd());
-                const contentType = getContentType(url);
+                const contentType = getContentType(url, result);
                 contentType && response.setHeader('content-type', contentType);
                 return result.data.pipe(response);
             } catch (e) {
