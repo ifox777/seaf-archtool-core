@@ -32,6 +32,15 @@ export default {
       }
     },
     async getAccessToken() {
-      return (await window.OidcUserManager.getUser())?.access_token;
+      const user = await window.OidcUserManager.getUser();
+
+      if (user?.expired) {
+        // eslint-disable-next-line no-console
+        console.warn('Token is missing or expired. Logging out...');
+        this.logout();
+        return null;
+      }
+
+      return user?.access_token;
     }
 };
