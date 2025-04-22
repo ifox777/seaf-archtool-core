@@ -11,7 +11,7 @@ export const settings = {
     redirect_uri: new URL('/login', url),
     post_logout_redirect_uri: new URL('/logout', url),
     response_type: 'code',
-    scope: process.env.VUE_APP_DOCHUB_AUTHORITY_CLIENT_ID,
+    scope: process.env.VUE_APP_DOCHUB_AUTHORITY_SCOPE,
     response_mode: 'fragment',
     automaticSilentRenew: true,
     userStore: new WebStorageStateStore({ store: window.localStorage })
