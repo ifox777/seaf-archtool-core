@@ -77,7 +77,14 @@ function sourceType(content) {
 // Функция для переопределения встроенной $lookup()
 // должна допускать null в качестве ключа, и возвращать null в этом случае.
 function lookup(source, key) {
+    // обрабатываем ситуацию, когда функция была вызвана в виде $obj.$lookup('key');
+    if (key === undefined && (typeof source === 'string' || source === null)) {
+        key = source;
+        source = this.input;
+    }
+
     if (key === null) return null;
+
     if (Array.isArray(source)) {
         const output = [];
         for (let i = 0; i < source.length; i++) {
