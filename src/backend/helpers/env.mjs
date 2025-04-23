@@ -12,6 +12,10 @@ const SMARTANTS_PATH = process.env.VUE_APP_DOCHUB_SMART_ANTS_PATH ?? 'smartants/
 const SMARTANTS_BASE = new URL(SMARTANTS_PATH, process.env.VUE_APP_DOCHUB_SMART_ANTS_ADDRESS ?? 'http://127.0.0.1');
 SMARTANTS_BASE.port = process.env.VUE_APP_DOCHUB_SMART_ANTS_PORT ?? 3040;
 
+const manifestOnBitbucket = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.startsWith('bitbucket:');
+const MAX_REQUEST_ATTEMPTS = process.env.VUE_APP_DOCHUB_MAX_REQUEST_REPEAT_ATTEMPTS ?? manifestOnBitbucket ? 3 : 0;
+const MAX_HTTP_SOCKETS = process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS ?? manifestOnBitbucket ? 100 : undefined;
+
 global.$paths = {
     public: path.resolve(__dirname, '../../../public/'),
     dist: path.resolve(__dirname, '../../../dist/'),
@@ -50,6 +54,11 @@ global.$smartants = {
     baseUrl: SMARTANTS_BASE,
     maxWorkers: process.env.VUE_APP_DOCHUB_SMART_ANTS_MAX_THREADS ?? Math.max(os.cpus().length - 2, 1),
     workerTimeout: process.env.VUE_APP_DOCHUB_SMART_ANTS_WORKER_TIMEOUT ?? 50000
+};
+
+global.$httpRepeater = {
+    maxRetries: MAX_REQUEST_ATTEMPTS,
+    maxSockets: MAX_HTTP_SOCKETS
 };
 
 export default dotenv;

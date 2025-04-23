@@ -7,13 +7,13 @@ import gitlab from './gitlab.mjs';
 import bitbucket from './bitbucket.mjs';
 import { performanceLogger, logger } from '../utils/logger/index.mjs';
 import xml from '../../global/helpers/xmlparser.mjs';
+import './env.mjs';
 import https from 'node:https';
 import http from 'node:http';
 
 const REQUEST_TAG = 'request';
-const MAX_REQUEST_ATTEMPTS = process.env.VUE_APP_DOCHUB_MAX_REQUEST_REPEAT_ATTEMPTS || 0;
-if (process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS) {
-    https.globalAgent.maxSockets = http.globalAgent.maxSockets = process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS;
+if (global.$httpRepeater.maxSockets) {
+    https.globalAgent.maxSockets = http.globalAgent.maxSockets = global.$httpRepeater.maxSockets;
 }
 
 if (process.env.VUE_APP_DOCHUB_GITLAB_URL) {
@@ -130,7 +130,7 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
             return await axios({ url })
                 // Кетч добавлен из-за проблем с BitBucket.
                 .catch((resp) => {
-                    if (attempt < MAX_REQUEST_ATTEMPTS) {
+                    if (attempt < global.$httpRepeater.maxRetries) {
                         return new Promise((resolve) => {
                             setTimeout(
                                 () => resolve(request(url, baseURI, response, params, ++attempt)),
