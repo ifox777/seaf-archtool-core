@@ -242,7 +242,7 @@
 }
 
 .menu-item .menu-item-header .menu-item-link {
-  height: 30px;
+  height: unset;
   max-width: 100%;
   min-width: 0;
   padding: 0;
