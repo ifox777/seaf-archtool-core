@@ -112,7 +112,7 @@
     data() {
       return {
         isLogFuncAvailable: !env.isBackendMode(),
-        query: cookie.get(COOKIE_NAME_QUERY) || '"Здесь введите JSONata запрос."',
+        query: cookie.get(COOKIE_NAME_QUERY) || localStorage.getItem('query_id') || '"Здесь введите JSONata запрос."',
         error: null,
         observer: null, // Таймер отложенного исполнения запросов
         search: '',
@@ -173,10 +173,18 @@
         this.loadJsonataQuery(value);
       }
     },
+    unmounted() {
+      clearInterval(this.timer);
+    },
     mounted() {
       this.doAutoExecute();
       this.refreshOrigins();
       this.loadJsonataQuery();
+
+
+      this.timer = setInterval(() => {
+        localStorage.setItem('query_id', this.query);
+      }, 2000);
     },
     methods: {
       deleteOrigin(originId) {
