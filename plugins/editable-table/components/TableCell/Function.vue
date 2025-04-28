@@ -2,7 +2,7 @@
   <div 
     class="content-container"
     v-bind:style="stylesToApply">
-    {{ valueToShow }}
+    {{ tableData[rowID][headerID] }}
   </div>
 </template>
 
@@ -11,10 +11,14 @@
   import { getStylesToApply } from '../../lib/helpers';
 
   export default {
-    inject: ['originData', 'params'],
+    inject: ['originData', 'params', 'tableHeaders', 'tableData'],
     props: {
-      value: {
-        type: Object,
+      headerID: {
+        type: String,
+        required: true
+      },
+      rowID: {
+        type: String,
         required: true
       },
       styles: {
@@ -25,10 +29,10 @@
 
     data() {
       return {
-        valueToShow: null,
+        valueToShow: '',
         mainProfile: this.$parent.$parent.$parent._props.profile,
         pullData: this.$parent.$parent.$parent._props.pullData,
-        row: this.value.tableRow,
+        row: this.tableData[this.rowID],
         debounceTimeout: null
       };
     },
@@ -61,19 +65,18 @@
     methods: {
       updateCalculateValue() {
 
-        const expression = jsonata(this.value.fn);
+        const expression = jsonata(this.tableHeaders[this.headerID].fn);
         const externalVars = {
           'params': this.params
         };
 
-        const data = Object.assign({}, this.originData, {row: this.value.rowOrigin});
+        const data = Object.assign({}, this.originData, {row: this.row, [this.headerID]: null});
         
         expression.evaluate(data, externalVars)
           .then(res => {
-            this.valueToShow = res;
-            this.value.computed = res;
+            this.tableData[this.rowID][this.headerID] = res;
           })
-          .catch(() => this.valueToShow = 'Ошибка при вычислении');
+          .catch(() => this.tableData[this.rowID][this.headerID] = 'Ошибка при вычислении');
       }
     }
   };

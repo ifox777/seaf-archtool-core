@@ -2,6 +2,7 @@
   <div class="plugin">
     <dh-table
       v-if="!loading && activeDialog?.type !== 'error'"
+      v-bind:key="tableLength" 
       v-bind:table-data="tableData"
       v-bind:headers="Object.values(tableHeaders)"
       v-bind:table-options="tableOptions"
@@ -27,7 +28,7 @@
             class="action-button"
             v-bind="attrs"
             v-on="on"
-            v-on:click="activeDialog = { type: 'new-row' }">
+            v-on:click="startNewRowCreating">
             <v-icon medium>
               mdi-playlist-plus
             </v-icon>
@@ -90,6 +91,7 @@
     mergeHeaders
   } from '../lib/helpers';
   import jsonata from 'jsonata';
+  import { computed } from 'vue';
 
   export default {
     components: {
@@ -101,7 +103,9 @@
     provide() {
       return {
         originData: this.originData,
-        params: this.$attrs.params
+        params: this.$attrs.params,
+        tableHeaders: computed(() => this.tableHeaders),
+        tableData: computed(() => this.tableData)
       };
     },
     props: {
@@ -143,6 +147,8 @@
           pageSize: this.profile.page_size ?? 20
         },
 
+        tableLength: null,
+
         originData: {}
       };
     },
@@ -152,8 +158,55 @@
     },
 
     methods: {
+
+      async startNewRowCreating() {
+        if(this.profile['new_row']) {
+          const id = await this.autoCreateNewRowID();
+          this.createNewRow(id);
+        } else {
+          this.activeDialog = { type: 'new-row' };
+        }
+      },
+
+      async autoCreateNewRowID() {
+        try {
+          const expression = jsonata(this.profile['new_row']);
+
+          const externalVars = {
+            'params': this.$attrs.params,
+            'table': this.tableData
+          };
+
+          Object.assign(externalVars, this.originData);
+
+          const result = await expression.evaluate({}, externalVars);
+
+          if (typeof result !== 'string') {
+            throw new Error();
+          }
+
+          return result;
+
+        } catch (e) {
+          this.activeDialog = {
+            type: 'error',
+            message: 'Произошла ошибка при создании новой строки. Проверьте возможность применения описанного JSONata выражения'
+          };
+        }
+      },
+
       createNewRow(rowID) {
-        this.tableData = { ...this.tableData, [rowID]: {} };
+        if(rowID in this.tableData) {
+          console.warn(`Строка с идентификатором "${rowID}" уже существует`);
+          return;
+        }
+
+        const newRow = {};
+        for(let key in this.tableHeaders) {
+          newRow[key] = null;
+        }
+        Object.assign(this.tableData, {[rowID]: newRow});
+        this.tableLength = Object.keys(this.tableData).length,
         this.activeDialog = null;
       },
 
@@ -373,7 +426,7 @@
           }
 
           for (let headerID in headers) {
-            const { type, fn } = headers[headerID];
+            const { type } = headers[headerID];
 
             if (type === 'checkbox') {
               dataTable[rowID][headerID] = !!row[headerID];
@@ -389,16 +442,8 @@
               }
               dataTable[rowID][headerID] = formatedLink;
               continue;
-            } else if (type === 'fn') {
-              dataTable[rowID][headerID] = Object.create({
-                tableRow: dataTable[rowID],
-                get rowOrigin() {
-                  return { ...dataTable[rowID], [headerID]: null };
-                },
-                fn
-              });
-              continue;
             }
+
             dataTable[rowID][headerID] = row[headerID] ?? null;
           }
         }
@@ -419,10 +464,6 @@
             const { path } = save;
 
             let tableValue = tableRow[headerID];
-
-            if (type === 'fn') {
-              tableValue = tableRow[headerID].computed;
-            }
 
             if (type === 'checkbox' && !tableValue) {
               tableValue = false;

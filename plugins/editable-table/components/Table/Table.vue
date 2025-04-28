@@ -127,6 +127,8 @@
             v-bind:style="cellStyles">
             <table-cell
               v-model.trim="row[headerID]"
+              v-bind:header-i-d="headerID"
+              v-bind:row-i-d="rowID"
               v-bind:type="type"
               v-bind:items="options"
               v-bind:disabled="disabled"
@@ -233,6 +235,8 @@
             v-bind:style="[tableOptions.maxWidth]">
             <table-cell
               v-model.trim="row[headerID]"
+              v-bind:header-i-d="headerID"
+              v-bind:row-i-d="rowID"
               v-bind:type="type"
               v-bind:items="options"
               v-bind:disabled="disabled"

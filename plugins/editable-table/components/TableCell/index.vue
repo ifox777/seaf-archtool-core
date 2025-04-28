@@ -34,8 +34,9 @@
 
     <dh-fn
       v-if="type === 'fn'" 
-      v-bind:value="value"
-      v-bind:styles="styles" />
+      v-bind:styles="styles" 
+      v-bind:header-i-d="headerID" 
+      v-bind:row-i-d="rowID" />
 
     <dh-upload
       v-if="type === 'upload' && !value" 
@@ -72,6 +73,14 @@
     props: {
       value: {
         type: null,
+        required: true
+      },
+      headerID: {
+        type: String,
+        required: true
+      },
+      rowID: {
+        type: String,
         required: true
       },
       type: {
