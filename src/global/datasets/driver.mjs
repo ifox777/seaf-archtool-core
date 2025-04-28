@@ -1,4 +1,4 @@
-import { Manifest } from '../../global/manifest/manifest.mjs';
+import { Parser } from '../../global/manifest/parser3/index.mjs';
 import source from './source.mjs';
 
 export default {
@@ -72,14 +72,13 @@ export default {
 					}).catch(reject);
 				} break;
 				case 'data-manifest': {
-					const manifest = new Manifest();
-					manifest.onPullSource = this.request;
+					const parser = new Parser();
+					parser.onPullSource = (uri, baseURI) => this.request(uri, baseURI);
 
-					manifest.import(data, baseURI)
-						.then((response) => {
-							this.parseSource(context, response.manifest)
-								.then((result) => resolve(result))
-								.catch((e) => reject(e));
+					parser.import(data, baseURI)
+						.then(() => {
+							parser.build();
+							resolve(parser.manifest);
 						}).catch(reject);
 
 				} break;

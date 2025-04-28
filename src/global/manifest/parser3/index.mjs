@@ -21,12 +21,8 @@ class SourceItem {
 }
 
 export class Parser {
-  constructor(params = {}) {
-    const { request } = params;
-
+  constructor() {
     this.parserVersion = 'v3';
-
-    this.request = request;
 
     this.rootImports = [];
     this.imports = [];
@@ -82,16 +78,10 @@ export class Parser {
   // ********************************* ЗАГРУЗКА *********************************
   // ****************************************************************************
 
-  pushRequest = async function(uri) {
-    let request;
-
-    if (this.request) {
-      request = this.request(uri);
-    } else {
-      request = this.onPullSource
-        ? this.onPullSource(uri, '/', this)
-        : this.cache.request(uri, '/');
-    }
+  pushRequest = async function(uri, baseURI) {
+    const request = this.onPullSource
+      ? this.onPullSource(uri,  baseURI ?? '/', this)
+      : this.cache.request(uri, '/');
 
     return new Promise((res, rej) => {
       request
@@ -113,14 +103,14 @@ export class Parser {
     });
   };
 
-  _loadSourceTree({ uri, owner = null, root, sources, imports }) {
-    return this.pushRequest(uri)
+  _loadSourceTree({ uri, baseURI, owner = null, root, sources, imports }) {
+    return this.pushRequest(uri, baseURI)
       .then((data) => {
         imports.push(uri);
 
         const source = new SourceItem({
           owner,
-          uri,
+          uri: baseURI ? cache.makeURIByBaseURI(uri, baseURI): uri,
           data
         });
 
@@ -159,19 +149,19 @@ export class Parser {
       });
   }
 
-  loadSourceTree({ uri, owner = null }) {
+  loadSourceTree({ uri, baseURI, owner = null }) {
     const sources = {};
     const imports = [];
 
     return new Promise((res, rej) => {
       const root = { importStack: 1, res, rej, isRootImport: true };
-      this._loadSourceTree({ uri, owner, root, sources, imports });
+      this._loadSourceTree({ uri, baseURI, owner, root, sources, imports });
     });
   }
 
-  import = async function(uri) {
+  import = async function(uri, baseURI) {
     try {
-      const { sources, imports } = await this.loadSourceTree({ uri });
+      const { sources, imports } = await this.loadSourceTree({ uri, baseURI });
       let startIndex = this.imports.indexOf(uri) + this.imports.length + 1;
       this.imports.splice(startIndex, 0, ...imports);
       Object.assign(this.sources, sources);
@@ -218,7 +208,14 @@ export class Parser {
     parents
   }) => {
     if (callbacks?.eachObject) {
-      callbacks.eachObject({ source, manifest, path, structuredPath, sourceUri, parents });
+      callbacks.eachObject({
+        source,
+        manifest,
+        path,
+        structuredPath,
+        sourceUri,
+        parents
+      });
     }
 
     const params = { source, manifest, path, sourceUri, callbacks, parents };
@@ -439,8 +436,10 @@ export class Parser {
 
   applyChanges = async function() {
     this.changes.forEach((path) => {
-
-      if (this.sourceMap[path] === undefined || this.sourceMap[path]?.sources?.length === 0) {
+      if (
+        this.sourceMap[path] === undefined ||
+        this.sourceMap[path]?.sources?.length === 0
+      ) {
         this.removeManifestSliceByPath(path); // если есть примитив то не трогаем
         return;
       }
@@ -477,7 +476,13 @@ export class Parser {
     this.pushToMergeMap({ path: '/', sourceUri });
   };
 
-  mountEachObject = function({ source, path, structuredPath, sourceUri, parents }) {
+  mountEachObject = function({
+    source,
+    path,
+    structuredPath,
+    sourceUri,
+    parents
+  }) {
     this.changes.add(path);
 
     if (!this.sourceMap[path]) this.createSourceMap(path, null, structuredPath);
