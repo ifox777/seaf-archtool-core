@@ -247,6 +247,7 @@
 
         // ************************** SOURCE DATA **************************
         let sourceData = await this.pullData();
+        this.sourceData = sourceData;
 
         if (!sourceData || !sourceData?.body) {
           let message = 'Не удалось загрузить данные для таблицы. Пожалуйста, проверте корректность заполнения "source".';
@@ -524,15 +525,22 @@
             if (this.profile.format) {
               const FILE_DATA_NAME = 'file';
               const TABLE_DATA_NAME = 'table';
+              const FULL_TABLE_DATA_NAME = 'full_table';
+              const SOURCE_TABLE_DATA_NAME = 'source';
 
               const slicedTableData = Object.assign({}, ...this.mergeDataTable(pathList.map((path) => ({ [path]: undefined }))));
               this.mergeDataTable(slicedTableData);
 
               for (let path in slicedData) {
 
-                const manifest = slicedData[path]
-                  ? Object.assign({}, this.originData, {[FILE_DATA_NAME]: slicedData[path], [TABLE_DATA_NAME]: slicedTableData[path]})
-                  : Object.assign({}, this.originData, {[TABLE_DATA_NAME]: slicedTableData[path]});
+                const manifest = Object.assign(
+                  {}, 
+                  this.originData, 
+                  {[TABLE_DATA_NAME]: slicedTableData[path], [FULL_TABLE_DATA_NAME]: this.tableData, [SOURCE_TABLE_DATA_NAME]: this.sourceData});
+
+                if(slicedData[path]) {
+                  Object.assign(manifest, {[FILE_DATA_NAME]: slicedData[path]});
+                }
 
                 try {
                   const expression = jsonata(this.profile.format);
