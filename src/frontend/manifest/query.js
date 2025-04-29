@@ -5,7 +5,9 @@ import env from '@front/helpers/env';
 import requests from '@front/helpers/requests';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
 import logger from '@global/logger/logger.mjs';
+import datasets from '@front/helpers/datasets';
 
+jsonataDriver.getDatasetDriver = () => datasets();
 
 // Возвращает тело запроса в зависимости от платформы развертывания
 function resolveJSONataRequest(ID, params) {

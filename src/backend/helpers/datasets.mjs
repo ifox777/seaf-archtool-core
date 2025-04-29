@@ -34,7 +34,7 @@ export default function(app) {
 			// Драйвер запросов к ресурсам
 			request,
 			// Драйвер запросов JSONata
-			jsonataDriver,
+			jsonataDriver: { ...jsonataDriver, getDatasetDriver: () => result },
 			// Логгер расширенного логирования
 			performanceLogger,
 			// Включает/выключает трассировку запросов JSONata
