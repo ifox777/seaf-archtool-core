@@ -1,7 +1,7 @@
 # Seaf Archtool
 #### Добро пожаловать в Seaf Archtool — решение для управления цифровой архитектурой.
 
-![SEAF logo](pics/logo_nobg.png.png)
+![SEAF logo](pics/logo_nobg400.png)
 
 [Быстрый старт 🚀](#быстрый-старт) • [Cписок репозиториев 📋](#список-репозиториев)
 
