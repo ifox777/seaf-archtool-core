@@ -6,11 +6,24 @@
         <template #activator="{ on, attrs }">
           <v-btn icon fab class="action-button" v-bind="attrs" color="primary" v-on:click="onResetFilters" v-on="on">
             <v-icon medium>
-              mdi-filter-off-outline
+              mdi-filter-remove-outline
             </v-icon>
           </v-btn>
         </template>
-        <span>Добавить строку</span>
+        <span>Очистить фильтр</span>
+      </v-tooltip>
+
+      <v-tooltip v-if="!tableOptions.selection && tableOptions.filtration" bottom>
+        <template #activator="{ on, attrs }">
+          <v-btn icon fab class="action-button" v-bind="attrs" color="primary" v-on:click="onToggleFilterRowVisibility" v-on="on">
+            <v-icon medium>
+              {{ isFiltersRowHidden ? "mdi-filter-outline" : "mdi-filter-off-outline" }}
+            </v-icon>
+          </v-btn>
+        </template>
+        <span>
+          {{ isFiltersRowHidden ? "Показать" : "Скрыть" }}
+        </span>
       </v-tooltip>
     </div>
 
@@ -56,7 +69,7 @@
         </tr>
 
         <!-- ***************************** FILTER ROW ***************************** -->
-        <tr v-if="tableOptions.filtration" class="table__row">
+        <tr v-if="tableOptions.filtration" v-show="!isFiltersRowHidden" class="table__row">
           <!-- ************* RESET ************* -->
           <td v-if="tableOptions.selection" class="cell cell_filter cell_reset-filter">
             <v-btn icon v-on:click="onResetFilters">
@@ -214,7 +227,7 @@
             </div>
           </th>
           <!-- ************* FILTERS ************* -->
-          <td v-if="tableOptions.isFiltareble" class="cell cell_filter" v-bind:style="tableOptions.maxWidth">
+          <td v-if="tableOptions.filtration" v-show="!isFiltersRowHidden" class="cell cell_filter" v-bind:style="tableOptions.maxWidth">
             <table-cell
               v-if="filterable && type === 'checkbox'"
               v-model="filters[headerID]"
@@ -292,6 +305,7 @@
     data() {
       return {
         filters: {},
+        isFiltersRowHidden: true,
         selectCheckboxOptions: SELECT_CHECKBOX_OPTIONS,
         sortList: [],
         currentPage: 1
@@ -352,6 +366,10 @@
     },
 
     methods: {
+      onToggleFilterRowVisibility() {
+        this.isFiltersRowHidden = !this.isFiltersRowHidden;
+      },
+
       onResetFilters() {
         this.filters = {};
       },
