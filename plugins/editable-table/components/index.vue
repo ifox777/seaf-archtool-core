@@ -81,6 +81,7 @@
 <script>
   import yaml from 'yaml';
   import env, { Plugins } from '@front/helpers/env';
+  import uriTool from '@front/helpers/uri';
   import Spinner from '@front/components/Controls/Spinner.vue';
   import Table from './Table/Table.vue';
   import MassDataFillCard from './MassDataFillCard.vue';
@@ -325,6 +326,9 @@
               };
               return this.loading = false;
             }
+            formatedHeaders[value].save = {
+              path: this.createURIByPath(save.path)
+            };
             this.tableOptions.editable = true;
           }
 
@@ -393,6 +397,17 @@
         this.tableData = tableData;
         this.tableHeaders = formatedHeaders;
         this.loading = false;
+      },
+
+      createURIByPath(path) {
+        let baseURI;
+        if(path.startsWith('@') || env.isBackendMode()) {
+          path = path.split('/').slice(1).join('/');
+          baseURI = env.rootManifest;
+        } else {
+          baseURI = uriTool.getBaseURIOfPath(this.profile?.$base);
+        }
+        return uriTool.makeURIByBaseURI(path, baseURI);
       },
 
       async getDataFromFile(path) {

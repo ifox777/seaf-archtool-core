@@ -24,7 +24,18 @@ export default function(config) {
 			if (!baseURI) {
 				throw `Error in base URI ${uri}! Base URI is empty.`;
 			}
-			const protocol = (new URL(baseURI)).protocol;
+			const {protocol, origin} = (new URL(baseURI));
+
+			if(uri.startsWith('@')) {
+				uri = uri.split('/').slice(1).join('/');
+
+				if(protocol === 'plugin:' || origin === 'https://file+.vscode-resource.vscode-cdn.net') {
+					baseURI = (window.DocHubIDEACodeExt || window.DochubVsCodeExt).rootManifest;
+				} else {
+					baseURI = process.env.ROOT_MANIFEST;
+				}
+			}
+
 			if (protocol === 'gitlab:' || protocol === 'bitbucket:') {
 				const segments = baseURI.split('@');
 				if (segments.length !== 2) {
