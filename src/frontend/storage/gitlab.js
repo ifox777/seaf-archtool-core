@@ -21,6 +21,16 @@ const NET_CODES_ENUM = {
     NOT_FOUND: 404
 };
 
+let currentScrollY = 0;
+function setScroll(scrollY) {
+    if(scrollY === 0) return;
+    currentScrollY = 0;
+    setTimeout(() => {
+        window.scrollTo(0, scrollY);
+        if(window.scrollY === 0) setScroll(scrollY);
+    }, 100);
+}
+
 export default {
 	modules: {
 		plugins
@@ -174,6 +184,8 @@ export default {
                 console.info('TIME OF FULL RELOAD = ', (Number.parseFloat((Date.now() - tickCounter) / 1000)).toFixed(4));
                 // eslint-disable-next-line no-console
                 console.info('MEMORY STATUS ', window?.performance?.memory);
+
+                setScroll(currentScrollY);
             };
 
             storageManager.onStartReload = () => {
@@ -185,6 +197,8 @@ export default {
                 errors.missing_files = null;
                 errors.package = null;
                 errors.core = null;
+
+                currentScrollY = window.scrollY;
 
                 context.commit('setNoInited', null);
                 context.commit('setIsReloading', true);
