@@ -1,1 +1,1 @@
-export type AgentType = "simple" | "react" | "graph" | "predefined";
+export type AgentType = "simple" | "react";

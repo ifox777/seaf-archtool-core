@@ -1,10 +1,12 @@
 import {AgentType} from "@global/gigachat/agent/type/AgentType";
-import {AgentConfig} from "@global/gigachat/session/type/AgentConfig";
+import {AgentConfig} from "@global/gigachat/agent/type/AgentConfig";
+import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 
 export interface AiAgent {
   readonly type: AgentType;
+  readonly description?: string;
 
-  startNewChat(systemPrompt: string, config: AgentConfig, predefinedAgentName: string): Promise<string>;
-  handleMessage(message: string, sessionId: string): AsyncIterable<string>;
+  startNewChat(systemPrompt: string, config: AgentConfig): Promise<string>;
+  handleMessage(message: string, sessionId: string): AsyncIterable<ContentChunk>;
   endChat(sessionId: string);
 }

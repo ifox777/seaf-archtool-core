@@ -5,12 +5,9 @@ node_modules
 /vscode-dist
 /certs
 /gitlab
-/plugins
 /src/hidden
 /cache
 /public/temp
-
-./plugins.json
 
 /public/workspace/*
 

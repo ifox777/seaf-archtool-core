@@ -1,20 +1,19 @@
 import {SessionStorageRepository} from "@global/gigachat/session/SessionStorageRepository";
 import {SessionConfig} from "@global/gigachat/session/type/SessionConfig";
 import {SessionSerializable} from "@global/gigachat/session/type/SessionSerializable";
-import {v7 as uuid7} from "uuid";
-import {SystemMessage} from "@langchain/core/messages";
+import {v4 as uuid4} from "uuid";
 
 const SESSION_EXPIRE_MILLISECONDS = 15 * 60 * 1000;
+const SESSION_KEY_PREFIX = "gigachat_session_";
 
 export class BrowserSessionStorageImpl implements SessionStorageRepository {
 
   create(config: SessionConfig): SessionSerializable | null {
     if(typeof config === 'undefined') return null;
     const session: SessionSerializable = {
-      id: uuid7(),
+      id: uuid4(),
       type: config.type,
-      predefinedAgentName: config.predefinedAgentName,
-      messages: [new SystemMessage(config.systemPrompt || '')],
+      messages: [{type: "system", content: config.systemPrompt || ''}],
       created: Date.now(),
       lastAccess: Date.now()
     }
@@ -59,14 +58,14 @@ export class BrowserSessionStorageImpl implements SessionStorageRepository {
 }
 
 const saveToSessionStorage = (session: SessionSerializable): void => {
-  sessionStorage.setItem(`gigachat_session_${session.id}`, JSON.stringify(session));
+  sessionStorage.setItem(`${SESSION_KEY_PREFIX}${session.id}`, JSON.stringify(session));
 }
 
-const getFromSessionStorage = (key: string): SessionSerializable | null => {
-  const data = sessionStorage.getItem(key);
+const getFromSessionStorage = (sessionId: string): SessionSerializable | null => {
+  const data = sessionStorage.getItem(`${SESSION_KEY_PREFIX}${sessionId}`);
   return !data ? null : JSON.parse(data);
 }
 
-const removeFromSessionStorage = (key: string): void => {
-  sessionStorage.removeItem(key)
+const removeFromSessionStorage = (sessionId: string): void => {
+  sessionStorage.removeItem(`${SESSION_KEY_PREFIX}${sessionId}`);
 }

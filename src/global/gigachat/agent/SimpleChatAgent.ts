@@ -1,15 +1,16 @@
-import {AiAgent} from "@global/gigachat/agent/AiAgent";
-import {SessionStorageRepository} from "@global/gigachat/session/SessionStorageRepository";
-import {GigaChat} from "gigachat";
-import {AgentType} from "@global/gigachat/agent/type/AgentType";
-import {SimpleAgentConfig} from "@global/gigachat/session/type/SimpleAgentConfig";
-import logger from "@global/logger/logger.mjs";
-import {AIMessage, BaseMessage, HumanMessage} from "@langchain/core/messages";
+import {AiAgent} from '@global/gigachat/agent/AiAgent';
+import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageRepository';
+import {GigaChat} from 'gigachat';
+import {AgentType} from '@global/gigachat/agent/type/AgentType';
+import logger from '@global/logger/logger.mjs';
 import {Message} from 'gigachat/interfaces/message';
-import {PullDataFn} from "@global/gigachat/agent/type/PullDataFn";
-import {GigachatOptionsFn} from "@global/gigachat/agent/type/GigachatOptionsFn";
+import {PullDataFn} from '@global/gigachat/agent/type/PullDataFn';
+import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
+import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
+import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
+import {SessionMessage} from '@global/gigachat/session/type/SessionMessage';
 
-const LOGGER_NAME = "SimpleChatAgent";
+const LOGGER_NAME = 'SimpleChatAgent';
 
 export class SimpleChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
@@ -19,36 +20,34 @@ export class SimpleChatAgent implements AiAgent {
 
   constructor(sessionManager: SessionStorageRepository, pullData: PullDataFn, gigachatOptions: GigachatOptionsFn) {
     this.sessionManager = sessionManager;
-    this.gigachat = new GigaChat(this.gigachatOptions({
-      credentials: process.env.VUE_APP_GIGACHAT_CREDENTIAL,
+    this.gigachat = new GigaChat(gigachatOptions({
       timeout: 600,
       model: 'GigaChat'
     }));
     this.pullData = pullData;
-    this.gigachatOptions = gigachatOptions;
   }
 
-  type: AgentType = "simple";
+  type: AgentType = 'simple';
+  description: string = 'Простой RAG на GigaChat';
 
-  async startNewChat(systemPrompt: string, config: SimpleAgentConfig, predefinedAgentName: string): Promise<string> {
+  async startNewChat(systemPrompt: string, config: AgentConfig): Promise<string> {
     if (config.jsonataQuery) {
-      logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, "debug");
+      logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
       systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery);
-      logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, "debug");
+      logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, 'debug');
     }
     return this.sessionManager.create({
       systemPrompt,
       type: this.type,
-      agentConfig: config,
-      predefinedAgentName
+      agentConfig: config
     }).id;
   }
 
-  handleMessage(message: string, sessionId: string): AsyncIterable<string> {
+  handleMessage(message: string, sessionId: string): AsyncIterable<ContentChunk> {
     return {
       [Symbol.asyncIterator]: () => {
         const session = this.sessionManager.get(sessionId);
-        session.messages.push(new HumanMessage(message));
+        session.messages.push({type: 'human', content: message});
         const gigachatMessages = mapMessagesForModel(session.messages);
         const streamConfig = {
           messages: gigachatMessages,
@@ -57,18 +56,21 @@ export class SimpleChatAgent implements AiAgent {
         };
         const delegateIterator = this.gigachat.stream(streamConfig)[Symbol.asyncIterator]();
         return {
-          next: async () => {
+          next: async() => {
             const chunkPromise = delegateIterator.next();
             return chunkPromise.then((iteratorResult) => {
               const chunk = iteratorResult.value;
               const content = chunk?.choices[0].delta.content;
-              session.messages.push(new AIMessage(content));
-              return content;
-            })
+              session.messages.push({type: 'ai', content});
+              return {
+                ...iteratorResult,
+                value: {content}
+              };
+            });
           }
-        }
+        };
       }
-    }
+    };
   }
 
   async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string): Promise<string> {
@@ -92,13 +94,13 @@ const formatContextPrompt = (systemPrompt, queryResult): string => {
   const formattedPrompt = `${systemPrompt}\n\nКонтекст, полученный из базы знаний:\n${JSON.stringify(queryResult, null, 2)}`;
   console.log('Formatted prompt:', formattedPrompt);
   return formattedPrompt;
-}
+};
 
-const mapMessagesForModel = (messages: BaseMessage[]): Message[] => {
+const mapMessagesForModel = (messages: SessionMessage[]): Message[] => {
   return messages
     .filter(msg => (msg.content as string)?.trim())
     .map(msg => ({
-      role: (msg.getType() === "human" ? "user" : msg.getType() === "ai" ? "assistant" : "system"),
+      role: (msg.type === 'human' ? 'user' : msg.type === 'ai' ? 'assistant' : 'system'),
       content: (msg.content as string)
     }));
-}
+};
