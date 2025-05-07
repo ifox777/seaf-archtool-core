@@ -1,4 +1,6 @@
-import { Parser, type CompilerDiagnostic } from "@dbml/core";
+import { type CompilerDiagnostic } from "@dbml/core";
+// @ts-ignore
+import { parse } from "@dbml/core/lib/parse/dbmlParser";
 import { DiagnosticError } from "shared/types/diagnostic";
 
 import { dbmlSchemaToJSONTableSchema } from "./utils/transfomers/dbmlSchemaToJSONTableSchema";
@@ -8,7 +10,7 @@ import type { JSONTableSchema } from "shared/types/tableSchema";
 
 export const parseDBMLToJSON = (dbmlCode: string): JSONTableSchema => {
   try {
-    const rawParsedSchema = Parser.parseDBMLToJSON(dbmlCode);
+    const rawParsedSchema = parse(dbmlCode);
     validateSchema(rawParsedSchema);
     return dbmlSchemaToJSONTableSchema(rawParsedSchema);
   } catch (error) {

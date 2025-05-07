@@ -16,3 +16,8 @@
 4) В пакете db-schema-visualizer-main/packages/json-table-schema-visualizer ширина и высота canvas была переделана на ширину и высоту контейнера в котором он будет рендериться
 5) Была удалена возможность изменнеия темы со светлой на темную, дефолтной темой стала светлая
 6) Сборка новых js/css файлов осуществляется командой npm i && npm run build --workspace=dbml-erd-visualizer --if-present из папки db-schema-visualizer-main
+7) Add dbml-to-json-table-schema
+   // @ts-ignore
+   import { parse } from "@dbml/core/lib/parse/dbmlParser";
+
+to minimize build size

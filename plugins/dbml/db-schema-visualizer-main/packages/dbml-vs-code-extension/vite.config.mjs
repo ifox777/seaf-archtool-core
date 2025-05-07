@@ -20,6 +20,19 @@ export default defineConfig({
       // make sure to externalize deps that shouldn't be bundled
       // into your library
       external: ['react', 'react-dom', 'react/jsx-runtime'],
+      output: {
+        manualChunks: (id) => {
+          if (id.includes('react-reconciler')) {
+            return `react-reconciler`;
+          }
+          if (id.includes('lodash')) {
+            return `lodash`;
+          }
+          if (id.includes('node_modules')) {
+            return `vendor`;
+          }
+        }
+      }
     },
   },
   plugins: [tsconfigPaths(), react()]
