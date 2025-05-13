@@ -29,7 +29,6 @@
   "dependencies": {
     "@asyncapi/react-component": "2.6.3",
     "@asyncapi/web-component": "2.6.3",
-    "@langchain/core": "^0.3.49",
     "@mdi/font": "5.9.55",
     "@mermaid-js/mermaid-mindmap": "9.3.0",
     "@types/uuid": "^10.0.0",
@@ -43,9 +42,9 @@
     "dateformat": "3.0.3",
     "fflate": "0.8.2",
     "form-data": "4.0.2",
+    "gigachat": "^0.0.14",
     "jsonata": "2.0.6",
     "jsrsasign": "11.1.0",
-    "langchain-gigachat": "^0.0.11",
     "markdown-it-katex": "file:./dummies/markdown-it-katex",
     "md5": "2.3.0",
     "mermaid": "11.6.0",
@@ -139,7 +138,8 @@
     "http-proxy-middleware": "3.0.3",
     "webpack-dev-middleware": "7.4.2",
     "webpack-dev-server": {
-      "ws": "8.18.0"
+      "ws": "8.18.0",
+      "http-proxy-middleware": "^2.0.6"
     },
     "webpack-bundle-analyzer@4.8.0": {
       "ws": "7.5.10"

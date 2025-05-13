@@ -7,6 +7,8 @@ export const gigachatOptions = (options?: GigaChatClientConfig): GigaChatClientC
     ...options,
     credentials: env.dochub.VUE_APP_GIGACHAT_CREDENTIAL,
     scope: env.dochub.VUE_APP_GIGACHAT_SCOPE,
-    dangerouslyAllowBrowser: true
+    dangerouslyAllowBrowser: true,
+    authUrl: "http://localhost:8080/oauth",
+    baseUrl: "http://localhost:8080"
   }
 }

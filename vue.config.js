@@ -40,7 +40,7 @@ const HtmlWebpackInlineSourcePlugin = require('@effortlessmotion/html-webpack-in
 const pluginsConf = require('./plugins.json');
 const PluginMaker = require('./src/building/plugin-maker');
 const path = require('path');
-const package = require('./package.json');
+const packageJson = require('./package.json');
 
 const plugins = [];
 const entries = {
@@ -52,10 +52,10 @@ const entries = {
 
 
 // Определяем версии API плагинов, которые поддерживаются в Enterprise режиме
-const ideaAPIAvailable = process.env.VUE_APP_DOCHUB_IDE_IDEA_API || package.ide?.idea?.api || [];
+const ideaAPIAvailable = process.env.VUE_APP_DOCHUB_IDE_IDEA_API || packageJson.ide?.idea?.api || [];
 process.env.VUE_APP_DOCHUB_IDE_IDEA_API = Array.isArray(ideaAPIAvailable) ? ideaAPIAvailable : ideaAPIAvailable.toString().split(',');
 
-const vscodeAPIAvailable = process.env.VUE_APP_DOCHUB_IDE_VSCODE_API || package.ide?.vscode?.api || [];
+const vscodeAPIAvailable = process.env.VUE_APP_DOCHUB_IDE_VSCODE_API || packageJson.ide?.vscode?.api || [];
 process.env.VUE_APP_DOCHUB_IDE_IDEA_API = Array.isArray(vscodeAPIAvailable) ? vscodeAPIAvailable : vscodeAPIAvailable.toString().split(',');
 
 // Собираем встраиваемые плагины
@@ -119,7 +119,17 @@ let config = {
 		],
 		*/
 		client: { overlay: false },
-		hot: process.env.VUE_APP_DOCHUB_HOTRELOAD === 'off' ? false : true
+		hot: process.env.VUE_APP_DOCHUB_HOTRELOAD !== 'off',
+    proxy: {
+      "/oauth": {
+        target: "https://ngw.devices.sberbank.ru:9443/api/v2",
+        secure: false
+      },
+      "/chat/completions": {
+        target: "https://gigachat.devices.sberbank.ru/api/v1",
+        secure: false
+      }
+    }
 	},
 	transpileDependencies: ['vueitfy'],
 	chainWebpack: (config) => {
