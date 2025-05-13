@@ -13,9 +13,9 @@
 
     <dh-select
       v-else-if="type === 'select' || type === 'multiple-select'"
+      v-bind:header-i-d="headerID" 
       v-bind:options="items"
       v-bind:multiple="type === 'multiple-select'"
-      v-bind:disabled="disabled" 
       v-bind:value="value" 
       v-bind:styles="styles" 
       v-on:input="updateInput" />

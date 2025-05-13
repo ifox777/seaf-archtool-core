@@ -1,6 +1,6 @@
 <template>
   <div class="selector" v-on:click="onWrapperClick">
-    <button ref="dropdownButton" class="button" v-bind:disabled="disabled" v-on:click="onButtonClick">
+    <button ref="dropdownButton" class="button" v-bind:disabled="header?.disabled" v-on:click="onButtonClick">
       <v-icon medium class="button__icon mdi mdi-menu-down" v-bind:class="{ button__icon_open: isSelectOpen }" />
     </button>
     <div class="selector__visibile-container" />
@@ -11,17 +11,32 @@
         v-bind:key="selectId"
         class="selected-list__item"
         v-bind:style="stylesToApply[ind]">
-        <button v-if="!disabled" class="selected-list__button" icon v-on:click.stop="() => onRemoveItem(selectId)">
+        <button
+          v-if="!header?.disabled"
+          class="selected-list__button"
+          icon
+          v-on:click.stop="() => onRemoveItem(selectId)">
           <v-icon medium>cancel</v-icon>
         </button>
         {{ valueTextMap[selectId] }}
       </div>
     </div>
 
-    <div v-if="!disabled && isSelectOpen" v-click-outside="onOutsideClick" class="selector__options-wrapper">
-      <div class="options-list" v-on:click.stop>
+    <div
+      v-if="!header?.disabled && isSelectOpen"
+      v-click-outside="onOutsideClick"
+      class="selector__options-wrapper"
+      v-on:click.stop>
+      <div v-if="options.length > header.listSize" class="input-wrapper">
+        <textarea v-model="filter" class="textarea" />
+        <div class="item-size">
+          {{ `${slicedAndFilteredOptions.length} из ${options.length}` }}
+        </div>
+      </div>
+
+      <div v-show="slicedAndFilteredOptions.length > 0" class="options-list">
         <label
-          v-for="(option) in options"
+          v-for="(option) in slicedAndFilteredOptions"
           v-bind:key="option.value"
           class="options-list__item"
           v-bind:class="{ 'options-list__item_selected': inputValue.includes(option.value) }">
@@ -44,21 +59,18 @@
   import { getStylesToApply } from '../../lib/helpers';
 
   export default {
+    inject: ['tableHeaders'],
+
     props: {
       value: {
         type: null,
         required: true
       },
-      options: {
-        type: Array,
+      headerID: {
+        type: String,
         required: true
       },
       multiple: {
-        type: Boolean,
-        required: false,
-        default: () => false
-      },
-      disabled: {
         type: Boolean,
         required: false,
         default: () => false
@@ -71,8 +83,11 @@
 
     data() {
       return {
+        header: this.tableHeaders[this.headerID],
+        options: this.tableHeaders[this.headerID].options,
         isSelectOpen: false,
-        inputValue: this.prepareValue(this.value)
+        inputValue: this.prepareValue(this.value),
+        filter: ''
       };
     },
 
@@ -84,6 +99,19 @@
       },
       stylesToApply() {
         return this.inputValue.map(value => getStylesToApply(value, this.styles));
+      },
+      filteredOptions() {
+        if (this.filter) {
+          return this.options
+            .filter(({ text }) => text.toLowerCase().includes(this.filter.toLowerCase()))
+            .slice(0, 10);
+        }
+        return this.options;
+      },
+      slicedAndFilteredOptions() {
+        return this.header.listSize === 0
+          ? this.filteredOptions
+          : this.filteredOptions.slice(0, this.header.listSize);
       }
     },
 
@@ -143,6 +171,7 @@
       },
       onOutsideClick() {
         this.isSelectOpen = false;
+        this.filter = '';
       }
     }
   };
@@ -318,5 +347,34 @@
 
 .options-list__radio {
   display: none;
+}
+
+.input-wrapper {
+  background-color: var(--color-bg-cell);
+}
+
+.textarea {
+  padding: 4px 8px;
+
+  min-width: 100%;
+  min-height: 100%;
+
+  resize: none;
+
+  border-radius: 4px;
+  outline: 1px solid var(--color-border);
+}
+
+.textarea:focus {
+  outline-width: 2px;
+  outline-color: var(--color-primary);
+}
+
+.item-size {
+  padding: 0 8px 6px;
+  font-size: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 </style>

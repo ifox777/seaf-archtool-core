@@ -283,6 +283,7 @@
             editable = false,
             sortable = true,
             filterable = true,
+            list_size,
             options,
             save,
             width = 'auto',
@@ -378,6 +379,8 @@
               };
               return this.loading = false;
             }
+            const listSize = Number.parseInt(list_size);
+            formatedHeaders[value].listSize = listSize || listSize === 0 ? listSize : 20;
             formatedHeaders[value].options = formatedOptions;
           }
         }
