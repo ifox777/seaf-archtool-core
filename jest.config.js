@@ -1,5 +1,5 @@
 module.exports = {
-  'testEnvironment': 'jest-environment-jsdom',
+  'testEnvironment': 'node',
   setupFiles: [
     'fake-indexeddb/auto',
     'dotenv/config'
