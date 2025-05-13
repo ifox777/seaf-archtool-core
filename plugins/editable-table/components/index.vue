@@ -86,6 +86,7 @@
   import Table from './Table/Table.vue';
   import MassDataFillCard from './MassDataFillCard.vue';
   import NewRowCard from './NewRowCard.vue';
+  import CacheMixin from '../mixins/CacheMixin.vue';
 
   import {
     formatHeaderOptions,
@@ -101,6 +102,7 @@
       'mass-fill': MassDataFillCard,
       'new-row': NewRowCard
     },
+    mixins: [CacheMixin],
     provide() {
       return {
         originData: this.originData,
@@ -154,12 +156,16 @@
       };
     },
 
-    mounted() {
-      this.initTable();
+    async mounted() {
+      await this.initTable();
+      this.tableOptions.editable && this.startCaching();
+    },
+
+    beforeDestroy() {
+      this.stopCaching();
     },
 
     methods: {
-
       async startNewRowCreating() {
         if(this.profile['new_row']) {
           const id = await this.autoCreateNewRowID();
@@ -386,7 +392,11 @@
         }
 
         // ************************** DATA **************************
-        const tableData = await this.prepareTableData(body, formatedHeaders);
+        const cache = this.getFromCache();
+
+        const tableData = cache 
+          ? cache
+          : await this.prepareTableData(body, formatedHeaders);
 
         try {
           const data = await this.loadOriginData();
@@ -531,6 +541,8 @@
       },
 
       async saveTableToFiles() {
+        this.stopCaching();
+
         this.isDialogOpen = true;
 
         const pathList = this.getPathList();
