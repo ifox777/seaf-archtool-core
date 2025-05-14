@@ -1,8 +1,30 @@
+<!--
+  Copyright (C) 2023 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
+
+  Contributors:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
+-->
+
 <template>
   <div class="plugin">
     <dh-table
       v-if="!loading && activeDialog?.type !== 'error'"
-      v-bind:key="tableLength" 
+      v-bind:key="tableLength"
       v-bind:table-data="tableData"
       v-bind:headers="Object.values(tableHeaders)"
       v-bind:table-options="tableOptions"
@@ -248,7 +270,7 @@
 
         return Object.assign({}, ...originNames.map((name, ind) => ({ [name]: originData[ind] })));
       },
-      
+
       async initTable() {
         this.loading = true;
 
@@ -379,7 +401,7 @@
                 type: 'error',
                 message: `
                 Проверте значение "options" для "header/${value}".
-                Допустимое значение - массив с объектами формата: 
+                Допустимое значение - массив с объектами формата:
                 {"value": "идетификатор / обязательное значение", "text": "отражаемое имя / необязательное значение"}
                 `
               };
@@ -394,7 +416,7 @@
         // ************************** DATA **************************
         const cache = this.getFromCache();
 
-        const tableData = cache 
+        const tableData = cache
           ? cache
           : await this.prepareTableData(body, formatedHeaders);
 
@@ -564,8 +586,8 @@
               for (let path in slicedData) {
 
                 const manifest = Object.assign(
-                  {}, 
-                  this.originData, 
+                  {},
+                  this.originData,
                   {[TABLE_DATA_NAME]: slicedTableData[path], [FULL_TABLE_DATA_NAME]: this.tableData, [SOURCE_TABLE_DATA_NAME]: this.sourceData});
 
                 if(slicedData[path]) {
@@ -580,7 +602,7 @@
                   slicedData[path] = await expression.evaluate(manifest, externalVars);
                 } catch (e) {
                   throw new Error(`
-                    Произошла ошибка при попытки трансформации данных. 
+                    Произошла ошибка при попытки трансформации данных.
                     Проверте возможность применения описанного JSONata выражения в "format".
                   `);
                 }
@@ -606,8 +628,8 @@
             }
           })
           .catch((e) => {
-            this.activeDialog = { 
-              type: 'error', 
+            this.activeDialog = {
+              type: 'error',
               message: e?.message || 'Произошла ошибка при сохранении данных.' };
           });
       }

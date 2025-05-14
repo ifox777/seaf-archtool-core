@@ -1,50 +1,73 @@
+<!--
+  Copyright (C) 2023 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
+
+  Contributors:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+      Nikolay Temnyakov <temnjakovn@gmail. com>, Sber - 2025
+-->
+
 <template>
   <div class="table-cell">
     <dh-text
-      v-if="type === 'text' && disabled" 
+      v-if="type === 'text' && disabled"
       v-bind:value="value"
       v-bind:styles="styles" />
 
-    <dh-textarea 
-      v-if="type === 'text' && !disabled" 
-      v-bind:value="value" 
+    <dh-textarea
+      v-if="type === 'text' && !disabled"
+      v-bind:value="value"
       v-bind:styles="styles"
       v-on:input="updateInput" />
 
     <dh-select
       v-else-if="type === 'select' || type === 'multiple-select'"
-      v-bind:header-i-d="headerID" 
+      v-bind:header-i-d="headerID"
       v-bind:options="items"
       v-bind:multiple="type === 'multiple-select'"
-      v-bind:value="value" 
-      v-bind:styles="styles" 
+      v-bind:value="value"
+      v-bind:styles="styles"
       v-on:input="updateInput" />
 
-    <dh-checkbox 
-      v-else-if="type === 'checkbox'" 
-      v-bind:value="value" 
+    <dh-checkbox
+      v-else-if="type === 'checkbox'"
+      v-bind:value="value"
       v-bind:disabled="disabled"
       v-bind:styles="styles"
       v-on:input="updateInput" />
 
     <dh-link
-      v-if="type === 'link'" 
+      v-if="type === 'link'"
       v-bind:value="value"
       v-bind:styles="styles" />
 
     <dh-fn
-      v-if="type === 'fn'" 
-      v-bind:styles="styles" 
-      v-bind:header-i-d="headerID" 
+      v-if="type === 'fn'"
+      v-bind:styles="styles"
+      v-bind:header-i-d="headerID"
       v-bind:row-i-d="rowID" />
 
     <dh-upload
-      v-if="type === 'upload' && !value" 
+      v-if="type === 'upload' && !value"
       v-bind:value="value"
       v-bind:styles="styles"
       v-on:input="updateInput" />
     <dh-link
-      v-if="type === 'upload' && value" 
+      v-if="type === 'upload' && value"
       v-bind:value="value"
       v-bind:styles="styles"
       v-on:input="updateInput" />
@@ -123,8 +146,8 @@
   --color-select: #d1ecff;
 
   min-height: 60px;
-  padding: 6px; 
-  height: 100%; 
+  padding: 6px;
+  height: 100%;
   width: 100%;
 }
 
