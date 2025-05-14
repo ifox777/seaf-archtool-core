@@ -5,7 +5,7 @@ actor "    Внешний\nпользователь" as user
 
 rectangle "Компания" {
     cloud WEB {
-        rectangle DocHub as dochub
+        rectangle "SEAF.ArchTool" as archtool
         rectangle "Facade\nmanifests" as static
     }
     cloud Repository {
@@ -13,8 +13,8 @@ rectangle "Компания" {
     }
 }
 
-user <-down- dochub: Артефакты
-dochub <- static : Манифесты
+user <-down- archtool: Артефакты
+archtool<- static : Манифесты
 static <-down- facade_branch : Deploy
 
 @enduml
