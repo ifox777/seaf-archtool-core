@@ -203,7 +203,7 @@ docker-compose up --build
 Теперь вы можете вносить изменения в репозиторий локально и видеть результат изменений в режиме реального времени.
 
 
-Следите за новостями в [нашей группе комьюнити](https://t.me/+VyrIlFp_KSbrD3-c). Чтобы быть в курсе новостей о DocHub присоединяйтесь к [группе комьюнити](https://t.me/archascode) и [каналуy](https://t.me/dochubchannel).
+Следите за новостями в [нашей группе комьюнити](https://t.me/+VyrIlFp_KSbrD3-c). Чтобы быть в курсе новостей о DocHub присоединяйтесь к [группе комьюнити](https://t.me/archascode) и [каналу](https://t.me/dochubchannel).
 ## Список репозиториев
 
 | Репозиторий                                                                                         | Описание                                                                                                                                                |
@@ -246,6 +246,7 @@ docker-compose up --build
 
 # Сообщество
 
+* [Группа комьюнити SEAF.ArchTool](https://t.me/+VyrIlFp_KSbrD3-c)
 * [Группа DocHubTeam](https://t.me/archascode)
 * [Канал "Архитектура как код"](https://t.me/dochubchannel)
 
