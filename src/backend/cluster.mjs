@@ -185,22 +185,37 @@ if (cluster.isPrimary) {
         spreadReadyz({code: 503, message: {status: 'Loading manifest'}});
 
         manifestLoader.once('message', (result) => {
-            setTimeout(() => {
-                isLoading = false;
-                cache.updateCommandState('ready');
-            }, CHECK_CLUSTER_STATUS_INTERVAL * 2);
+            if (result?.manifestHash) {
+                setTimeout(() => {
+                    isLoading = false;
+                    cache.updateCommandState('ready');
+                }, CHECK_CLUSTER_STATUS_INTERVAL * 2);
 
-            manifestHash = result?.manifestHash;
-            cache.initializeManifest(manifestHash);
-            spreadManifest();
-            spreadReadyz();
+                manifestHash = result.manifestHash;
+                cache.initializeManifest(manifestHash);
+                spreadManifest();
+                spreadReadyz();
+            }
+            if (result.error) {
+                logger.log(`Error reported in manifest loader: ${result.error}`, LOG_TAG, 'error');
+            }
         });
-        manifestLoader.onerror = () => {
-            isLoading = false;
-            manifestLoader.onerror = null;
-            cache.updateCommandState('error');
-            spreadReadyz();
-        };
+        manifestLoader.on('exit', (code) => {
+            if (code === 1) {
+                logger.log('Manifest loader exited with code 1', LOG_TAG, 'error');
+            }
+            if (code !== 0) {
+                if (manifestHash) {
+                    logger.log('Manifest reload attempt failed. Running on the old manifest.', LOG_TAG, 'error');
+                    cache.updateCommandState('ready');
+                    spreadReadyz();
+                    isLoading = false;
+                } else {
+                    logger.log('Manifest loading failed. Exiting.', LOG_TAG, 'error');
+                    process.exit(1);
+                }
+            }
+        });
     };
 
 

@@ -34,18 +34,18 @@ logger.log(`Manifest loader process node params: ${process.execArgv}; and option
 const redisClient = await redis();
 
 storeManager.reloadManifest(null).then(async(result) => {
-    try {
-        logger.log('Loading manifest in manifest loader is finished', LOG_TAG, 'info');
-        const app = {};
-        result.isCluster = true;
-        await storeManager.applyManifest(app, result, true, true);
-        app.storage.parser = app.storage.parser.getParserData();
-        await redisClient.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
-        logger.log(`Manifest loader successfully set manifest to redis: ${app.storage.hash}`, LOG_TAG, 'debug');
-        parentPort.postMessage({ manifestHash: app.storage.hash });
-        process.exit(0);
-    } catch (error) {
-        logger.log(`Manifest loader failed to set manifest. Error ${error}`, LOG_TAG, 'error');
-        process.exit(1);
-    }
+    logger.log('Loading manifest in manifest loader is finished', LOG_TAG, 'info');
+    const app = {};
+    result.isCluster = true;
+    await storeManager.applyManifest(app, result, true, true);
+    logger.log('Manifest loader successfully applied manifest', LOG_TAG, 'verbose');
+    app.storage.parser = app.storage.parser.getParserData();
+    await redisClient.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
+    logger.log(`Manifest loader successfully set manifest to redis: ${app.storage.hash}`, LOG_TAG, 'verbose');
+    parentPort.postMessage({ manifestHash: app.storage.hash });
+    process.exit(0);
+}).catch((error) => {
+    logger.log(`Manifest loader failed to set manifest. Error ${error}`, LOG_TAG, 'error');
+    parentPort.postMessage({ error });
+    process.exit(2);
 });
