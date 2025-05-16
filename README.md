@@ -46,7 +46,7 @@ SEAF.ArchTool - инструмент управления архитектуро
 - Shell
 - Vue
 ### Общая архитектура SEAF.ArchTool
-![Инкрементальное развитие архитектуры](pics/Arch_seafarchtool.png)
+![Инкрементальное развитие архитектуры](pics/arch_seaf.png)
 
 Решаемые проблемы:
 
@@ -208,7 +208,7 @@ docker-compose up --build
 
 | Репозиторий                                                                                         | Описание                                                                                                                                                |
 |-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [seaf-archtool-core](https://gitverse.ru/seafteam/seaf-archtool-core)                               | Seaf Archtool - инструмент управления архитектурой как кодом. Создан на базе https://github.com/RabotaRu/DocHub https://dochub.info                     |
+| [seaf-archtool-core](https://gitverse.ru/seafteam/seaf-archtool-core)                               | SEAF.ArchTool - инструмент управления архитектурой как кодом. Создан на базе https://github.com/RabotaRu/DocHub https://dochub.info                     |
 | [seaf-bok](https://gitverse.ru/seafteam/seaf-bok)                                                   | Base Of Knowledge - репозиторий для публикации базы знаний, wiki, постов, календаря событий SEAF, анонсов мероприятий.                                  |
 | [seaf-archtool-ideplugin-jetbrains](https://gitverse.ru/seafteam/seaf-archtool-ideplugin-jetbrains) | Плагин оптимизирует работу с кодом архитектуры расширяя функциональность seaf-archtool                                                                  |
 | [seaf-core](https://gitverse.ru/seafteam/seaf-core)                                                 | Sber Enterprise Architect Framework                                                                                                                     |
@@ -219,7 +219,7 @@ docker-compose up --build
 | [IAAS](https://gitverse.ru/seafteam/IAAS)                                                           | Содержит сущности и представления для отображения технической архитектуры основанной на данных получаемых по API от IaaS провайдеров.                   |
 | [seaf-archtool-services](https://gitverse.ru/seafteam/seaf-archtool-services)                       | Archtool-services - вспомогательные инструменты для работы с цифровой архитектурой.                                                                     |
 | [seaf-standards](https://gitverse.ru/seafteam/seaf-standards)                                       | Репозиторий для публикации стандартов и соответствующих требований, которые могут быть использованы в процессах проектирования или валидации архитектур |
-| [seaf-dzo-prototype](https://gitverse.ru/seafteam/seaf-dzo-prototype)                               | **Архивный** Пример для ДЗО по использованию архитектурного фреймворка SEAF-DZO                                                                       |
+| [seaf-dzo-prototype](https://gitverse.ru/seafteam/seaf-dzo-prototype)                               | **Архивный** Пример для ДЗО по использованию архитектурного фреймворка SEAF-DZO                                                                         |
 | [ka_dzo](https://gitverse.ru/seafteam/ka_dzo)                                                       | Управление архитектурой компаниями Группы                                                                                                               |
 | [software-registry](https://gitverse.ru/seafteam/software-registry)                                 | Модель описания программного обеспечения                                                                                                                |
 | [MM-discovery](https://gitverse.ru/seafteam/MM-discovery)                                           | Пакет предназначен для исследования (обнаружения сущностей) и визуализации метамодели в ArchTool.                                                       |
