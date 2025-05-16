@@ -21,7 +21,7 @@
 */
 
 export default function generateDatasetErrorDesc(id, error) {
-    let output = `Ошибка при обсчёте датасета ${id}.\n${error.message}`;
+    let output = `Ошибка при обсчёте датасета ${id}.\n${typeof error === 'string' ? error : error.message ?? ''}`;
     if (error.code) {
         output += `\nКод ошибки: ${error.code}.`;
     }
@@ -36,4 +36,3 @@ export default function generateDatasetErrorDesc(id, error) {
     }
     return output;
 }
-
