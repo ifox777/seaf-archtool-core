@@ -36,7 +36,7 @@
 */
 
 import { logger } from '../utils/logger/index.mjs';
-import manifestParser from '../../global/manifest/parser3/index.mjs';
+import manifestParser, { Parser } from '../../global/manifest/parser3/index.mjs';
 import cache from './cache.mjs';
 import md5 from 'md5';
 import events from '../helpers/events.mjs';
@@ -204,6 +204,7 @@ export default {
 			app.storage.parser = {
 				...manifestParser,
 				...app.storage.parser,
+				mergeMap: storage.mergeMap,
 				manifest: storage.manifest
 			};
 			entities(storage.manifest, app.storage.schema);

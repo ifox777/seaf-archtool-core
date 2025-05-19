@@ -39,7 +39,7 @@ storeManager.reloadManifest(null).then(async(result) => {
     result.isCluster = true;
     await storeManager.applyManifest(app, result, true, true);
     logger.log('Manifest loader successfully applied manifest', LOG_TAG, 'verbose');
-    app.storage.parser = app.storage.parser.getParserData();
+    app.storage.parser = app.storage.parser.getSourceData();
     await redisClient.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
     logger.log(`Manifest loader successfully set manifest to redis: ${app.storage.hash}`, LOG_TAG, 'verbose');
     parentPort.postMessage({ manifestHash: app.storage.hash });

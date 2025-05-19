@@ -355,12 +355,11 @@
               };
               return this.loading = false;
             }
-            formatedHeaders[value].save = {
-              path: this.createURIByPath(save.path)
-            };
             this.tableOptions.editable = true;
           }
-
+          if (save?.path) {
+            formatedHeaders[value].save.path = this.createURIByPath(save.path);
+          }
           const cellStyles = {};
           if (width) {
             cellStyles.minWidth = width;
@@ -436,8 +435,8 @@
 
       createURIByPath(path) {
         let baseURI;
-        if(path.startsWith('@') || env.isBackendMode()) {
-          path = path.split('/').slice(1).join('/');
+        if(env.isBackendMode()) {
+          if(path.startsWith('@')) path = path.split('/').slice(1).join('/');
           baseURI = env.rootManifest;
         } else {
           baseURI = uriTool.getBaseURIOfPath(this.profile?.$base);

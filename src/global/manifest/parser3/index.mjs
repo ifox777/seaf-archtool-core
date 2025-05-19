@@ -313,32 +313,29 @@ export class Parser {
     locations.indexOf(sourceUri) < 0 && locations.push(sourceUri);
   };
 
-  createSourceMap = function(path, parents, structuredPath) {
+  createSourceMap = function(path, structuredPath) {
     this.sourceMap[path] = {
       sources: [],
       path,
       structuredPath,
-      parentPath: parents?.path || null,
-      parentKey: parents?.key || null,
       value: this.isManifestBuilded ? null : {}
     };
   };
 
-  pushObjectToSourceMap = function(source, path, sourceUri, parents) {
-    const sourceItem = { sourceUri, source };
-
+  pushObjectToSourceMap = function(path, sourceUri, parents) {
     const { sources } = this.sourceMap[path];
 
-    sources.push(sourceItem);
+    sources.push(sourceUri);
     sources.sort((a, b) => {
-      const indexA = this.imports.indexOf(a.sourceUri);
-      const indexB = this.imports.indexOf(b.sourceUri);
+      const indexA = this.imports.indexOf(a);
+      const indexB = this.imports.indexOf(b);
       return indexA - indexB;
     });
 
     if (
       !this.isManifestBuilded &&
       parents &&
+      this.sourceMap[parents.path].value && 
       parents.key in this.sourceMap[parents.path].value
     ) {
       delete this.sourceMap[parents.path].value[parents.key];
@@ -347,9 +344,7 @@ export class Parser {
 
   removeObjectFromSourceMap = function(uri, path) {
     this.sourceMap[path].sources = this.sourceMap[path].sources.filter(
-      ({ sourceUri }) => {
-        return sourceUri !== uri;
-      }
+      (sourceUri) => sourceUri !== uri
     );
 
     if (this.sourceMap[path]?.sources.length === 0) {
@@ -373,6 +368,10 @@ export class Parser {
         key: parents.key
       });
     }
+  };
+
+  getSource = function(structuredPath, uri) {
+    return structuredPath.reduce((slice, dir) => slice[dir], this.sources[uri].manifest);
   };
 
   // *********************** ВНЕСЕНИЕ ИЗМЕНИЙ В МАНИФЕСТ ************************
@@ -425,12 +424,14 @@ export class Parser {
     }
   };
 
-  updatePrimitiveValues = function(manifest, sources, path) {
+  updatePrimitiveValues = function(manifest, path) {
+    const { sources, structuredPath } = this.sourceMap[path];
     const result = {};
     const startIndex =
-      sources.findLastIndex(({ source }) => source === null) + 1;
+      sources.findLastIndex(uri => typeof uri === 'object') + 1;
 
-    sources.slice(startIndex).forEach(({ source, sourceUri }) => {
+    sources.slice(startIndex).forEach((sourceUri) => {
+      const source = this.getSource(structuredPath, sourceUri);
       for (let key in source) {
         if (checkIsObject(source[key])) {
           if (key in result) {
@@ -466,13 +467,13 @@ export class Parser {
         return;
       }
 
-      const { sources, value, structuredPath } = this.sourceMap[path];
+      const { value, structuredPath } = this.sourceMap[path];
 
       const manifestSlice = this.getManifestSliceByPath(structuredPath);
 
       if (this.isManifestBuilded) {
         this.removePrimitiveValues(manifestSlice);
-        this.updatePrimitiveValues(manifestSlice, sources, path);
+        this.updatePrimitiveValues(manifestSlice, path);
       } else {
         Object.assign(manifestSlice, value);
         this.sourceMap[path].value = null;
@@ -499,7 +500,6 @@ export class Parser {
   };
 
   mountEachObject = function({
-    source,
     path,
     structuredPath,
     sourceUri,
@@ -507,9 +507,9 @@ export class Parser {
   }) {
     this.changes.add(path);
 
-    if (!this.sourceMap[path]) this.createSourceMap(path, null, structuredPath);
+    if (!this.sourceMap[path]) this.createSourceMap(path, structuredPath);
 
-    this.pushObjectToSourceMap(source, path, sourceUri, parents);
+    this.pushObjectToSourceMap(path, sourceUri, parents);
 
     if (!this.mergeMap[getStorePath(path)]) {
       this.pushToMergeMap({ path, sourceUri });
@@ -642,15 +642,12 @@ export class Parser {
   // ********************************* HANDLERS *********************************
   // ****************************************************************************
 
-  getParserData() {
+  getSourceData() {
     return {
       rootImports: this.rootImports,
       imports: this.imports,
       sources: this.sources,
-      sourceMap: this.sourceMap,
-      mergeMap: this.mergeMap,
-      manifest: this.manifest,
-      isManifestBuilded: this.isManifestBuilded
+      sourceMap: this.sourceMap
     };
   }
 
