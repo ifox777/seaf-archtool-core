@@ -355,12 +355,11 @@
               };
               return this.loading = false;
             }
-            formatedHeaders[value].save = {
-              path: this.createURIByPath(save.path)
-            };
             this.tableOptions.editable = true;
           }
-
+          if (save?.path) {
+            formatedHeaders[value].save.path = this.createURIByPath(save.path);
+          }
           const cellStyles = {};
           if (width) {
             cellStyles.minWidth = width;
