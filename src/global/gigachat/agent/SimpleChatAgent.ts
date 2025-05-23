@@ -16,7 +16,6 @@ export class SimpleChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
   gigachat: GigaChat;
   pullData: PullDataFn;
-  gigachatOptions: GigachatOptionsFn;
 
   constructor(sessionManager: SessionStorageRepository, pullData: PullDataFn, gigachatOptions: GigachatOptionsFn) {
     this.sessionManager = sessionManager;

@@ -170,18 +170,6 @@
         console.log('Initialized toggles:', this.toggles);
       }
     },
-    beforeDestroy() {
-      // Сохраняем все состояния чатов перед уничтожением компонента
-      this.toggles.forEach(toggle => {
-        if (toggle.sessionId) {
-          try {
-            this.chatService.endChat(toggle.sessionId);
-          } catch (error) {
-            console.error('Ошибка при завершении сессии чата:', error);
-          }
-        }
-      });
-    },
     methods: {
       toggleThinking(index) {
         if (this.thinkingCollapsed[index] === undefined) {
