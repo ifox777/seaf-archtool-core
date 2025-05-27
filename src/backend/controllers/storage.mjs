@@ -39,17 +39,6 @@ import {getCurrentRuleId, getCurrentRules} from '../utils/rules.mjs';
 
 const LOG_TAG = 'controller-storage';
 
-function createRelativeUri(url, baseURL){
-    let result = url;
-    if(url.startsWith('@')) {
-        const basePath = baseURL.split('@')[1];
-        const nestingDeep = basePath.split('/').length - 1;
-        const relativePath = url.split('/').slice(1);
-        result = Array(nestingDeep).fill('..').concat(relativePath).join('/');
-    } 
-    return result.split('?')[0];
-}
-
 export default (app) => {
     // Проксирует запрос к хранилищу
     app.get('/core/storage/:hash/*', async function(req, res) {
@@ -62,8 +51,8 @@ export default (app) => {
         const hash = req.params.hash || '$unknown$';
         const url = req.originalUrl.slice(`/core/storage/${hash}/`.length).replace(/\%E2\%86\%90/g, '..');
         //const url = decodeURIComponent(req.params.url);
+        const uri = url.split('?')[0];
         const baseURL = app.storage?.md5Map[hash];
-        const uri = createRelativeUri(url, baseURL);
         logger.log(`Request to storage ${req.originalUrl}`, LOG_TAG, 'debug');
         if (!baseURL || !uri) {
             res.status(403).json({
