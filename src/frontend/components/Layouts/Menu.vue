@@ -30,6 +30,7 @@
       R.Piontik <r.piontik@mail.ru> - 2023
       Rostislav Kabalin <kabalin2009@yandex.ru> - 2022
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 -->
 
 <template>
@@ -55,13 +56,10 @@
           </v-icon>
         </v-list-item-action>
         <v-subheader
-          v-if="item.route === '/problems'"
-          class="menu-item-header error--text"
-          v-on:click="onClickMenuItem(item)">
-          {{ item.title }} ({{ problemsCount }})
-        </v-subheader>
-        <v-subheader v-else class="menu-item-header">
-          <v-btn class="menu-item-link" v-bind:href="item.route" v-on:click.prevent="onClickMenuItem(item)">{{ item.title }}</v-btn>
+          v-bind:class="['menu-item-header', item.route === '/problems' ? 'error--text' : '']"
+          v-on:mousedown="onMenuItemMouseDown($event, item)">
+          {{ item.title }}
+          <template v-if="item.route === '/problems'"> ({{ problemsCount }})</template>
         </v-subheader>
         <v-list-item-action v-if="item.icon" class="menu-item-action menu-item-ico">
           <v-icon>{{ item.icon }}</v-icon>
@@ -221,20 +219,34 @@
         return true;
       },
       isMenuItemSelected(item) {
-        return (item.route === this.currentRoute.fullPath) || (item.route === this.currentRoute.path);
+        return (item.route === this.currentRoute.fullPath) ||
+          (item.route === decodeURI(this.currentRoute.fullPath)) ||
+          (item.route === this.currentRoute.path);
       },
       onClickMenuExpand(item) {
         this.$set(this.expands, item.location, !this.expands[item.location]);
       },
-      onClickMenuItem(item) {
-        if (item.route)
-          if (uri.isExternalURI(item.route)) {
-            window.open(item.route, '_blank');
-          } else {
-            this.$router.push({ path: item.route }).catch(() => null);
-          }
-        else
-          this.onClickMenuExpand(item);
+      //отрабатывает при клике на элементе меню
+      onMenuItemMouseDown(event, item) {
+        if (event.button === 1) {
+          // Средняя кнопка мыши (колесико)
+          // не активировать скролл
+          event.preventDefault();
+          // открыть в новой вкладке
+          const routeData = this.$router.resolve(item.route);
+          window.open(routeData.href, '_blank');
+        }
+        else if (event.button === 0) {
+          // Левая кнопка мыши — обычный переход
+          if (item.route)
+            if (uri.isExternalURI(item.route)) {
+              window.open(item.route, '_blank');
+            } else {
+              this.$router.push({path: item.route}).catch(() => null);
+            }
+          else
+            this.onClickMenuExpand(item);
+        }
       },
       getLevel(item) {
         return item.route.split('/').length;
@@ -256,6 +268,7 @@
 }
 
 .menu-item-header {
+  flex-grow: 1;
   line-height: 14px;
   height: auto !important;
   min-height: 32px;
@@ -302,5 +315,10 @@
 
 .menu-item .menu-item-header :deep(.menu-item-link) .v-ripple__container {
   display: none;
+}
+
+/* Hover только если нет класса menu-item-selected */
+.menu-item:not(.menu-item-selected):hover {
+  background-color: #00987933; /* Светлый оттенок зелёного (на основе #00755D) */
 }
 </style>
