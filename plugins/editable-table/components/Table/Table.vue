@@ -124,7 +124,9 @@
               v-else-if="filterable"
               v-model.trim="filters[headerID]"
               v-bind:type="type"
-              v-bind:items="options" />
+              v-bind:items="options"
+              v-bind:header-i-d="headerID"
+              v-bind:row-i-d="rowID" />
           </td>
         </tr>
 
@@ -260,7 +262,9 @@
               v-else-if="filterable"
               v-model.trim="filters[headerID]"
               v-bind:type="type"
-              v-bind:items="options" />
+              v-bind:items="options"
+              v-bind:header-i-d="headerID"
+              v-bind:row-i-d="rowID" />
           </td>
           <!-- ************* ITEMS ************* -->
           <td
