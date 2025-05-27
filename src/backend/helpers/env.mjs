@@ -46,7 +46,7 @@ const SMARTANTS_PATH = process.env.VUE_APP_DOCHUB_SMART_ANTS_PATH ?? 'smartants/
 const SMARTANTS_BASE = new URL(SMARTANTS_PATH, process.env.VUE_APP_DOCHUB_SMART_ANTS_ADDRESS ?? 'http://127.0.0.1');
 SMARTANTS_BASE.port = process.env.VUE_APP_DOCHUB_SMART_ANTS_PORT ?? 3040;
 
-const manifestOnBitbucket = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.startsWith('bitbucket:');
+const manifestOnBitbucket = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST?.startsWith('bitbucket:') ?? false;
 const MAX_REQUEST_ATTEMPTS = process.env.VUE_APP_DOCHUB_MAX_REQUEST_REPEAT_ATTEMPTS ?? manifestOnBitbucket ? 3 : 0;
 const MAX_HTTP_SOCKETS = process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS ?? manifestOnBitbucket ? 100 : undefined;
 

@@ -21,7 +21,7 @@
 */
 
 export function checkRepositoryAPI(req, res, next) {
-  const [protocol] = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST.split(':');
+  const [protocol] = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST?.split(':') ?? [];
 
   if (protocol === 'bitbucket') {
     next();
