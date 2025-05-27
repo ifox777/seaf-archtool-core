@@ -16,20 +16,24 @@ export class SimpleChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
   gigachat: GigaChat;
   pullData: PullDataFn;
+  gigachatOptions: GigachatOptionsFn;
 
   constructor(sessionManager: SessionStorageRepository, pullData: PullDataFn, gigachatOptions: GigachatOptionsFn) {
     this.sessionManager = sessionManager;
-    this.gigachat = new GigaChat(gigachatOptions({
-      timeout: 600,
-      model: 'GigaChat'
-    }));
     this.pullData = pullData;
+    this.gigachatOptions = gigachatOptions;
   }
 
   type: AgentType = 'simple';
   description: string = 'Простой RAG на GigaChat';
 
   async startNewChat(systemPrompt: string, config: AgentConfig): Promise<string> {
+    if(!this.gigachat) {
+      this.gigachat = new GigaChat(await this.gigachatOptions({
+        timeout: 600,
+        model: 'GigaChat'
+      }));
+    }
     if (config.jsonataQuery) {
       logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
       systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery);

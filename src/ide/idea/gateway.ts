@@ -19,38 +19,28 @@
   Contributors:
       Navasardyan Suren, Sber - 2023
       R.Piontik <r.piontik@mail.ru> - 2024
+      Alexander Romashin, Sber - 2025
 */
 
 import env, { Plugins } from '@front/helpers/env';
 const listeners = {};
 
 if (env.isPlugin(Plugins.idea)) {
-  setInterval(() => {
-    window.$PAPI.messagePull().then((message) => {
-      if (message?.data) {
-        for (const action in message.data) {
-          (listeners[action] || []).forEach((listener) => {
-            listener(message.data[action]);
-          });
-        }
+  window.$PAPI.gatewayCallback = (message) => {
+    if (message?.data) {
+      for (const action in message.data) {
+        (listeners[action] || []).forEach((listener) => {
+          listener(message.data[action]);
+        });
       }
-    });
-  }, 300);
+    }
+  };
 }
 
 if (env.isPlugin(Plugins.vscode)) {
   window.addEventListener('message', (event) => {
-    const { command, content } = event?.data;
-
-    if (command === 'update-source-file') {
-      for (const action in content) {
-        (listeners[action] || []).forEach((listener) => {
-          listener(content[action]);
-        });
-      }
-    }
-
-    if (command === 'navigate') {
+    const {command, content} = event?.data;
+    if (['update-source-file', 'navigate'].includes(command)) {
       for (const action in content) {
         (listeners[action] || []).forEach((listener) => {
           listener(content[action]);
@@ -61,13 +51,13 @@ if (env.isPlugin(Plugins.vscode)) {
 }
 
 export default {
-	appendListener(action, listener) {
-		const arr = listeners[action] = (listeners[action] || []);
-		arr.push(listener);
-	},
-	removeListener(action, listener) {
-		const arr = listeners[action] = (listeners[action] || []);
-		const index = arr.indexOf(listener);
-		if (index >=0 ) arr.splice(index, 1);
-	}
+  appendListener(action, listener) {
+    const arr = listeners[action] = (listeners[action] || []);
+    arr.push(listener);
+  },
+  removeListener(action, listener) {
+    const arr = listeners[action] = (listeners[action] || []);
+    const index = arr.indexOf(listener);
+    if (index >= 0) arr.splice(index, 1);
+  }
 };
