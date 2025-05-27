@@ -50,7 +50,7 @@
         v-bind:params="currentParams"
         v-bind:profile="profile"
         v-bind:path="currentPath"
-        v-bind:get-content="getContent"
+        v-bind:get-content="getContentForPlugin"
         v-bind:put-content="putContent"
         v-bind:to-print="isPrintVersion"
         v-bind:event-bus="eventBus"
@@ -278,9 +278,6 @@
       resolvePath() {
         if (this.path === '$URL$') return this.$router.history.current.path;
         return this.profile?.$base || this.path;
-      },
-      getContent(url) {
-        return this.getContentForPlugin(this.isPlugin ? url : `@/${url.split('@')[1]}`);
       },
       // Провайдер контента файлов для плагинов
       //  url - прямой или относительный URL к файлу

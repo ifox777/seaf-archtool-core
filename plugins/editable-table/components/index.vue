@@ -103,7 +103,6 @@
 <script>
   import yaml from 'yaml';
   import env, { Plugins } from '@front/helpers/env';
-  import uriTool from '@front/helpers/uri';
   import Spinner from '@front/components/Controls/Spinner.vue';
   import Table from './Table/Table.vue';
   import MassDataFillCard from './MassDataFillCard.vue';
@@ -357,9 +356,6 @@
             }
             this.tableOptions.editable = true;
           }
-          if (save?.path) {
-            formatedHeaders[value].save.path = this.createURIByPath(save.path);
-          }
           const cellStyles = {};
           if (width) {
             cellStyles.minWidth = width;
@@ -431,17 +427,6 @@
         this.tableData = tableData;
         this.tableHeaders = formatedHeaders;
         this.loading = false;
-      },
-
-      createURIByPath(path) {
-        let baseURI;
-        if(env.isBackendMode()) {
-          if(path.startsWith('@')) path = path.split('/').slice(1).join('/');
-          baseURI = env.rootManifest;
-        } else {
-          baseURI = uriTool.getBaseURIOfPath(this.profile?.$base);
-        }
-        return uriTool.makeURIByBaseURI(path, baseURI);
       },
 
       async getDataFromFile(path) {
