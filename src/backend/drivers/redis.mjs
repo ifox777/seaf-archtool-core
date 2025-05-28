@@ -29,6 +29,7 @@
   Contributors:
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2024
 	  R.Piontik <r.piontik@mail.ru> - 2023
+	  Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 */
 
 // Обеспечивает подключение к Redis
@@ -46,5 +47,13 @@ export default async function() {
     client.on('error', err => logger.error(`Error of redis client: ${err.toString()}`, LOG_TAG));
     await client.connect();
     logger.log('Redis client is enabled', LOG_TAG, 'info');
+    if (process.env.VUE_APP_DOCHUB_REDIS_DEL) {
+      const delCommand = process.env.VUE_APP_DOCHUB_REDIS_DEL;
+      client.del = async function(keys) {
+        const keysArray = Array.isArray(keys) ? keys : [keys];
+        await this.sendCommand([delCommand, ...keysArray]);
+      };
+      logger.log(`Redis del command is overridden by ${delCommand}.`, LOG_TAG, 'info');
+    }
     return client;
 }
