@@ -22,6 +22,8 @@ declare var DochubVsCodeExt: {
       DOCHUB_IDE_BITBUCKET_URL?: string,  // bitbacket сервер для режима IDE
       DOCHUB_IDE_PERSONAL_TOKEN?: string, // персональный токен для gitlab/bitbacket
     };
+    gigachatCredential: string;
+    gigachatScope: string;
   }
 };
 
@@ -43,6 +45,8 @@ declare var DocHubIDEACodeExt: {
       DOCHUB_IDE_BITBUCKET_URL?: string,  // bitbacket сервер для режима IDE
       DOCHUB_IDE_PERSONAL_TOKEN?: string, // персональный токен для gitlab/bitbacket
     };
+    gigachatCredential: string;
+    gigachatScope: string;
   }
 };
 

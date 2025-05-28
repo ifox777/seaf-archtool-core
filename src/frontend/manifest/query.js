@@ -46,7 +46,7 @@ jsonataDriver.getDatasetDriver = () => datasets();
 // Возвращает тело запроса в зависимости от платформы развертывания
 function resolveJSONataRequest(ID, params) {
     let result = null;
-    if (env.isBackendMode()) {
+    if (env.isBackendMode) {
         result = `backend://jsonata/${encodeURIComponent(ID)}`;
         params && (result += `?params=${encodeURIComponent(JSON.stringify(params))}`);
     } else {
@@ -55,7 +55,7 @@ function resolveJSONataRequest(ID, params) {
     return result;
 }
 
-const perfLogger = env.isPerfLoggerEnabled() ? new PerformanceLogger(logger) : null;
+const perfLogger = env.isPerfLoggerEnabled ? new PerformanceLogger(logger) : null;
 
 const queryDriver = {
     driver: jsonataDriver,
@@ -79,18 +79,18 @@ const queryDriver = {
                             url.searchParams.set(param.field, JSON.stringify(newValue));
                         });
                         result = (await requests.request(url)).data;
-                    } else if (!context && env.isBackendMode()) {
+                    } else if (!context && env.isBackendMode) {
                         let url = `backend://jsonata/${encodeURIComponent(expression)}`;
                         url += `?params=${encodeURIComponent(JSON.stringify(params || null))}`;
                         url += `&subject=${encodeURIComponent(JSON.stringify(self_ || null))}`;
                         result = (await requests.request(url)).data;
                     } else {
-                        !this.expOrigin && (this.expOrigin = this.driver.expression(expression, self_, params, isTrace || env.isTraceJSONata(), funcs));
+                        !this.expOrigin && (this.expOrigin = this.driver.expression(expression, self_, params, isTrace || env.isTraceJSONata, funcs));
                         result = await this.expOrigin.evaluate(context || window.Vuex.state.manifest || {});
                     }
                 } catch (e) {
                     let message = null;
-                    if (env.isBackendMode() && e?.request?.response) {
+                    if (env.isBackendMode && e?.request?.response) {
                         const content = typeof e?.request?.response === 'object' ? e?.request?.response : JSON.parse(e?.request?.response);
                         message = content.message;
                         // eslint-disable-next-line no-console

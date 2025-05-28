@@ -604,7 +604,7 @@
             return slicedData;
           })
           .then((updatedSlicedData) => {
-            if (env.isBackendMode()) {
+            if (env.isBackendMode) {
               return this.putContent(updatedSlicedData);
             }
             for (let path in updatedSlicedData) {

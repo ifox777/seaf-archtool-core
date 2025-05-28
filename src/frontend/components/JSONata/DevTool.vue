@@ -147,7 +147,7 @@
     },
     data() {
       return {
-        isLogFuncAvailable: !env.isBackendMode(),
+        isLogFuncAvailable: !env.isBackendMode,
         query: cookie.get(COOKIE_NAME_QUERY) || localStorage.getItem('query_id') || '"Здесь введите JSONata запрос."',
         error: null,
         observer: null, // Таймер отложенного исполнения запросов
@@ -281,7 +281,7 @@
         cookie.set(COOKIE_NAME_QUERY, this.query, 365);
         this.error = null;
         this.logItems = [];
-        if (env.isBackendMode() && this.origin) {
+        if (env.isBackendMode && this.origin) {
           const origin = this.origin.length > 1
             ? this.origin.reduce((acc, ele) => {acc[ele] = ele; return acc;} ,{})
             : this.origin[0];
@@ -311,7 +311,7 @@
         if (this.autoExec || force) {
           this.observer = setTimeout(async() => {
             this.observer = null;
-            if (this.origin && !env.isBackendMode()) {
+            if (this.origin && !env.isBackendMode) {
               this.origin.length > 1 ?
                 this.doExecute(
                   await Promise.all(this.origin.map(async(origin) => {

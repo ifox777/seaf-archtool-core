@@ -450,7 +450,7 @@ export default {
 		async reloadRootManifest(_context, payload) {
             console.log('reload root manifest');
 			// Если работаем в режиме backend, берем все оттуда
-			if (env.isBackendMode()) {
+			if (env.isBackendMode) {
 				storageManager.onStartReload();
 				storageManager.onReloaded({
 					manifest: Object.freeze({}),

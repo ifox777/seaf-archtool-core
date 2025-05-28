@@ -116,7 +116,7 @@
     },
     computed: {
       isRolesMode() {
-        return env.isRolesMode();
+        return env.isRolesMode;
       },
       gotoIconShow() {
         return env.isPlugin() && this.$route.name === 'entities';

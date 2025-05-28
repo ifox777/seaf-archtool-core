@@ -281,7 +281,7 @@
         let originContext;
         // метод getData() хелпера датасет-драйвера в режиме бекенда не пересылает контекст,
         // из-за чего передача датасета выглядит по-разному в двух режимах.
-        if (env.isBackendMode()) {
+        if (env.isBackendMode) {
           subject.origin = origins;
           subject.separateDatasets = true;
         } else {

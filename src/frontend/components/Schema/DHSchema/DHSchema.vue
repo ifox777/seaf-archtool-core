@@ -188,10 +188,10 @@
         const params = {
           grid, styles, nodes, links, trackWidth, distance, direction, height, symbols, wrap, isDebug
         };
-        if (env.smartantsMode() !== 'front') {
+        if (env.smartantsMode !== 'front') {
           params.availableWidth = availableWidth;
           compressor.encodeBase64(JSON.stringify(params))
-            .then((query) => requests.request(`${env.backendURL()}/smartants/${encodeURIComponent(query)}`))
+            .then((query) => requests.request(`${env.backendURL}/smartants/${encodeURIComponent(query)}`))
             .then(({ data }) => success(data.graph))
             .catch((err) => reject(err));
         } else {

@@ -68,7 +68,7 @@ export default function() {
         };
       },
       pathResolver(path) {
-        if (env.isBackendMode())
+        if (env.isBackendMode)
           throw `pathResolver is not correct call for backend mode ... [${path}]`;
         const state = window.Vuex.state;
         return {
@@ -83,7 +83,7 @@ export default function() {
       },
       // Драйвер запросов JSONata
       jsonataDriver: query,
-      performanceLogger: env.isPerfLoggerEnabled() ? new PerformanceLogger(logger) : null,
+      performanceLogger: env.isPerfLoggerEnabled ? new PerformanceLogger(logger) : null,
       async parseSource(context, data, subject, params, baseURI) {
         const sourceType = source.type(data);
         if (sourceType === 'id' && env.isPlugin()) {
@@ -98,7 +98,7 @@ export default function() {
       // Переопределяем метод получения данных для работы с бэком
       getDataOriginal: datasetDriver.getData,
       async getData(context, subject, params, baseURI) {
-        if (env.isBackendMode()) {
+        if (env.isBackendMode) {
           //todo: Нужно разобраться с первопричиной, почему передаётся объект целиком
           // subject.source = `$backend/${md5(subject.source)}`;
           // const query = encodeURIComponent(JSON.stringify(subject));
@@ -111,7 +111,7 @@ export default function() {
       },
       getReleaseData: datasetDriver.releaseData,
       async releaseData(path, params) {
-        if (env.isBackendMode()) {
+        if (env.isBackendMode) {
           let url = `backend://release-data-profile/${encodeURIComponent(path)}`;
           url += `?params=${encodeURIComponent(JSON.stringify(params || null))}`;
           return (await requests.request(url)).data;

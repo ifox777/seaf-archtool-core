@@ -6,8 +6,8 @@ export const gigachatOptions = async (options?: GigaChatClientConfig): Promise<G
   const { port } = await window.$PAPI.startGigachatProxy()
   return {
     ...options,
-    credentials: env.dochub.VUE_APP_GIGACHAT_CREDENTIAL,
-    scope: env.dochub.VUE_APP_GIGACHAT_SCOPE,
+    credentials: env.gigachatCredential,
+    scope: env.gigachatScope,
     dangerouslyAllowBrowser: true,
     authUrl: `http://localhost:${port}/oauth`,
     baseUrl: `http://localhost:${port}`

@@ -73,7 +73,7 @@ axios.interceptors.request.use(async(params) => {
 	if (env.cache) {
 		await requestCacheInterceptor(params);
 	}
-  if (env.backendURL() && (new URL(params.url)).host === (new URL(env.backendURL())).host) {
+  if (env.backendURL && (new URL(params.url)).host === (new URL(env.backendURL)).host) {
     const accessToken = await oidcClient.getAccessToken();
     params.headers.common.Authorization = 'Bearer ' + accessToken;
   }
@@ -183,7 +183,7 @@ export default {
 		const finalURl = url && url.toString();
 		if (finalURl && finalURl.startsWith('backend://')) {
 			try {
-				return (new URL(finalURl.slice(10), env.backendFileStorageURL()));
+				return (new URL(finalURl.slice(10), env.backendFileStorageURL));
 			} catch (e) {
 				throw new Error(e);
 			}
@@ -193,7 +193,7 @@ export default {
 	},
 
 	encodeRelPath(path) {
-		if (!env.isBackendMode()) return path;
+		if (!env.isBackendMode) return path;
 		const struct = path.split('?');
 		struct[0] = struct[0].replace(/\.\./g, '%E2%86%90');
 		return struct.join('?');
