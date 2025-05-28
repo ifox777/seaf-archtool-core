@@ -22,7 +22,7 @@
 
 <template>
   <div class="selector" v-on:click="onWrapperClick">
-    <button ref="dropdownButton" class="button" v-bind:disabled="header?.disabled" v-on:click="onButtonClick">
+    <button ref="dropdownButton" class="button" v-bind:disabled="disabled" v-on:click="onButtonClick">
       <v-icon medium class="button__icon mdi mdi-menu-down" v-bind:class="{ button__icon_open: isSelectOpen }" />
     </button>
     <div class="selector__visibile-container" />
@@ -34,7 +34,7 @@
         class="selected-list__item"
         v-bind:style="stylesToApply[ind]">
         <button
-          v-if="!header?.disabled"
+          v-if="!disabled"
           class="selected-list__button"
           icon
           v-on:click.stop="() => onRemoveItem(selectId)">
@@ -45,7 +45,7 @@
     </div>
 
     <div
-      v-if="!header?.disabled && isSelectOpen"
+      v-if="isSelectOpen"
       v-click-outside="onOutsideClick"
       class="selector__options-wrapper"
       v-on:click.stop>
@@ -99,6 +99,10 @@
       },
       styles: {
         type: Object,
+        required: true
+      },
+      disabled: {
+        type: Boolean,
         required: true
       }
     },
@@ -189,7 +193,7 @@
         this.onButtonClick();
       },
       onButtonClick() {
-        this.isSelectOpen = true;
+        if(!this.disabled) this.isSelectOpen = true;
       },
       onOutsideClick() {
         this.isSelectOpen = false;
