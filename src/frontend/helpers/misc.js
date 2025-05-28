@@ -73,7 +73,6 @@ const getAsyncApiContext = function(isSwagger) {
 
     requests.request(this.url, undefined, params)
       .then((response) => {
-        console.log('response', response);
         if (isSwagger) {
           this.data = response.data;
           this.swaggerRender();
