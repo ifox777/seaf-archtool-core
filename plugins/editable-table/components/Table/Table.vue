@@ -119,14 +119,15 @@
               v-if="filterable && type === 'checkbox'"
               v-model="filters[headerID]"
               v-bind:type="'select'"
+              v-bind:disabled="false"
               v-bind:items="selectCheckboxOptions" />
             <table-cell
               v-else-if="filterable"
               v-model.trim="filters[headerID]"
               v-bind:type="type"
+              v-bind:disabled="false"
               v-bind:items="options"
-              v-bind:header-i-d="headerID"
-              v-bind:row-i-d="rowID" />
+              v-bind:header-i-d="headerID" />
           </td>
         </tr>
 
@@ -257,11 +258,13 @@
               v-model="filters[headerID]"
               class="cell_checbox-selector"
               v-bind:type="'select'"
+              v-bind:disabled="false"
               v-bind:items="selectCheckboxOptions" />
             <table-cell
               v-else-if="filterable"
               v-model.trim="filters[headerID]"
               v-bind:type="type"
+              v-bind:disabled="false"
               v-bind:items="options"
               v-bind:header-i-d="headerID"
               v-bind:row-i-d="rowID" />

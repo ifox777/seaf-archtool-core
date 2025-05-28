@@ -36,6 +36,7 @@
 
     <dh-select
       v-else-if="type === 'select' || type === 'multiple-select'"
+      v-bind:disabled="disabled"
       v-bind:header-i-d="headerID"
       v-bind:options="items"
       v-bind:multiple="type === 'multiple-select'"
@@ -104,7 +105,8 @@
       },
       rowID: {
         type: String,
-        required: true
+        required: false,
+        default: () => null
       },
       type: {
         type: String,
@@ -118,8 +120,7 @@
       },
       disabled: {
         type: Boolean,
-        required: false,
-        default: () => false
+        required: true
       },
       styles: {
         type: Object,
