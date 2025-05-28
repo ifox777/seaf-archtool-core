@@ -1,6 +1,5 @@
 /*
   Copyright (C) 2021 owner Roman Piontik R.Piontik@mail.ru
-
   Copyright (C) 2022 Sber
 
   Licensed under the Apache License, Version 2.0 (the "License");
@@ -32,6 +31,7 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
       Nikolay Temnyakov <temnjakovn@gmail.com>, Sber - 2024
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 */
 
 import './helpers/env.mjs';
@@ -46,6 +46,7 @@ import controllerEntity from './controllers/entity.mjs';
 import controllerSmartants from './controllers/smartants.mjs';
 import controllerLogger from './controllers/logger.mjs';
 import controllerProbes from './controllers/probes.mjs';
+import middlewareHeaders from './middlewares/headers.mjs';
 import middlewareAccess from './middlewares/access.mjs';
 import manifestMutator from './controllers/manifestMutator.mjs';
 import recorder from './utils/logger/perf-recorder.mjs';
@@ -67,6 +68,9 @@ middlewareAccess(app);
 
 // Подключаем контролер доступности
 controllerProbes(app);
+
+// Управляем заголовками
+middlewareHeaders(app);
 
 // Основной цикл приложения
 const mainLoop = async function() {

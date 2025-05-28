@@ -28,8 +28,9 @@
 
   Contributors:
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
-	  R.Piontik <r.piontik@mail.ru> - 2023
+	    R.Piontik <r.piontik@mail.ru> - 2023
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 */
 
 // Подключаем переменные среды
@@ -37,6 +38,8 @@ import path from 'path';
 import os from 'os';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import process from 'node:process';
+
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -49,6 +52,20 @@ SMARTANTS_BASE.port = process.env.VUE_APP_DOCHUB_SMART_ANTS_PORT ?? 3040;
 const manifestOnBitbucket = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST?.startsWith('bitbucket:') ?? false;
 const MAX_REQUEST_ATTEMPTS = process.env.VUE_APP_DOCHUB_MAX_REQUEST_REPEAT_ATTEMPTS ?? manifestOnBitbucket ? 3 : 0;
 const MAX_HTTP_SOCKETS = process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS ?? manifestOnBitbucket ? 100 : undefined;
+
+const eTagUsage = (() => {
+  const ETagUsageValues = ['ON', 'OFF', 'STATIC', 'API']; // Value with index 0 is default
+  const value = (process.env.VUE_APP_DOCHUB_ETAG || ETagUsageValues[0]).toUpperCase();
+  if (ETagUsageValues.includes(value)) {
+    return value;
+  } else {
+    return ETagUsageValues[0];
+  }
+})();
+
+export const hasStaticEtag = ['ON', 'STATIC'].includes(eTagUsage);
+export const hasAPIEtag = ['ON', 'API'].includes(eTagUsage);
+
 
 global.$paths = {
     public: path.resolve(__dirname, '../../../public/'),

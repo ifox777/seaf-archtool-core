@@ -17,8 +17,9 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber
 
   Contributors:
-      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 */
 
 import './helpers/env.mjs';
@@ -30,6 +31,7 @@ import controllerCore from './controllers/core.mjs';
 import controllerStorage from './controllers/storage.mjs';
 import controllerEntity from './controllers/entity.mjs';
 import middlewareAccess from './middlewares/access.mjs';
+import middlewareHeaders from './middlewares/headers.mjs';
 import cluster from 'node:cluster';
 import {Worker} from 'node:worker_threads';
 import storeManager from './storage/manager.mjs';
@@ -81,6 +83,9 @@ async function applyManifest(app, manifest) {
 
     // Статические ресурсы
     controllerStatic(app);
+
+    // Управляем заголовками
+    middlewareHeaders(app);
 }
 
 function startClusterWorker(app, serverPort, cache) {
