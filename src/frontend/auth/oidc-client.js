@@ -48,7 +48,12 @@ export default {
     async signinCallback() {
       try {
         const user = await window.OidcUserManager.signinCallback();
-        window.location.href = user?.state || `${window.origin}/main`;
+
+        if (user?.state) {
+          window.location.href = user?.state || `${window.origin}/main`;
+        } else {
+          window.location.reload();
+        }
       } catch (err) {
         // eslint-disable-next-line no-console
         console.error('Signin callback error:', err);

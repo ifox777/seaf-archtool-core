@@ -260,7 +260,7 @@
               class="cell_checbox-selector"
               v-bind:type="'select'"
               v-bind:disabled="false"
-              v-bind:items="selectCheckboxOptions" 
+              v-bind:items="selectCheckboxOptions"
               v-bind:header-i-d="headerID" />
             <table-cell
               v-else-if="filterable"
