@@ -1,3 +1,40 @@
+/*
+  Copyright (C) 2021 owner Roman Piontik R.Piontik@mail.ru
+
+  Copyright (C) 2022 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  In any derivative products, you must retain the information of
+  owner of the original code and provide clear attribution to the project
+
+  https://dochub.info
+
+  The use of this product or its derivatives for any purpose cannot be a secret.
+
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      R.Piontik <r.piontik@mail.ru>
+
+  Contributors:
+      Navasardyan Suren, Sber - 2023
+      Romasha <r.piontik@mail.ru> - 2021
+      Nikolay Temnyakov <temnjakovn@gmail.com>, Sber - 2024
+      Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
+*/
+
 import config from '@front/config';
 import cookie from 'vue-cookie';
 // import GitHelper from '../helpers/gitlab';
@@ -20,6 +57,16 @@ const axios = require('axios');
 const NET_CODES_ENUM = {
     NOT_FOUND: 404
 };
+
+let currentScrollY = 0;
+function setScroll(scrollY) {
+    if(scrollY === 0) return;
+    currentScrollY = 0;
+    setTimeout(() => {
+        window.scrollTo(0, scrollY);
+        if(window.scrollY === 0) setScroll(scrollY);
+    }, 100);
+}
 
 export default {
 	modules: {
@@ -174,6 +221,8 @@ export default {
                 console.info('TIME OF FULL RELOAD = ', (Number.parseFloat((Date.now() - tickCounter) / 1000)).toFixed(4));
                 // eslint-disable-next-line no-console
                 console.info('MEMORY STATUS ', window?.performance?.memory);
+
+                setScroll(currentScrollY);
             };
 
             storageManager.onStartReload = () => {
@@ -185,6 +234,8 @@ export default {
                 errors.missing_files = null;
                 errors.package = null;
                 errors.core = null;
+
+                currentScrollY = window.scrollY;
 
                 context.commit('setNoInited', null);
                 context.commit('setIsReloading', true);

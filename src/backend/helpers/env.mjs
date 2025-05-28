@@ -1,3 +1,37 @@
+/*
+  Copyright (C) 2021 owner Roman Piontik R.Piontik@mail.ru
+
+  Copyright (C) 2022 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  In any derivative products, you must retain the information of
+  owner of the original code and provide clear attribution to the project
+
+  https://dochub.info
+
+  The use of this product or its derivatives for any purpose cannot be a secret.
+
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      R.Piontik <r.piontik@mail.ru>
+
+  Contributors:
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+	  R.Piontik <r.piontik@mail.ru> - 2023
+      Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
+*/
+
 // Подключаем переменные среды
 import path from 'path';
 import os from 'os';
@@ -11,6 +45,10 @@ const __dirname = path.dirname(__filename);
 const SMARTANTS_PATH = process.env.VUE_APP_DOCHUB_SMART_ANTS_PATH ?? 'smartants/';
 const SMARTANTS_BASE = new URL(SMARTANTS_PATH, process.env.VUE_APP_DOCHUB_SMART_ANTS_ADDRESS ?? 'http://127.0.0.1');
 SMARTANTS_BASE.port = process.env.VUE_APP_DOCHUB_SMART_ANTS_PORT ?? 3040;
+
+const manifestOnBitbucket = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST?.startsWith('bitbucket:') ?? false;
+const MAX_REQUEST_ATTEMPTS = process.env.VUE_APP_DOCHUB_MAX_REQUEST_REPEAT_ATTEMPTS ?? manifestOnBitbucket ? 3 : 0;
+const MAX_HTTP_SOCKETS = process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS ?? manifestOnBitbucket ? 100 : undefined;
 
 global.$paths = {
     public: path.resolve(__dirname, '../../../public/'),
@@ -50,6 +88,11 @@ global.$smartants = {
     baseUrl: SMARTANTS_BASE,
     maxWorkers: process.env.VUE_APP_DOCHUB_SMART_ANTS_MAX_THREADS ?? Math.max(os.cpus().length - 2, 1),
     workerTimeout: process.env.VUE_APP_DOCHUB_SMART_ANTS_WORKER_TIMEOUT ?? 50000
+};
+
+global.$httpRepeater = {
+    maxRetries: MAX_REQUEST_ATTEMPTS,
+    maxSockets: MAX_HTTP_SOCKETS
 };
 
 export default dotenv;

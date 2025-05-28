@@ -1,3 +1,25 @@
+/*
+  Copyright (C) 2023 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
+
+  Contributors:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+*/
+
 import cache from '../services/cache.mjs'; // Сервис управления кэшем
 
 import {
@@ -21,12 +43,8 @@ class SourceItem {
 }
 
 export class Parser {
-  constructor(params = {}) {
-    const { request } = params;
-
+  constructor() {
     this.parserVersion = 'v3';
-
-    this.request = request;
 
     this.rootImports = [];
     this.imports = [];
@@ -82,16 +100,10 @@ export class Parser {
   // ********************************* ЗАГРУЗКА *********************************
   // ****************************************************************************
 
-  pushRequest = async function(uri) {
-    let request;
-
-    if (this.request) {
-      request = this.request(uri);
-    } else {
-      request = this.onPullSource
-        ? this.onPullSource(uri, '/', this)
-        : this.cache.request(uri, '/');
-    }
+  pushRequest = async function(uri, baseURI) {
+    const request = this.onPullSource
+      ? this.onPullSource(uri,  baseURI ?? '/', this)
+      : this.cache.request(uri, '/');
 
     return new Promise((res, rej) => {
       request
@@ -113,14 +125,14 @@ export class Parser {
     });
   };
 
-  _loadSourceTree({ uri, owner = null, root, sources, imports }) {
-    return this.pushRequest(uri)
+  _loadSourceTree({ uri, baseURI, owner = null, root, sources, imports }) {
+    return this.pushRequest(uri, baseURI)
       .then((data) => {
         imports.push(uri);
 
         const source = new SourceItem({
           owner,
-          uri,
+          uri: baseURI ? cache.makeURIByBaseURI(uri, baseURI): uri,
           data
         });
 
@@ -159,19 +171,19 @@ export class Parser {
       });
   }
 
-  loadSourceTree({ uri, owner = null }) {
+  loadSourceTree({ uri, baseURI, owner = null }) {
     const sources = {};
     const imports = [];
 
     return new Promise((res, rej) => {
       const root = { importStack: 1, res, rej, isRootImport: true };
-      this._loadSourceTree({ uri, owner, root, sources, imports });
+      this._loadSourceTree({ uri, baseURI, owner, root, sources, imports });
     });
   }
 
-  import = async function(uri) {
+  import = async function(uri, baseURI) {
     try {
-      const { sources, imports } = await this.loadSourceTree({ uri });
+      const { sources, imports } = await this.loadSourceTree({ uri, baseURI });
       let startIndex = this.imports.indexOf(uri) + this.imports.length + 1;
       this.imports.splice(startIndex, 0, ...imports);
       Object.assign(this.sources, sources);
@@ -218,7 +230,14 @@ export class Parser {
     parents
   }) => {
     if (callbacks?.eachObject) {
-      callbacks.eachObject({ source, manifest, path, structuredPath, sourceUri, parents });
+      callbacks.eachObject({
+        source,
+        manifest,
+        path,
+        structuredPath,
+        sourceUri,
+        parents
+      });
     }
 
     const params = { source, manifest, path, sourceUri, callbacks, parents };
@@ -294,32 +313,29 @@ export class Parser {
     locations.indexOf(sourceUri) < 0 && locations.push(sourceUri);
   };
 
-  createSourceMap = function(path, parents, structuredPath) {
+  createSourceMap = function(path, structuredPath) {
     this.sourceMap[path] = {
       sources: [],
       path,
       structuredPath,
-      parentPath: parents?.path || null,
-      parentKey: parents?.key || null,
       value: this.isManifestBuilded ? null : {}
     };
   };
 
-  pushObjectToSourceMap = function(source, path, sourceUri, parents) {
-    const sourceItem = { sourceUri, source };
-
+  pushObjectToSourceMap = function(path, sourceUri, parents) {
     const { sources } = this.sourceMap[path];
 
-    sources.push(sourceItem);
+    sources.push(sourceUri);
     sources.sort((a, b) => {
-      const indexA = this.imports.indexOf(a.sourceUri);
-      const indexB = this.imports.indexOf(b.sourceUri);
+      const indexA = this.imports.indexOf(a);
+      const indexB = this.imports.indexOf(b);
       return indexA - indexB;
     });
 
     if (
       !this.isManifestBuilded &&
       parents &&
+      this.sourceMap[parents.path].value && 
       parents.key in this.sourceMap[parents.path].value
     ) {
       delete this.sourceMap[parents.path].value[parents.key];
@@ -328,9 +344,7 @@ export class Parser {
 
   removeObjectFromSourceMap = function(uri, path) {
     this.sourceMap[path].sources = this.sourceMap[path].sources.filter(
-      ({ sourceUri }) => {
-        return sourceUri !== uri;
-      }
+      (sourceUri) => sourceUri !== uri
     );
 
     if (this.sourceMap[path]?.sources.length === 0) {
@@ -354,6 +368,10 @@ export class Parser {
         key: parents.key
       });
     }
+  };
+
+  getSource = function(structuredPath, uri) {
+    return structuredPath.reduce((slice, dir) => slice[dir], this.sources[uri].manifest);
   };
 
   // *********************** ВНЕСЕНИЕ ИЗМЕНИЙ В МАНИФЕСТ ************************
@@ -406,12 +424,14 @@ export class Parser {
     }
   };
 
-  updatePrimitiveValues = function(manifest, sources, path) {
+  updatePrimitiveValues = function(manifest, path) {
+    const { sources, structuredPath } = this.sourceMap[path];
     const result = {};
     const startIndex =
-      sources.findLastIndex(({ source }) => source === null) + 1;
+      sources.findLastIndex(uri => typeof uri === 'object') + 1;
 
-    sources.slice(startIndex).forEach(({ source, sourceUri }) => {
+    sources.slice(startIndex).forEach((sourceUri) => {
+      const source = this.getSource(structuredPath, sourceUri);
       for (let key in source) {
         if (checkIsObject(source[key])) {
           if (key in result) {
@@ -439,19 +459,21 @@ export class Parser {
 
   applyChanges = async function() {
     this.changes.forEach((path) => {
-
-      if (this.sourceMap[path] === undefined || this.sourceMap[path]?.sources?.length === 0) {
+      if (
+        this.sourceMap[path] === undefined ||
+        this.sourceMap[path]?.sources?.length === 0
+      ) {
         this.removeManifestSliceByPath(path); // если есть примитив то не трогаем
         return;
       }
 
-      const { sources, value, structuredPath } = this.sourceMap[path];
+      const { value, structuredPath } = this.sourceMap[path];
 
       const manifestSlice = this.getManifestSliceByPath(structuredPath);
 
       if (this.isManifestBuilded) {
         this.removePrimitiveValues(manifestSlice);
-        this.updatePrimitiveValues(manifestSlice, sources, path);
+        this.updatePrimitiveValues(manifestSlice, path);
       } else {
         Object.assign(manifestSlice, value);
         this.sourceMap[path].value = null;
@@ -477,12 +499,17 @@ export class Parser {
     this.pushToMergeMap({ path: '/', sourceUri });
   };
 
-  mountEachObject = function({ source, path, structuredPath, sourceUri, parents }) {
+  mountEachObject = function({
+    path,
+    structuredPath,
+    sourceUri,
+    parents
+  }) {
     this.changes.add(path);
 
-    if (!this.sourceMap[path]) this.createSourceMap(path, null, structuredPath);
+    if (!this.sourceMap[path]) this.createSourceMap(path, structuredPath);
 
-    this.pushObjectToSourceMap(source, path, sourceUri, parents);
+    this.pushObjectToSourceMap(path, sourceUri, parents);
 
     if (!this.mergeMap[getStorePath(path)]) {
       this.pushToMergeMap({ path, sourceUri });
@@ -615,15 +642,12 @@ export class Parser {
   // ********************************* HANDLERS *********************************
   // ****************************************************************************
 
-  getParserData() {
+  getSourceData() {
     return {
       rootImports: this.rootImports,
       imports: this.imports,
       sources: this.sources,
-      sourceMap: this.sourceMap,
-      mergeMap: this.mergeMap,
-      manifest: this.manifest,
-      isManifestBuilded: this.isManifestBuilded
+      sourceMap: this.sourceMap
     };
   }
 

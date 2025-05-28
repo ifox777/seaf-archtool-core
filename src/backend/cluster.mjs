@@ -1,3 +1,26 @@
+/*
+  Copyright (C) 2023 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      Vladislav Markin <markinvy@yandex.ru>, Sber
+
+  Contributors:
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
+*/
+
 import './helpers/env.mjs';
 import { logger } from './utils/logger/index.mjs';
 import express from 'express';
@@ -162,22 +185,37 @@ if (cluster.isPrimary) {
         spreadReadyz({code: 503, message: {status: 'Loading manifest'}});
 
         manifestLoader.once('message', (result) => {
-            setTimeout(() => {
-                isLoading = false;
-                cache.updateCommandState('ready');
-            }, CHECK_CLUSTER_STATUS_INTERVAL * 2);
+            if (result?.manifestHash) {
+                setTimeout(() => {
+                    isLoading = false;
+                    cache.updateCommandState('ready');
+                }, CHECK_CLUSTER_STATUS_INTERVAL * 2);
 
-            manifestHash = result?.manifestHash;
-            cache.initializeManifest(manifestHash);
-            spreadManifest();
-            spreadReadyz();
+                manifestHash = result.manifestHash;
+                cache.initializeManifest(manifestHash);
+                spreadManifest();
+                spreadReadyz();
+            }
+            if (result.error) {
+                logger.log(`Error reported in manifest loader: ${result.error}`, LOG_TAG, 'error');
+            }
         });
-        manifestLoader.onerror = () => {
-            isLoading = false;
-            manifestLoader.onerror = null;
-            cache.updateCommandState('error');
-            spreadReadyz();
-        };
+        manifestLoader.on('exit', (code) => {
+            if (code === 1) {
+                logger.log('Manifest loader exited with code 1', LOG_TAG, 'error');
+            }
+            if (code !== 0) {
+                if (manifestHash) {
+                    logger.log('Manifest reload attempt failed. Running on the old manifest.', LOG_TAG, 'error');
+                    cache.updateCommandState('ready');
+                    spreadReadyz();
+                    isLoading = false;
+                } else {
+                    logger.log('Manifest loading failed. Exiting.', LOG_TAG, 'error');
+                    process.exit(1);
+                }
+            }
+        });
     };
 
 

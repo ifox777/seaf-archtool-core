@@ -1,3 +1,25 @@
+<!--
+  Copyright (C) 2023 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
+
+  Contributors:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
+-->
+
 <template>
   <div class="wrapper">
     <div class="action-block">
@@ -6,11 +28,24 @@
         <template #activator="{ on, attrs }">
           <v-btn icon fab class="action-button" v-bind="attrs" color="primary" v-on:click="onResetFilters" v-on="on">
             <v-icon medium>
-              mdi-filter-off-outline
+              mdi-filter-remove-outline
             </v-icon>
           </v-btn>
         </template>
-        <span>Добавить строку</span>
+        <span>Очистить фильтр</span>
+      </v-tooltip>
+
+      <v-tooltip v-if="!tableOptions.selection && tableOptions.filtration" bottom>
+        <template #activator="{ on, attrs }">
+          <v-btn icon fab class="action-button" v-bind="attrs" color="primary" v-on:click="onToggleFilterRowVisibility" v-on="on">
+            <v-icon medium>
+              {{ isFiltersRowHidden ? "mdi-filter-outline" : "mdi-filter-off-outline" }}
+            </v-icon>
+          </v-btn>
+        </template>
+        <span>
+          {{ isFiltersRowHidden ? "Показать" : "Скрыть" }}
+        </span>
       </v-tooltip>
     </div>
 
@@ -56,7 +91,7 @@
         </tr>
 
         <!-- ***************************** FILTER ROW ***************************** -->
-        <tr v-if="tableOptions.filtration" class="table__row">
+        <tr v-if="tableOptions.filtration" v-show="!isFiltersRowHidden" class="table__row">
           <!-- ************* RESET ************* -->
           <td v-if="tableOptions.selection" class="cell cell_filter cell_reset-filter">
             <v-btn icon v-on:click="onResetFilters">
@@ -84,12 +119,16 @@
               v-if="filterable && type === 'checkbox'"
               v-model="filters[headerID]"
               v-bind:type="'select'"
-              v-bind:items="selectCheckboxOptions" />
+              v-bind:disabled="false"
+              v-bind:items="selectCheckboxOptions"
+              v-bind:header-i-d="headerID" />
             <table-cell
               v-else-if="filterable"
               v-model.trim="filters[headerID]"
               v-bind:type="type"
-              v-bind:items="options" />
+              v-bind:disabled="false"
+              v-bind:items="options"
+              v-bind:header-i-d="headerID" />
           </td>
         </tr>
 
@@ -127,6 +166,8 @@
             v-bind:style="cellStyles">
             <table-cell
               v-model.trim="row[headerID]"
+              v-bind:header-i-d="headerID"
+              v-bind:row-i-d="rowID"
               v-bind:type="type"
               v-bind:items="options"
               v-bind:disabled="disabled"
@@ -212,18 +253,23 @@
             </div>
           </th>
           <!-- ************* FILTERS ************* -->
-          <td v-if="tableOptions.isFiltareble" class="cell cell_filter" v-bind:style="tableOptions.maxWidth">
+          <td v-if="tableOptions.filtration" v-show="!isFiltersRowHidden" class="cell cell_filter" v-bind:style="tableOptions.maxWidth">
             <table-cell
               v-if="filterable && type === 'checkbox'"
               v-model="filters[headerID]"
               class="cell_checbox-selector"
               v-bind:type="'select'"
-              v-bind:items="selectCheckboxOptions" />
+              v-bind:disabled="false"
+              v-bind:items="selectCheckboxOptions"
+              v-bind:header-i-d="headerID" />
             <table-cell
               v-else-if="filterable"
               v-model.trim="filters[headerID]"
               v-bind:type="type"
-              v-bind:items="options" />
+              v-bind:disabled="false"
+              v-bind:items="options"
+              v-bind:header-i-d="headerID"
+              v-bind:row-i-d="rowID" />
           </td>
           <!-- ************* ITEMS ************* -->
           <td
@@ -233,6 +279,8 @@
             v-bind:style="[tableOptions.maxWidth]">
             <table-cell
               v-model.trim="row[headerID]"
+              v-bind:header-i-d="headerID"
+              v-bind:row-i-d="rowID"
               v-bind:type="type"
               v-bind:items="options"
               v-bind:disabled="disabled"
@@ -288,6 +336,7 @@
     data() {
       return {
         filters: {},
+        isFiltersRowHidden: true,
         selectCheckboxOptions: SELECT_CHECKBOX_OPTIONS,
         sortList: [],
         currentPage: 1
@@ -348,6 +397,10 @@
     },
 
     methods: {
+      onToggleFilterRowVisibility() {
+        this.isFiltersRowHidden = !this.isFiltersRowHidden;
+      },
+
       onResetFilters() {
         this.filters = {};
       },

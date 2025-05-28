@@ -1,3 +1,38 @@
+/*
+  Copyright (C) 2021 owner Roman Piontik R.Piontik@mail.ru
+
+  Copyright (C) 2022 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  In any derivative products, you must retain the information of
+  owner of the original code and provide clear attribution to the project
+
+  https://dochub.info
+
+  The use of this product or its derivatives for any purpose cannot be a secret.
+
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      R.Piontik <r.piontik@mail.ru>
+
+  Contributors:
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+	  R.Piontik <r.piontik@mail.ru> - 2023
+	  R.Piontik <r.piontik@mail.ru> - 2024
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
+*/
+
 import path from 'path';
 import fs from 'fs';
 import axios from 'axios';
@@ -7,13 +42,13 @@ import gitlab from './gitlab.mjs';
 import bitbucket from './bitbucket.mjs';
 import { performanceLogger, logger } from '../utils/logger/index.mjs';
 import xml from '../../global/helpers/xmlparser.mjs';
+import './env.mjs';
 import https from 'node:https';
 import http from 'node:http';
 
 const REQUEST_TAG = 'request';
-const MAX_REQUEST_ATTEMPTS = process.env.VUE_APP_DOCHUB_MAX_REQUEST_REPEAT_ATTEMPTS || 0;
-if (process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS) {
-    https.globalAgent.maxSockets = http.globalAgent.maxSockets = process.env.VUE_APP_DOCHUB_MAX_HTTP_SOCKETS;
+if (global.$httpRepeater.maxSockets) {
+    https.globalAgent.maxSockets = http.globalAgent.maxSockets = global.$httpRepeater.maxSockets;
 }
 
 if (process.env.VUE_APP_DOCHUB_GITLAB_URL) {
@@ -53,7 +88,7 @@ const CONTENT_TYPE_JSON = 'application/json';
 const CONTENT_TYPE_XML = 'application/xhtml+xml';
 
 // Определяет тип контента
-function getContentType(url) {
+function getContentType(url, result) {
     let contentType = null;
     const uri = url.split('?')[0];
     if (uri.endsWith('.yaml') || uri.endsWith('.yml') || (uri.indexOf('.yaml/raw') >= 0) || (uri.indexOf('.yml/raw') >= 0)) {
@@ -62,6 +97,8 @@ function getContentType(url) {
         contentType = CONTENT_TYPE_JSON;
     } else if (uri.endsWith('.xml') || (uri.indexOf('.xml/raw') >= 0)) {
         contentType = CONTENT_TYPE_XML;
+    } else if (result) {
+      contentType = result?.headers?.['content-type'] ?? null;
     }
     return contentType;
 }
@@ -112,7 +149,7 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
             let result = null;
             try {
                 result = await axios({ url, responseType: 'stream', ...params }).finally(() => requestLogger?.setEnd());
-                const contentType = getContentType(url);
+                const contentType = getContentType(url, result);
                 contentType && response.setHeader('content-type', contentType);
                 return result.data.pipe(response);
             } catch (e) {
@@ -128,7 +165,7 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
             return await axios({ url })
                 // Кетч добавлен из-за проблем с BitBucket.
                 .catch((resp) => {
-                    if (attempt < MAX_REQUEST_ATTEMPTS) {
+                    if (attempt < global.$httpRepeater.maxRetries) {
                         return new Promise((resolve) => {
                             setTimeout(
                                 () => resolve(request(url, baseURI, response, params, ++attempt)),
