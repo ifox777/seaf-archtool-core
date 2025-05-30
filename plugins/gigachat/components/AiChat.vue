@@ -355,13 +355,13 @@
       async openSession(activeToggle) {
         this.loadFromStorage(activeToggle);
         if (!activeToggle.sessionId) {
-          const agentConfig = {
-            jsonataQuery: activeToggle.query
-          };
-          activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig);
           activeToggle.messagesList = [];
-          this.saveToStorage(activeToggle);
         }
+        const agentConfig = {
+          jsonataQuery: activeToggle.query
+        };
+        activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig, activeToggle.sessionId);
+        this.saveToStorage(activeToggle);
       }
     }
   };

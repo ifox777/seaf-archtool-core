@@ -27,12 +27,16 @@ export class SimpleChatAgent implements AiAgent {
   type: AgentType = 'simple';
   description: string = 'Простой RAG на GigaChat';
 
-  async startNewChat(systemPrompt: string, config: AgentConfig): Promise<string> {
-    if(!this.gigachat) {
+  async startNewChat(systemPrompt: string, config: AgentConfig, sessionId?: string): Promise<string> {
+    if (!this.gigachat) {
       this.gigachat = new GigaChat(await this.gigachatOptions({
         timeout: 600,
         model: 'GigaChat'
       }));
+    }
+    if (sessionId) {
+      this.sessionManager.touch(sessionId);
+      return sessionId;
     }
     if (config.jsonataQuery) {
       logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
@@ -51,6 +55,7 @@ export class SimpleChatAgent implements AiAgent {
       [Symbol.asyncIterator]: () => {
         const session = this.sessionManager.get(sessionId);
         session.messages.push({type: 'human', content: message});
+        this.sessionManager.update(session);
         const gigachatMessages = mapMessagesForModel(session.messages);
         const streamConfig = {
           messages: gigachatMessages,

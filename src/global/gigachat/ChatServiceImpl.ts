@@ -27,7 +27,7 @@ export class ChatServiceImpl implements ChatService {
     this.gigachatOptions = gigachatOptions;
   }
 
-  async startChat(systemPrompt: string, type: string, config: AgentConfig): Promise<string> {
+  async startChat(systemPrompt: string, type: string, config: AgentConfig, sessionId?: string): Promise<string> {
     logger.log("Starting chat with config: " + JSON.stringify({
       type,
       systemPrompt,
@@ -36,7 +36,7 @@ export class ChatServiceImpl implements ChatService {
     try {
       const agent = this.chatAgentsMap.get(type as AgentType);
       if (!agent) logger.error(`Incorrect agent type "${type}" encountered`, LOGGER_NAME);
-      return await agent?.startNewChat(systemPrompt, config);
+      return await agent?.startNewChat(systemPrompt, config, sessionId);
     } catch (e) {
       logger.error('Error starting chat: ' + JSON.stringify(e), LOGGER_NAME);
       throw e;

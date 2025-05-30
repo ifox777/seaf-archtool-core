@@ -6,7 +6,7 @@ export interface AiAgent {
   readonly type: AgentType;
   readonly description?: string;
 
-  startNewChat(systemPrompt: string, config: AgentConfig): Promise<string>;
+  startNewChat(systemPrompt: string, config: AgentConfig, sessionId?: string): Promise<string>;
   handleMessage(message: string, sessionId: string): AsyncIterable<ContentChunk>;
   endChat(sessionId: string);
 }
