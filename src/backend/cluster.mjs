@@ -45,20 +45,34 @@ const LOG_TAG = 'cluster';
 
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 
+const WORKER_STATUS_MESSAGE_TYPE = 'workerStatus';
+const WORKER_STATUS = {
+    LOADING: 'workerLoading',
+    READY: 'workerReady',
+}
+
 if (global.$logger.profileEnable) perfRecorder.start();
 
-function startWorker(cluster, manifestHash = null) {
+/**
+ * Запускает нового воркера. workerStatusRegistry служит для отслеживания состояния запуска воркеров
+ * для своевременной раздачи манифеста в ведомых подах. Если передан manifestHash, хеш будет передан в воркер
+ * по окончании его запуска.
+ * @param {Cluster} cluster экземпляр nodejs cluster
+ * @param {Object<number, string>} workerStatusRegistry хранилище статусов воркеров
+ * @param {string} [manifestHash = null] хеш манифеста для нового воркера
+ */
+function startWorker(cluster, workerStatusRegistry, manifestHash = null) {
     // Пришлось переопределить переменную окружения в текущем процессе. Переданные через options env игнорировались.
     // const workerNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_WORKER });
     process.env.NODE_OPTIONS = process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_WORKER;
     const newWorker = cluster.fork();
-    if (manifestHash) {
-        newWorker.once('online',
-            () => setTimeout(
-                () => newWorker.send({ type: 'manifest', data: manifestHash })
-                , 1000)
-        );
-    }
+    workerStatusRegistry[newWorker.id] = WORKER_STATUS.LOADING;
+    newWorker.on('message', (message) => {
+        if (message.type === WORKER_STATUS_MESSAGE_TYPE) {
+            workerStatusRegistry[newWorker.id] = message.status;
+            if (manifestHash && message.status === WORKER_STATUS.READY) newWorker.send({ type: 'manifest', data: manifestHash });
+        }
+    });
 }
 
 async function applyManifest(app, manifest) {
@@ -163,14 +177,17 @@ if (cluster.isPrimary) {
 
     logger.log(`Cluster forks: ${process.env.VUE_APP_DOCHUB_CLUSTER_FORKS}`, LOG_TAG, 'info');
 
+    const workerStatusRegistry = {};
+
     for (let i = 0; i < process.env.VUE_APP_DOCHUB_CLUSTER_FORKS; i++) {
-        startWorker(cluster);
+        startWorker(cluster, workerStatusRegistry);
     }
 
     // Пробуем перезапустить рабочие воркеры, если они отвалились.
     cluster.on('exit', (worker) => {
         logger.log(`Worker ${worker.process.pid} died, restarting`, LOG_TAG, 'warn');
-        startWorker(cluster, manifestHash);
+        delete workerStatusRegistry[worker.id];
+        startWorker(cluster, workerStatusRegistry, manifestHash);
     });
 
     let isLoading = false;
@@ -231,7 +248,8 @@ if (cluster.isPrimary) {
                 // nothing to do
                 break;
             case NodeStatus.SLAVE:
-                if (status.manifest && status.manifest !== manifestHash && Object.keys(cluster.workers).length) {
+                if (status.manifest && status.manifest !== manifestHash) {
+                    if (!Object.keys(workerStatusRegistry).length || Object.values(workerStatusRegistry).some((value) => value !== WORKER_STATUS.READY)) break;
                     logger.log(`Slave. Manifest hash updated. Sync. Hash=${status.manifest}`, LOG_TAG, 'info');
                     manifestHash = status.manifest; 
                     if (manifestHash) {
@@ -296,4 +314,5 @@ if (cluster.isPrimary) {
 
 
     logger.log(`Worker ${process.pid} started`, LOG_TAG, 'info');
+    process.send({ type: WORKER_STATUS_MESSAGE_TYPE, status: WORKER_STATUS.READY });
 }
