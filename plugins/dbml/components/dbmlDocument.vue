@@ -1,5 +1,5 @@
 <template>
-  <div id="react-container" />
+  <div id="dbml_app" ref="container" />
 </template>
 
 <script>
@@ -36,7 +36,7 @@
     methods: {
       doRefresh() {
         if (this.profile) {
-          const reactContainer = new ReactConnector(document.getElementById('react-container'));
+          const reactContainer = new ReactConnector(this.$refs.container);
           this.getContent(this.profile.source)
             .then((response) => {
               reactContainer.render(parseDBMLToJSON(response.data));
@@ -56,7 +56,7 @@
 </script>
 
 <style scoped>
-#react-container {
+#dbml_app {
   height: 100%;
   border-top: 1px solid #d1d5dc;
   border-bottom: 1px solid #d1d5dc;
