@@ -28,4 +28,5 @@ module.exports = {
   },
   plugins: [],
   darkMode: "selector",
+  important: '#dbml_app',
 };
