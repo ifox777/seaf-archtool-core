@@ -245,7 +245,7 @@ if (cluster.isPrimary) {
                 break;
             case NodeStatus.SLAVE:
                 if (status.manifest && status.manifest !== manifestHash) {
-                    if (!Object.keys(cluster.workers).length || Object.values(workerStatusRegistry).some((value) => value !== WORKER_STATUS.READY)) break;
+                    if (!Object.keys(workerStatusRegistry).length || Object.values(workerStatusRegistry).some((value) => value !== WORKER_STATUS.READY)) break;
                     logger.log(`Slave. Manifest hash updated. Sync. Hash=${status.manifest}`, LOG_TAG, 'info');
                     manifestHash = status.manifest; 
                     if (manifestHash) {
