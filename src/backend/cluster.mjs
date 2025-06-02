@@ -53,20 +53,13 @@ const WORKER_STATUS = {
 
 if (global.$logger.profileEnable) perfRecorder.start();
 
-function startWorker(cluster, manifestHash = null, workerStatusRegistry = {}) {
+function startWorker(cluster, workerStatusRegistry, manifestHash = null) {
     // Пришлось переопределить переменную окружения в текущем процессе. Переданные через options env игнорировались.
     // const workerNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_WORKER });
     process.env.NODE_OPTIONS = process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_WORKER;
     setTimeout(() => {
         const newWorker = cluster.fork();
         workerStatusRegistry[newWorker.id] = WORKER_STATUS.LOADING;
-        // if (manifestHash) {
-        //     newWorker.once('online',
-        //         () => setTimeout(
-        //             () => newWorker.send({ type: 'manifest', data: manifestHash })
-        //             , 1000)
-        //     );
-        // }
         newWorker.on('message', (message) => {
             if (message.type === WORKER_STATUS_MESSAGE_TYPE) {
                 workerStatusRegistry[newWorker.id] = message.status;
@@ -181,14 +174,14 @@ if (cluster.isPrimary) {
     const workerStatusRegistry = {};
 
     for (let i = 0; i < process.env.VUE_APP_DOCHUB_CLUSTER_FORKS; i++) {
-        startWorker(cluster, null, workerStatusRegistry);
+        startWorker(cluster, workerStatusRegistry);
     }
 
     // Пробуем перезапустить рабочие воркеры, если они отвалились.
     cluster.on('exit', (worker) => {
         logger.log(`Worker ${worker.process.pid} died, restarting`, LOG_TAG, 'warn');
         delete workerStatusRegistry[worker.id];
-        startWorker(cluster, manifestHash, workerStatusRegistry);
+        startWorker(cluster, workerStatusRegistry, manifestHash);
     });
 
     let isLoading = false;
