@@ -98,9 +98,9 @@ export class SimpleChatAgent implements AiAgent {
 }
 
 const formatContextPrompt = (systemPrompt, queryResult): string => {
-  console.log('Formatting context prompt:', {systemPrompt, queryResult});
+  logger.log(`Formatting context prompt:\nsystemPrompt:\n${systemPrompt}\nqueryResult:\n${queryResult}`, LOGGER_NAME, 'debug');
   const formattedPrompt = `${systemPrompt}\n\nКонтекст, полученный из базы знаний:\n${JSON.stringify(queryResult, null, 2)}`;
-  console.log('Formatted prompt:', formattedPrompt);
+  logger.log(`Formatted prompt:\n${formattedPrompt}`, LOGGER_NAME, 'debug');
   return formattedPrompt;
 };
 
