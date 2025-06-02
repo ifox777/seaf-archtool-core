@@ -53,6 +53,12 @@ const WORKER_STATUS = {
 
 if (global.$logger.profileEnable) perfRecorder.start();
 
+    /**
+     * Start new worker.
+     * @param {import('node:cluster').Cluster} cluster - Node.js cluster
+     * @param {Object.<number, string>} workerStatusRegistry - Registry of worker statuses.
+     * @param {string} [manifestHash=null] - Hash of manifest to send to worker after it's ready.
+     */
 function startWorker(cluster, workerStatusRegistry, manifestHash = null) {
     // Пришлось переопределить переменную окружения в текущем процессе. Переданные через options env игнорировались.
     // const workerNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_WORKER });
