@@ -66,6 +66,7 @@ import Entity from '@front/components/Entities/Entity.vue';
 import DocHubObject from '@front/components/Docs/DocHubObject';
 import GlobalMixin from '@front/mixins/global';
 import gitlab from '@front/storage/gitlab';
+import { enableClickstream } from '@front/clickstream/clickstream';
 
 import '@assets/styles/main.css';
 import '@front/storage/indexedDB';
@@ -123,6 +124,8 @@ const vuetify = new Vuetify({
     iconfont: 'mdi'
   }
 });
+
+enableClickstream();
 
 export default {
   router,

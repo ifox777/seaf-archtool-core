@@ -61,3 +61,8 @@ declare const vscode: {
 };
 
 interface Window { $PAPI: any; }
+
+/**
+ * Версия приложения взятая из package.json
+ */
+declare const __APP_VERSION__: string;
