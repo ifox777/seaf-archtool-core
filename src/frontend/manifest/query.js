@@ -103,11 +103,6 @@ const queryDriver = {
         };
     },
 
-    // ********** МЕНЮ *************
-    menu() {
-        return resolveJSONataRequest(queries.IDS.USER_MENU);
-    },
-
     // ********** ТЕХНОЛОГИИ ***********
     // Сбор информации об использованных технологиях
     collectTechnologies() {

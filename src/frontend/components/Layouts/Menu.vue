@@ -72,8 +72,8 @@
 <script>
 
   import uri from '@front/helpers/uri';
-  import query from '@front/manifest/query';
   import errexp from '@front/components/JSONata/JSONataErrorExplainer.vue';
+  import { getUserMenu } from '@front/helpers/menu.mjs';
 
   export default {
     name: 'Menu',
@@ -101,7 +101,7 @@
       async treeMenu() {
         const result = { items: {} };
         try {
-          const dataset = (this.menuCache ? this.menuCache : await query.expression(query.menu()).evaluate()) || [];
+          const dataset = (this.menuCache ? this.menuCache : await getUserMenu(this.manifest)) || [];
           !this.menuCache && this.$nextTick(() => this.menuCache = dataset);
 
           dataset.map((item) => {
@@ -136,9 +136,6 @@
       }
     },
     computed: {
-      queryCodeForError() {
-        return query.menu();
-      },
       // Выясняем сколько значимых отклонений зафиксировано
       // исключения не учитываем
       problemsCount() {

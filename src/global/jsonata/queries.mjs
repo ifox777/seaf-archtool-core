@@ -31,6 +31,7 @@
 */
 
 const QUERY_ID_USER_MENU = 'f3ee63af-bcd6-49bb-bc2a-a9849772e602';
+
 const QUERY_ID_TECHNOLOGIES = 'acfb0fde-c328-4852-82e6-1d8bb24bedaa';
 const QUERY_ID_TECHNOLOGY = '1aac84f9-369b-4c5e-883a-b1e4e0dfde7c';
 const QUERY_ID_DOCUMENTS_FOR_ENTITY = 'f20896a6-dd0b-4977-81f0-a5f111253d0e';
@@ -42,72 +43,6 @@ const QUERY_GET_OBJECT = '5786bdd1-07bd-4c6c-b1fb-d8efe2c7368f';
 // Строит пользовательское меню
 // Предопределенные запросы
 const queries = {
-    // Строит пользовательское меню
-    [QUERY_ID_USER_MENU]: `
-    (
-        $isURL := $matcher := /^[a-zA-Z]*\\:.*$/i;
-        $isRoot := $matcher := /^\\/.*$/i;
-        $defOrder := 10000;
-    
-        $append((
-            $GET_TITLE := function($LOCATION) {(
-                $STRUCT := $split($LOCATION, "/");
-                $STRUCT[$count($STRUCT) - 1];
-            )};
-        
-            $MANIFEST := $;
-            $append([
-                    {
-                        "title": 'Техрадар',
-                        "location": 'Техрадар',
-                        "route": 'techradar',
-                        "icon": 'track_changes',
-                        "order": $defOrder
-                    },
-                    technologies.sections.$spread().{
-                        "title": $.*.title,
-                        "route": 'techradar/' & $keys()[0],
-                        "location": 'Техрадар/' & $.*.title,
-                        "order": $defOrder
-                    },
-                    {
-                        "title": 'Проблемы',
-                        "location": 'Проблемы',
-                        "route": 'problems',
-                        "icon": 'report_problem',
-                        "order": $defOrder
-                    }
-                ][($exists(hiden) and $not(hiden)) or $not($exists(hiden))],
-                entities.*.(
-                    ($exists(menu.source) ? $parsesource(menu) : $eval(menu, $MANIFEST)).{
-                        "route": link,
-                        "location": location,
-                        "icon": icon,
-                        "title": $GET_TITLE(location),
-                        "order": order ? order : $defOrder
-                    }
-                )
-            )
-        ).{
-            "title": "" & title,
-            "route": route ? (
-                $isURL(route) ? route
-                : ($isRoot(route) ? route : '/' & route)
-            ) : undefined,
-            "icon": icon,
-            "location": "" & (location ? location : route),
-            "order": order
-        }^(order, location), [
-            {
-                "title": 'JSONata',
-                "route": '/devtool',
-                "icon": 'chrome_reader_mode',
-                "location": "devtool",
-                "order": $defOrder
-            }
-        ])
-    )
-    `,
     [QUERY_ID_TECHNOLOGIES] : `
     (
         $MANIFEST := $;
