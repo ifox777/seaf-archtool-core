@@ -159,13 +159,17 @@ function __getAttrInfoByError(err, schema) {
             }
         }
         if (!currentSchema) {
-            throw new Error(
-                `Unexpected schema validation state, there is an error for attribute ${err.instancePath}, ` +
-                `but there is no description of this attribute in the schema. Element ${segment} was not found`
-            );
+            // TODO: вернуть после добработки ERA-1091
+            // throw new Error(
+            //     `Unexpected schema validation state, there is an error for attribute ${err.instancePath}, ` +
+            //     `but there is no description of this attribute in the schema. Element ${segment} was not found`
+            // );
+            title = '';
+            type = '';
+        } else {
+            title = currentSchema['title'];
+            type = currentSchema['type'];
         }
-        title = currentSchema['title'];
-        type = currentSchema['type'];
     } else if (err.keyword === 'required') { // если ошибка в required, то в parentSchema схема всего объекта с ошибкой, а не атрибута
         let propertyName = err.params.missingProperty;
         let propertyDesc = err.parentSchema.properties[propertyName];
