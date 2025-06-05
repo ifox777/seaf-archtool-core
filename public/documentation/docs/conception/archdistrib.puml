@@ -2,16 +2,16 @@
 title Управление распределенной архитектурой
 actor "Команда А" as team_a
 actor "Команда B" as team_b
-participant "Seaf Archtool" as dochub
+participant "SEAF.ArchTool" as archtool
 database "Репозиторий\nкода\nкоманды A" as repo_a
 database "Репозиторий\nкода\nкоманды B" as repo_b
 database "Центральный\nрепозиторий\nархитектуры" as repo_main
 group Обзор архитектуры
-    dochub <- repo_main: Как будет
-    dochub <- repo_b: Как есть
-    dochub <- repo_a: Как есть
-    team_a <- dochub: Артефакты
-    team_b <- dochub: Артефакты
+    archtool <- repo_main: Как будет
+    archtool <- repo_b: Как есть
+    archtool <- repo_a: Как есть
+    team_a <- archtool: Артефакты
+    team_b <- archtool: Артефакты
 end
 
 group Развитие концептуальной архитектуры
