@@ -197,11 +197,12 @@ export default Object.assign(prototype, {
 
             return res ? true : result;
         } catch (e) {
-            this.registerError('system', md5(key), 'Cache error', fileName || cacheMode, 'See error log at backed server', e.message);
+            const message = typeof e === 'string' ? e : e.message;
+            this.registerError('system', md5(key), 'Cache error', fileName || cacheMode, 'See error log at backed server', message);
             if (res) {
                 res.status(500);
                 res.json({
-                    message: e.message,
+                    message,
                     error: e
                 });
             }
