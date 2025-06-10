@@ -1,35 +1,8 @@
-#    Copyright (C) 2022 owner Roman Piontik R.Piontik@mail.ru
-#
-#    Licensed under the Apache License, Version 2.0 (the "License");
-#    you may not use this file except in compliance with the License.
-#    You may obtain a copy of the License at
-#
-#    http://www.apache.org/licenses/LICENSE-2.0
-#
-#    In any derivative products, you must retain the information of
-#    owner of the original code and provide clear attribution to the project
-#
-#    https://dochub.info
-#
-#    The use of this product or its derivatives for any purpose cannot be a secret.
-#
-#    Unless required by applicable law or agreed to in writing, software
-#    distributed under the License is distributed on an "AS IS" BASIS,
-#    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-#    See the License for the specific language governing permissions and
-#    limitations under the License.
-#
-#  Maintainers:
-#    R.Piontik <r.piontik@mail.ru>
-#
-#  Contributors:
-#    R.Piontik <r.piontik@mail.ru> - 2022
-
 rules:
   validators:
-    dochub.fields:
+    archtool.fields:
       title: Заполнение полей                         # Название валидатора
-    dochub.fields.experts:                            # Валидатор контролирует заполнение поля expert для компонентов L1
+    archtool.fields.experts:                            # Валидатор контролирует заполнение поля expert для компонентов L1
       title: Не указаны эксперты для компонентов      # Название валидатора
       source: >                                       # Источник данных об ошибках. В данном случае JSONata запрос
         ([([
@@ -37,18 +10,18 @@ rules:
             $ID := $keys()[0];
               {                                                                 /* Генерируем массив признаков проблем */
                 "isComponent": *.entity = "component",                          /* Это компонент */
-                "isDocHubL1Domain": $boolean($match($ID, /dochub\.[^\.]*$/)),   /* в домене DocHub L1 */
+                "isArchtoolL1Domain": $boolean($match($ID, /archtool\.[^\.]*$/)),   /* в домене Archtool L1 */
                 "isExpertEmpty":  $not($boolean("" & *.expert)),                /* и поле expert не заполнено */
                 "id": $ID
               }
           )        
-        ][isDocHubL1Domain and isExpertEmpty and isComponent]).{ /* Отбираем все компоненты где поле 'expert' пустое*/
+        ][isArchtoolL1Domain and isExpertEmpty and isComponent]).{ /* Отбираем все компоненты где поле 'expert' пустое*/
             "uid": "expert-component-" & id,                                    /* Уникальный идентификатор выявленной ошибки */
             "location": "/architect/components/" & id,                          /* Ссылка на расположение объекта ошибки */
             "correction": "Укажите эксперта по компоненту",                     /* Рекомендации как исправить проблему */
             "description": "Компоненты L1 должны иметь сведения об экспертах."
         }])
-    dochub.fields.source:                             # Валидатор контролирует заполнение поля указывающего на исходник для домена DocHub
+    archtool.fields.source:                             # Валидатор контролирует заполнение поля указывающего на исходник для домена Archtool
                                                       # используя для этого JSON schema (https://json-schema.org/)
       title: Не указан файл исходного кода            # Название валидатора
       schema:                                         # JSON Schema
@@ -69,12 +42,12 @@ rules:
               $ID := $keys()[0];
               {														                                    /* Генерируем массив признаков проблем */
                 "isComponent": *.entity = "component",						            /* Это компонент */
-                "isDocHubDomain": $boolean($match($ID, /dochub\.front.*/)),	  /* в домене DocHub */
+                "isArchtoolDomain": $boolean($match($ID, /archtool\.front.*/)),	  /* в домене Archtool */
                 "id": $ID,												                            /* Запоминаем идентификатор компонента */
                 "isvalid": $validator($.*)									                  /* Валидируем компонент по схеме */									
               }
             )        
-          ][isDocHubDomain and isComponent and isvalid != true]).isvalid.{  /* Генерируем отклонения по выявленным нарушениям */
+          ][isArchtoolDomain and isComponent and isvalid != true]).isvalid.{  /* Генерируем отклонения по выявленным нарушениям */
             "uid": $.params.missingProperty & "-component-" & %.id,				  /* Уникальный идентификатор выявленной ошибки */
             "location": "/architect/components/" & %.id,						        /* Ссылка на расположение объекта ошибки */
             "correction": "Заполните необходимые поля",						          /* Рекомендации как исправить проблему */
@@ -82,9 +55,9 @@ rules:
           }])
         )
   exceptions:                                               # Исключения для валидаторов
-    "source-component-dochub.front.spa.blank.doc.markdown": # UID ошибки для исключения
+    "source-component-archtool.front.spa.blank.doc.markdown": # UID ошибки для исключения
       reason: >                                             # Причина исключения
         Пример исключения для указания исходных кодов
-      cause: /docs/dochub.exceptions.examples.doc_markdown   # Документ-основание исключения
-    "$dh-mm-ofb-dochub":
+      cause: /docs/archtool.exceptions.examples.doc_markdown   # Документ-основание исключения
+    "$dh-mm-ofb-archtool":
       reason: Корневой компонент может не входить в контекст

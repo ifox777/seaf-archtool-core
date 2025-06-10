@@ -1,4 +1,4 @@
-# Добро пожаловать в Seaf Archtool!
+# Добро пожаловать в SEAF.ArchTool!
 
 Для начала работы вызови меню (слева вверху).
 
@@ -14,7 +14,7 @@ dochub.welcome. Пример:
 ```yaml
   ...
   docs:
-    dochub.welcome:
+    archtool.welcome:
       title: Моя стартовая страница
       type: markdown      # Тип документа
       source: welcome.md  # Файл с документом
@@ -25,4 +25,4 @@ dochub.welcome. Пример:
 
 Успехов!
 
-Команда DocHub
+Команда SEAF.ArchTool

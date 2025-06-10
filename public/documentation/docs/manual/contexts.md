@@ -9,12 +9,12 @@
 Структура манифеста контекста:
 ```yaml
 contexts:                                   # Контексты представления архитектурных компонентов
-    dochub:                                 # Идентификатор контекста
-        title: Общая архитектура DocHub     # Название контекста. Отображается в заголовке диаграммы
-        location: DocHub/Общая архитектура  # Размещение документа в дереве навигации
+  archtool:                                 # Идентификатор контекста
+        title: Общая архитектура SEAF.ArchTool     # Название контекста. Отображается в заголовке диаграммы
+        location: SEAF.ArchTool/Общая архитектура  # Размещение документа в дереве навигации
         extra-links: false                  # Указывает, что не нужно отображать компоненты явно не указанные в контексте
         components:                         # Компоненты входящие в контекст
-            - dochub.front                  # Идентификатор компонента
+            - archtool.front                  # Идентификатор компонента
         uml:                                # PlantUML инъекции
           $before: >                        # Вставляет код ПЕРЕД сгенерированным телом диаграммы
             ...                             
@@ -22,71 +22,71 @@ contexts:                                   # Контексты предста�
             ...
         uml: ../docs/sequence.puml          # Ссылка на файл с PlantUML кодом полностью переопределяет представление
 ```
-Чтобы понять это лучше, рассмотрим DocHub в C4 Model:
+Чтобы понять это лучше, рассмотрим SEAF.ArchTool в C4 Model:
 
 ![](@anchor/c4model_1)
 
 ## 1. Уровень I: Система в масштабе ее взаимодействия с пользователями и другими системами
 
-![Система в масштабе ее взаимодействия с пользователями и другими системами](@context/dochub)
+![Система в масштабе ее взаимодействия с пользователями и другими системами](@context/archtool)
 
 Описание контекста в манифесте [/manifest/contexts.yaml](/manifest/contexts.yaml):
 ```yaml
-contexts:  
-    dochub:                                 # Идентификатор контекста
-        title: Общая архитектура DocHub     # Название контекста
-        location: DocHub                    # Размещение документа в дереве навигации
+contexts:
+  archtool:                                 # Идентификатор контекста
+        title: Общая архитектура SEAF.ArchTool     # Название контекста
+        location: SEAF.ArchTool                    # Размещение документа в дереве навигации
         components:                         # Компоненты входящие в контекст
-            - dochub.front
-            - dochub.user
-            - dochub.plantuml
-            - dochub.gitlab
-            - dochub.web
+            - archtool.front
+            - archtool.user
+            - archtool.plantuml
+            - archtool.gitlab
+            - archtool.web
     ...
 ```
 Это простейшее описание контекста. По сути, контекст описывает какие компоненты будут отображаться на схеме,
 под каким названием и где пользователь сможет найти контекст в навигационном меню. Связи между компонентами описаны
-в самих компонентах (см. [компоненты](/docs/dochub.components)).
+в самих компонентах (см. [компоненты](/docs/archtool.components)).
 
 Обратите внимание, что внизу компонента "DocHub" есть символы ">>". Кликнув по ним, вы "провалитесь" внутрь компонента.
 
 ![](@anchor/c4model_2)
 
 ## 2. Уровень II: Взаимосвязанные контейнеры
-![Взаимосвязанные контейнеры](@context/dochub.front)
+![Взаимосвязанные контейнеры](@context/archtool.front)
 
 Описание контекста в манифесте [/manifest/contexts.yaml](/manifest/contexts.yaml):
 ```yaml
 contexts:   # Контексты представления архитектурных компонентов
     ...
-    dochub.front:
-        title: Контейнерная архитектура DocHub
+  archtool.front:
+        title: Контейнерная архитектура SEAF.ArchTool
         location: DocHub/Контейнерная архитектура
         components:
-            - dochub.browser.localstorage
-            - dochub.front.spa
-            - dochub.gitlab.api
-            - dochub.gitlab.oauth
-            - dochub.gitlab.repository
-            - dochub.gitlab.gitclient
-            - dochub.plantuml.jar
-            - dochub.web
+            - archtool.browser.localstorage
+            - archtool.front.spa
+            - archtool.gitlab.api
+            - archtool.gitlab.oauth
+            - archtool.gitlab.repository
+            - archtool.gitlab.gitclient
+            - archtool.plantuml.jar
+            - archtool.web
     ...
 ```
 ![](@anchor/c4model_3)
 
 ## 3. Уровень III: Взаимосвязанные компоненты
-![Взаимосвязанные компоненты](@context/dochub.front.spa)
+![Взаимосвязанные компоненты](@context/archtool.front.spa)
 
 Описание контекста в манифесте [/manifest/contexts.yaml](/manifest/contexts.yaml):
 ```yaml
 contexts:   # Контексты представления архитектурных компонентов
     ...
-    dochub.front.spa:
-        title: Компонентная архитектура DocHub
-        location: DocHub/Компонентная архитектура
+  archtool.front.spa:
+        title: Компонентная архитектура SEAF.ArchTool
+        location: SEAF.ArchTool/Компонентная архитектура
         components:
-            - dochub.front.spa.*
+            - archtool.front.spa.*
     ...
 ```
 
@@ -96,7 +96,7 @@ contexts:   # Контексты представления архитектур
 Также, допустимой маской является такая запись:
 
 ```
-    dochub.*.spa.*
+    archtool.*.spa.*
 ```
 
 Если указывается двойная звездочка, то отбираются все компоненты текущего и нижележащих уровней.
@@ -104,19 +104,19 @@ contexts:   # Контексты представления архитектур
 Например, так:
 
 ```
-    dochub.**
+    archtool.**
 ```
 
 ## 4. Уровень IV: дополнительные сведения о дизайне архитектурных элементов
-![дополнительные сведения о дизайне архитектурных элементов](@context/dochub.sequence)
+![дополнительные сведения о дизайне архитектурных элементов](@context/archtool.sequence)
 
 Описание контекста в манифесте [/manifest/contexts.yaml](/manifest/contexts.yaml):
 ```yaml
 contexts:   # Контексты представления архитектурных компонентов
     ...
-    dochub.sequence:
-        title: Диаграмма взаимодействия DocHub
-        location: DocHub/Диаграмма взаимодействия
+  archtool.sequence:
+        title: Диаграмма взаимодействия SEAF.ArchTool
+        location: SEAF.ArchTool/Диаграмма взаимодействия
         presentation: plantuml      # Явно определяет используемую презентацию контекста
         uml: ../docs/sequence.puml  # Ссылка на файл с кодом PlantUML
     ...
@@ -140,9 +140,9 @@ contexts:   # Контексты представления архитектур
 
 ```yaml
     ...
-    dochub.custom:
+    archtool.custom:
         title: Компоненты эксперта R.Piontik
-        location: DocHub/Контекст по источнику
+        location: SEAF.ArchTool/Контекст по источнику
         extra-links: false  # Отключаем вывод связанных компонентов, явно не определенных в контексте
                             # Определяем источник данных для контекста.
         source: >           # Отбираем все компоненты у которых кастомное поле "expert" = "R.Piontik"
@@ -154,20 +154,20 @@ contexts:   # Контексты представления архитектур
                 } |
             )
         components:
-            - dochub.*      # Выводим все компоненты домена dochub
+            - archtool.*      # Выводим все компоненты домена archtool
     ...
 ```
 
 В данном примере код архитектуры преобразуется с целью выбора компонентов, экспертом по которым является R.Piontik. 
 Поведение будет таким:
 
-![Источник данных контекста](@document/dochub.context.source)
+![Источник данных контекста](@document/archtool.context.source)
 
 
 Фильтр по компонентам будет применятся уже к подготовленным данным источником. 
 Результат:
 
-![Компоненты в которых эксперт R.Piontik](@context/dochub.custom)
+![Компоненты в которых эксперт R.Piontik](@context/archtool.custom)
 
 ## 6. Использование uml опций
 
@@ -186,15 +186,15 @@ contexts:   # Контексты представления архитектур
             $after: >                       # Добавляем произвольный компонент в диаграмму
                 component "Произвольный компонент" as test 
         components:                         # Компоненты входящие в контекст
-            - dochub.front
-            - dochub.user
-            - dochub.plantuml
-            - dochub.gitlab
-            - dochub.web
+            - archtool.front
+            - archtool.user
+            - archtool.plantuml
+            - archtool.gitlab
+            - archtool.web
 ...
 ```
 
 В результате мы увидим дополнения к автоматически построенной диаграмме:
 
-![uml опции контекста](@context/dochub.uml_options)
+![uml опции контекста](@context/archtool.uml_options)
 

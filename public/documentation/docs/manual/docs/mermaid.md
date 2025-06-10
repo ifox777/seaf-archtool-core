@@ -39,5 +39,5 @@ Rel(SystemC, customerA, "Sends e-mails to")
 
 Пример рендеринга документа:
 
-![Документ](@document/dochub.example.mermaid)
+![Документ](@document/archtool.example.mermaid)
 

@@ -721,7 +721,7 @@ interactions:
 
 Результат:
 
-![](@entity/interactions/blank?id=dochub.customer.deployment)
+![](@entity/interactions/blank?id=archtool.customer.deployment)
 
 
 

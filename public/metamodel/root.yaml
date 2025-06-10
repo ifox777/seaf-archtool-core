@@ -1,6 +1,6 @@
 # Стартовая страница для плагина
 docs:
-  dochub.welcome:
+  archtool.welcome:
     type: markdown
     source: docs/welcome.md
 

@@ -1,181 +1,150 @@
-#    Copyright (C) 2021 owner Roman Piontik R.Piontik@mail.ru
-#    Copyright (C) 2024 Sber
-#
-#    Licensed under the Apache License, Version 2.0 (the "License");
-#    you may not use this file except in compliance with the License.
-#    You may obtain a copy of the License at
-#
-#    http://www.apache.org/licenses/LICENSE-2.0
-#
-#    In any derivative products, you must retain the information of
-#    owner of the original code and provide clear attribution to the project
-#
-#    https://dochub.info
-#
-#    The use of this product or its derivatives for any purpose cannot be a secret.
-#
-#    Unless required by applicable law or agreed to in writing, software
-#    distributed under the License is distributed on an "AS IS" BASIS,
-#    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-#    See the License for the specific language governing permissions and
-#    limitations under the License.
-#
-#  Maintainers:
-#    R.Piontik <r.piontik@mail.ru>
-#
-#  Contributors:
-#    R.Piontik <r.piontik@mail.ru> - 2021
-#    R.Piontik <r.piontik@mail.ru> - 2022
-#    R.Piontik <r.piontik@mail.ru> - 2023
-#    Nikolay Temnyakov, Sber - 2024
-
 imports:
   - docs/root.yaml
   - rules/root.yaml
   - plugins/root.yaml
   - functions/root.yaml
 docs:
-    dochub.manual:
-        location: DocHub/Руководство
+  archtool.manual:
+        location: SEAF.ArchTool/Руководство
         description: Руководство
         type: markdown
         source: introduction.md
         subjects:
-          - dochub
-          - dochub.front
-    dochub.imports:
-      location: DocHub/Руководство/Импорт
-      description: Импорт манифестов
-      type: markdown
-      subjects:
-        - dochub.front
-        - dochub.front.spa
-      source: imports.md
-    dochub.components:
-      location: DocHub/Руководство/Компоненты
-      description: Компоненты
-      type: markdown
-      subjects:
-        - dochub.front
-        - dochub.front.spa.blank
-        - dochub.front.spa.blank.component
-      source: components.md
-    dochub.contexts:
-      location: DocHub/Руководство/Контексты
-      description: Контексты
-      type: markdown
-      subjects:
-        - dochub.front
-        - dochub.front.spa
-        - dochub.front.spa.blank
-        - dochub.front.spa.blank.context
-      source: contexts.md
-    dochub.aspects:
-      location: DocHub/Руководство/Аспекты
+          - archtool
+          - archtool.front
+  archtool.imports:
+        location: SEAF.ArchTool/Руководство/Импорт
+        description: Импорт манифестов
+        type: markdown
+        subjects:
+        - archtool.front
+        - archtool.front.spa
+        source: imports.md
+  archtool.components:
+        location: SEAF.ArchTool/Руководство/Компоненты
+        description: Компоненты
+        type: markdown
+        subjects:
+        - archtool.front
+        - archtool.front.spa.blank
+        - archtool.front.spa.blank.component
+        source: components.md
+  archtool.contexts:
+        location: SEAF.ArchTool/Руководство/Контексты
+        description: Контексты
+        type: markdown
+        subjects:
+        - archtool.front
+        - archtool.front.spa
+        - archtool.front.spa.blank
+        - archtool.front.spa.blank.context
+        source: contexts.md
+  archtool.aspects:
+      location: SEAF.ArchTool/Руководство/Аспекты
       description: Аспекты
       type: markdown
       subjects:
-        - dochub.front
-        - dochub.front.spa
-        - dochub.front.spa.blank
-        - dochub.front.spa.blank.aspect
+        - archtool.front
+        - archtool.front.spa
+        - archtool.front.spa.blank
+        - archtool.front.spa.blank.aspect
       source: aspects.md
-    dochub.technologies:
-      location: DocHub/Руководство/Технологии
+  archtool.technologies:
+      location: SEAF.ArchTool/Руководство/Технологии
       description: Технологии
       type: markdown
       subjects:
-        - dochub.front
-        - dochub.front.spa
+        - archtool.front
+        - archtool.front.spa
       source: technologies.md
-    dochub.radar:
-      location: DocHub/Руководство/Техрадар
+  archtool.radar:
+      location: SEAF.ArchTool/Руководство/Техрадар
       description: Техрадар
       type: markdown
       subjects:
-        - dochub.radar
-        - dochub.front
-        - dochub.front.spa
-        - dochub.front.spa.blank
-        - dochub.front.spa.blank.radar
+        - archtool.radar
+        - archtool.front
+        - archtool.front.spa
+        - archtool.front.spa.blank
+        - archtool.front.spa.blank.radar
       source: radar.md
-    dochub.datasets:
-      location: DocHub/Руководство/Источники данных
+  archtool.datasets:
+      location: SEAF.ArchTool/Руководство/Источники данных
       description: Источники данных
       type: markdown
       source: datasets.md
       subjects:
-        - dochub.front
-        - dochub.front.spa
-        - dochub.front.spa.dataset
-    dochub.inheritance:
-      location: DocHub/Руководство/Наследование
+        - archtool.front
+        - archtool.front.spa
+        - archtool.front.spa.dataset
+  archtool.inheritance:
+      location: SEAF.ArchTool/Руководство/Наследование
       description: Наследование объектов
       type: markdown
       source: inheritance.md
       subjects:
-        - dochub.front
-        - dochub.front.spa
-        - dochub.front.spa.dataset
-    dochub.jsonata:
-      location: DocHub/Руководство/JSONata+
+        - archtool.front
+        - archtool.front.spa
+        - archtool.front.spa.dataset
+  archtool.jsonata:
+      location: SEAF.ArchTool/Руководство/JSONata+
       description: Расширения JSONata
       type: markdown
       subjects:
-        - dochub.front
-        - dochub.front.spa
-        - dochub.front.spa.dataset
+        - archtool.front
+        - archtool.front.spa
+        - archtool.front.spa.dataset
       source: jsonata.md
 #**************************************************************
 #                       Сущности
 #**************************************************************
-    dochub.flex_metamodel:
-      location: DocHub/Руководство/Адаптивная метамодель
+  archtool.flex_metamodel:
+      location: SEAF.ArchTool/Руководство/Адаптивная метамодель
       description: Адаптивная метамодель
       type: markdown
       subjects:
-        - dochub.front
-        - dochub.front.spa
+        - archtool.front
+        - archtool.front.spa
       source: entities/intro.md
-    dochub.flex_metamodel.entities:
-      location: DocHub/Руководство/Адаптивная метамодель/Entity
+  archtool.flex_metamodel.entities:
+      location: SEAF.ArchTool/Руководство/Адаптивная метамодель/Entity
       description: Сущность
       type: markdown
       subjects:
-        - dochub.front
-        - dochub.front.spa
+        - archtool.front
+        - archtool.front.spa
       source: entities/entities.md
-    dochub.flex_metamodel.bundle:
-      location: DocHub/Руководство/Адаптивная метамодель/Metamodel Bundle
+  archtool.flex_metamodel.bundle:
+      location: SEAF.ArchTool/Руководство/Адаптивная метамодель/Metamodel Bundle
       description: Расширение метамодели
       type: markdown
       subjects:
-        - dochub.front
-        - dochub.front.spa
+        - archtool.front
+        - archtool.front.spa
       source: entities/bundle.md
-    dochub.deployment:
+  archtool.deployment:
       icon: settings
-      location: DocHub/Развертывание
+      location: SEAF.ArchTool/Развертывание
       description: Развертывание
       type: markdown
       subjects:
-        - dochub.front
+        - archtool.front
       source: config/deployment.md
-    dochub.rules:
-      location: DocHub/Руководство/Ролевая модель
+  archtool.rules:
+      location: SEAF.ArchTool/Руководство/Ролевая модель
       description: Ролевая модель
       type: markdown
       source: entities/rules.md
-    dochub.context.source:
+  archtool.context.source:
       type: plantuml
       source: context_source.puml
 #**************************************************************
 #                        Backend
 #**************************************************************
-    dochub.backend:
-      location: DocHub/Руководство/API DocHub
-      description: API сервера DocHub
+  archtool.backend:
+      location: SEAF.ArchTool/Руководство/API SEAF.ArchTool
+      description: API сервера SEAF.ArchTool
       type: OpenAPI
       subjects:
-        - dochub.backend
+        - archtool.backend
       source: backend/api.yaml
