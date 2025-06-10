@@ -20,6 +20,7 @@
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
+const LOG_TAG = 'menu-builder';
 const DEF_ORDER = 10000;
 const JSONATA = {
     'title': 'JSONata',
@@ -55,6 +56,10 @@ export async function buildUserMenu(manifest, driver, logger = console) {
         const query = `($manifest := $; entities."${key}".(($exists(menu.source) ? $parsesource(menu) : $eval(menu, $manifest)).{"route": link, "location": location, "icon": icon, "order": order}))`;
         try {
             const ele = await driver.expression(query).evaluate(manifest);
+            if (!ele) {
+                logger.log(`Menu query for entity ${key} didn't return anything`, LOG_TAG, 'info');
+                continue;
+            }
             if (Array.isArray(ele)) {
                 for (const item of ele) {
                     prepareElement(item);
@@ -65,7 +70,7 @@ export async function buildUserMenu(manifest, driver, logger = console) {
                 output.push(ele);
             }
         } catch (e) {
-            logger.log(`Failed to build user menu for entity ${key}: ${JSON.stringify(e)}`, 'user-menu', 'error');
+            logger.log(`Failed to build user menu for entity ${key}: ${JSON.stringify(e)}`, LOG_TAG, 'error');
             continue;
         }
     }
