@@ -14,7 +14,7 @@ dochub.welcome. Пример:
 ```yaml
   ...
   docs:
-    archtool.welcome:
+    dochub.welcome:
       title: Моя стартовая страница
       type: markdown      # Тип документа
       source: welcome.md  # Файл с документом

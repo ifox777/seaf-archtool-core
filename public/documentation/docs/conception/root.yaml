@@ -28,7 +28,7 @@
 
 
 docs:
-    archtool.welcome:
+    dochub.welcome:
         type: markdown
         source: introduction.md # https://dochub.info/documentation/docs/conception/introduction.md
     archtool.conception:

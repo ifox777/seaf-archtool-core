@@ -31,19 +31,19 @@
 
 # Источник - https://gitlab.smoletgroup.ru/branch/blob/root.yaml
 datasets:
-  dochub.plugins.example:
-    origin: dochub.components
+  archtool.plugins.example:
+    origin: archtool.components
     source: examples/test.jsonata
 docs:
-  dochub.plugins.intro:
+  archtool.plugins.intro:
     location: SEAF.ArchTool/Руководство/Плагины
     type: markdown
     source: introduction.md
-  dochub.plugins.interface:
+  archtool.plugins.interface:
     location: SEAF.ArchTool/Руководство/Плагины/Интерфейсы ядра
     type: markdown
     source: interface.md
-  dochub.plugins.example:
+  archtool.plugins.example:
     location: SEAF.ArchTool/Руководство/Плагины/Примеры/HTML
     type: html
     headers:
@@ -52,7 +52,7 @@ docs:
     source: examples/example.html
 
 
-  dochub.plugins.svg_file:
+  archtool.plugins.svg_file:
     title: Пример использования SVG
     type: svg
     template: templates/test.svg
@@ -64,7 +64,7 @@ docs:
         }
       )
 
-  dochub.plugins.svg_file_error:
+  archtool.plugins.svg_file_error:
     title: Проверка svg
     type: svg
     template: templates/test.svg
@@ -80,29 +80,29 @@ docs:
         }
       )
 
-  dochub.plugins.svg_inline:
+  archtool.plugins.svg_inline:
     title: Проверка вставки svg объекта
     type: markdown
     source: svg_inline.md
     location: SEAF.ArchTool/Руководство/Плагины/Примеры/SVG
 
-  dochub.plugins.editable_table:
+  archtool.plugins.editable_table:
     title: Редактируемая таблица
     type: markdown
     source: editable_table.md
     location: SEAF.ArchTool/Руководство/Плагины/Примеры/Редактируемая таблица
 
-  dochub.plugins.drawio:
+  archtool.plugins.drawio:
     location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio
     type: markdown
     source: drawio_intro.md
 
-  dochub.plugins.drawio.as_is:
+  archtool.plugins.drawio.as_is:
     location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio/Файл как есть
     type: drawio
     template: templates/example.drawio
 
-  dochub.plugins.drawio.parametrized:
+  archtool.plugins.drawio.parametrized:
     location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio/Применили пост. обработку
     type: drawio
     template: templates/example.drawio
@@ -179,6 +179,6 @@ docs:
       )
 
 
-  dochub.plugins.devtool_new:
+  archtool.plugins.devtool_new:
     location: SEAF.ArchTool/Руководство/Плагины/Примеры/DevTool
     type: devtool
