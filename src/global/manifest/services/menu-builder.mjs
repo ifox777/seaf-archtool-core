@@ -49,7 +49,7 @@ const isUrl = new RegExp('^[a-zA-Z]*\\:.*$', 'i');
 export async function buildUserMenu(manifest, driver, logger = console) {
     if (!manifest?.entities) return [];
     const techradarQuery = `technologies.sections.$spread().{"title": $.*.title, "route": '/techradar/' & $keys()[0], "location": 'Техрадар/' & $.*.title, "order": ${DEF_ORDER}}`;
-    const techradarElements = await driver.expression(techradarQuery).evaluate(manifest);
+    const techradarElements = await driver.expression(techradarQuery).evaluate(manifest) ?? [];
     const output = [];
     for (const [key, entity] of Object.entries(manifest.entities)) {
         if (!entity.menu) continue;
