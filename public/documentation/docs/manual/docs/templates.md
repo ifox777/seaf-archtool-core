@@ -9,8 +9,8 @@
 ```yaml
 docs:
   ...
-  dochub.templates:         # Пример генерации документа по шаблону
-    location: DocHub/Руководство/Документы/Шаблоны
+  archtol.templates:         # Пример генерации документа по шаблону
+    location: SEAF.ArchTool/Руководство/Документы/Шаблоны
     description: Markdown
     type: markdown
     autor: R.Piontik        # Кастомное поле - Автор документа
@@ -101,7 +101,7 @@ title Сущности использованные при описании ар
 ```
 
 Результат:
-![PlantUML по шаблону](@document/dochub.templates.pml)
+![PlantUML по шаблону](@document/archtool.templates.pml)
 
 ## AsyncAPI
 
@@ -251,7 +251,7 @@ components:
 ```
 
 Результат:
-![AsyncAPI по шаблону](@document/dochub.templates.asyncapi)
+![AsyncAPI по шаблону](@document/archtool.templates.asyncapi)
 
 
 ## OpenAPI
@@ -356,6 +356,6 @@ components:
 ```
 
 Результат:
-![OpenAPI по шаблону](@document/dochub.templates.openapi)
+![OpenAPI по шаблону](@document/archtool.templates.openapi)
 
 

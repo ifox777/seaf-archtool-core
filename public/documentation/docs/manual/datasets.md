@@ -8,8 +8,8 @@
 Источники могут содержать предопределенные данные описанные в формате YAML или JSON.
 
 ```yaml
-datasets:                       
-  dochub.components.criticality:  # Определяет уровни критичности
+datasets:
+  archtool.components.criticality:  # Определяет уровни критичности
     source:                       # Предопределенные данные
       - id: k1
         title: Уровень K1
@@ -34,7 +34,7 @@ datasets:
 
 ```yaml
 datasets:                       # Источники данных
-  dochub.components:            # Идентификатор источника
+  archtool.components:            # Идентификатор источника
     source: >                   # JSONata запрос к архитектуре
       (
         [components.$spread().{
@@ -55,8 +55,8 @@ datasets:                       # Источники данных
 и дополнительно обрабатываются.
 
 ```yaml
-datasets:                       
-  dochub.components:            # Возвращает все архитектурные компоненты DocHub
+datasets:
+  archtool.components:            # Возвращает все архитектурные компоненты DocHub
     source: >                   # JSONata запрос к архитектуре
       (
         [components.$spread().{
@@ -65,15 +65,15 @@ datasets:
             "link": "/architect/components/" & $keys()[0]
         }[$substring(id, 0, 7)="dochub."]^(title)]
       )
-  dochub.components.l1:         # Выбирает только L1 для архитектурных компонентов DocHub
-    origin: dochub.components   # Базовый источник данных
+  archtool.components.l1:         # Выбирает только L1 для архитектурных компонентов DocHub
+    origin: archtool.components   # Базовый источник данных
     source: >                   # JSONata запрос к архитектуре
       ($[$count($split(id, "."))=2])
 ```
 
 Результат:
 
-![Зависимый источник](@document/dochub.dataset.li)
+![Зависимый источник](@document/archtool.dataset.li)
 
 ## Множественные зависимости
 
@@ -81,17 +81,17 @@ datasets:
 Это возможно сделать через структуру в origin.
 
 ```yaml
-  dochub.multi_dependencies:
+  archtool.multi_dependencies:
     origin:
-      integrations: dochub.integrations             # Указываем зависимость от источника "dochub.integrations"
-      criticality: dochub.components.criticality    # Указываем зависимость от источника "dochub.components.criticality"
+      integrations: archtool.integrations             # Указываем зависимость от источника "dochub.integrations"
+      criticality: archtool.components.criticality    # Указываем зависимость от источника "dochub.components.criticality"
       manifest: "($)"                               # Указывается зависимость от результата запроса JSONata - "($)"
     source: >
       (
         /* Сохраняем контекст для использования в глубине */
         $CONTEXT := $;
 
-        /* Обрабатываем данные подготовленные источником "dochub.integrations" */
+        /* Обрабатываем данные подготовленные источником "archtool.integrations" */
         integrations.(
             /* Восстанавливаем ID компонента, чтобы получить по нему данные */
             $ID_FROM := $reverse($split($."link-from", "/"))[0];
@@ -104,7 +104,7 @@ datasets:
             $CRITICALLY_TO := $CRITICALLY_TO ? $CRITICALLY_TO : 4;
             $CRITICALLY := $CRITICALLY_FROM < $CRITICALLY_TO ? $CRITICALLY_FROM : $CRITICALLY_TO;
 
-            /* Обогащаем данные DataSet "dochub.integrations" информацией о критичности связи */
+            /* Обогащаем данные DataSet "archtool.integrations" информацией о критичности связи */
             $merge([$, {
                 "criticality": $CONTEXT.criticality[id="k" & $CRITICALLY].title
             }])
@@ -114,7 +114,7 @@ datasets:
 
 Результат:
 
-![Зависимый источник](@document/dochub.table.multi_dependencies)
+![Зависимый источник](@document/archtool.table.multi_dependencies)
 
 
 

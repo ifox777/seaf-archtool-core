@@ -58,6 +58,6 @@ components:
 
 Представление документа в DocHub:
 
-![AsyncAPI контракт](@document/dochub.example.asyncapi)
+![AsyncAPI контракт](@document/archtool.example.asyncapi)
 
 

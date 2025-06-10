@@ -1,34 +1,3 @@
-#    Copyright (C) 2022 owner Roman Piontik R.Piontik@mail.ru
-#
-#    Licensed under the Apache License, Version 2.0 (the "License");
-#    you may not use this file except in compliance with the License.
-#    You may obtain a copy of the License at
-#
-#    http://www.apache.org/licenses/LICENSE-2.0
-#
-#    In any derivative products, you must retain the information of
-#    owner of the original code and provide clear attribution to the project
-#
-#    https://dochub.info
-#
-#    The use of this product or its derivatives for any purpose cannot be a secret.
-#
-#    Unless required by applicable law or agreed to in writing, software
-#    distributed under the License is distributed on an "AS IS" BASIS,
-#    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-#    See the License for the specific language governing permissions and
-#    limitations under the License.
-#
-#  Maintainers:
-#    R.Piontik <r.piontik@mail.ru>
-#
-#  Contributors:
-#    R.Piontik <r.piontik@mail.ru> - 2022
-#	 R.Piontik <r.piontik@mail.ru> - 2023
-#	 Александр Трубников <a.trubnikov@samolet.ru> - 2023
-#	 ilya.ermolin <ilya.ermolin@rtlabs.ru> - 2024
-#	 R.Piontik <r.piontik@mail.ru> - 2024
-
 # Источник - https://gitlab.smoletgroup.ru/branch/blob/root.yaml
 datasets:
   dochub.plugins.example:
@@ -36,15 +5,15 @@ datasets:
     source: examples/test.jsonata
 docs:
   dochub.plugins.intro:
-    location: DocHub/Руководство/Плагины
+    location: SEAF.ArchTool/Руководство/Плагины
     type: markdown
     source: introduction.md
   dochub.plugins.interface:
-    location: DocHub/Руководство/Плагины/Интерфейсы ядра
+    location: SEAF.ArchTool/Руководство/Плагины/Интерфейсы ядра
     type: markdown
     source: interface.md
   dochub.plugins.example:
-    location: DocHub/Руководство/Плагины/Примеры/HTML
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/HTML
     type: html
     headers:
       head1:
@@ -84,26 +53,26 @@ docs:
     title: Проверка вставки svg объекта
     type: markdown
     source: svg_inline.md
-    location: DocHub/Руководство/Плагины/Примеры/SVG
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/SVG
 
   dochub.plugins.editable_table:
     title: Редактируемая таблица
     type: markdown
     source: editable_table.md
-    location: DocHub/Руководство/Плагины/Примеры/Редактируемая таблица
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/Редактируемая таблица
 
   dochub.plugins.drawio:
-    location: DocHub/Руководство/Плагины/Примеры/Drawio
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio
     type: markdown
     source: drawio_intro.md
 
   dochub.plugins.drawio.as_is:
-    location: DocHub/Руководство/Плагины/Примеры/Drawio/Файл как есть
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio/Файл как есть
     type: drawio
     template: templates/example.drawio
 
   dochub.plugins.drawio.parametrized:
-    location: DocHub/Руководство/Плагины/Примеры/Drawio/Применили пост. обработку
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio/Применили пост. обработку
     type: drawio
     template: templates/example.drawio
     source: >
@@ -180,5 +149,5 @@ docs:
 
 
   dochub.plugins.devtool_new:
-    location: DocHub/Руководство/Плагины/Примеры/DevTool
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/DevTool
     type: devtool

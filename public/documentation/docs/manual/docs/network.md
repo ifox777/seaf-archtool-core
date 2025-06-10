@@ -113,5 +113,5 @@
 
 Пример рендеринга документа:
 
-![Документ](@document/dochub.example.network)
+![Документ](@document/archtool.example.network)
 

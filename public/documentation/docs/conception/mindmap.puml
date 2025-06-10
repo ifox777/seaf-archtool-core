@@ -2,28 +2,28 @@
 * [[https://github.com/RabotaRu/DocHub DocHub]]
 ** Управление
 *** Управление архитектурой
-**** [[/docs/dochub.components Манифесты компонентов]]
+**** [[/docs/archtool.components Манифесты компонентов]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
-**** [[/docs/dochub.contexts Манифесты контекстов]]
+**** [[/docs/archtool.contexts Манифесты контекстов]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
-**** [[/docs/dochub.aspects Манифесты аспектов]]
+**** [[/docs/archtool.aspects Манифесты аспектов]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
 *** Управление технологиями
-**** [[/docs/dochub.technologies Манифесты технологий]]
+**** [[/docs/archtool.technologies Манифесты технологий]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
 *** Управление артефактами
-**** [[/docs/dochub.docs Манифесты артефактов]]
+**** [[/docs/archtool.docs Манифесты артефактов]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
 ** Интеграция
 *** Внешние манифесты
 **** HTTP
 *** Внешние данные
-**** [[/docs/dochub.tables Источники данных]]
+**** [[/docs/archtool.tables Источники данных]]
 ** Публикация
 *** Автоматическая генерация\nартефактов
 **** [[/docs/dochub.datasets Источники данных]]

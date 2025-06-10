@@ -1,48 +1,48 @@
 @startuml
-title Диаграмма взаимодействия DocHub
-actor "[[/architect/components/dochub.user Пользователь]]" as user
-participant "[[/architect/components/dochub.front DocHub]]" as DocHub
-participant "[[/architect/components/dochub.gitlab.api GitLab]]" as GitLab
+title Диаграмма взаимодействия SEAF.ArchTool
+actor "[[/architect/components/archtool.user Пользователь]]" as user
+participant "[[/architect/components/archtool.front SEAF.ArchTool]]" as SEAF.ArchTool
+participant "[[/architect/components/archtool.gitlab.api GitLab]]" as GitLab
 group Авторизация
-    user -> DocHub: Вход
-    DocHub -> DocHub: Авторизован?
-    DocHub -> GitLab: Redirect OAuth
+    user -> SEAF.ArchTool: Вход
+    SEAF.ArchTool -> SEAF.ArchTool: Авторизован?
+    SEAF.ArchTool -> GitLab: Redirect OAuth
     GitLab -> GitLab: Авторизация
-    GitLab -> DocHub: Токен авторизации
+    GitLab -> SEAF.ArchTool: Токен авторизации
 end
 group Загрузка манифестов
-    DocHub -> GitLab: Запрос корневого манифеста
-    database "[[/architect/components/dochub.gitlab.repository Репозиторий]]" as repo
+    SEAF.ArchTool -> GitLab: Запрос корневого манифеста
+    database "[[/architect/components/archtool.gitlab.repository Репозиторий]]" as repo
     GitLab <- repo: Корневой манифест
-    GitLab -> DocHub: Корневой манифест
-    DocHub -> DocHub: Обработка манифеста
+    GitLab -> SEAF.ArchTool: Корневой манифест
+    SEAF.ArchTool -> SEAF.ArchTool: Обработка манифеста
     group GitLab
-        DocHub -> GitLab: Запрос подключаемых\nманифестов через API
+        SEAF.ArchTool -> GitLab: Запрос подключаемых\nманифестов через API
         GitLab <- repo: Подключаемый манифест
-        DocHub <- GitLab: Подключаемый манифест
+        SEAF.ArchTool <- GitLab: Подключаемый манифест
     end
     group HTTP
         collections "WEB ресурсы" as web
-        DocHub -> web: Запрос подключаемых\nманифестов по HTTP
-        web -> DocHub: Подключаемый манифест
+        SEAF.ArchTool -> web: Запрос подключаемых\nманифестов по HTTP
+        web -> SEAF.ArchTool: Подключаемый манифест
     end
-    DocHub -> DocHub: Консолидация манифестов
-    DocHub -> DocHub: Построение навигационного дерева
+    SEAF.ArchTool -> SEAF.ArchTool: Консолидация манифестов
+    SEAF.ArchTool -> SEAF.ArchTool: Построение навигационного дерева
 end
 group Использование
-    DocHub -> user: Рабочий стол с\nдеревом навигации
-    user -> DocHub: Выбор пункта меню\nиз дерева
-    DocHub -> DocHub: Анализ ссылки
+    SEAF.ArchTool -> user: Рабочий стол с\nдеревом навигации
+    user -> SEAF.ArchTool: Выбор пункта меню\nиз дерева
+    SEAF.ArchTool -> SEAF.ArchTool: Анализ ссылки
     group GitLab
-        DocHub -> GitLab: Запрос объекта через API
+        SEAF.ArchTool -> GitLab: Запрос объекта через API
         GitLab <- repo: Объект
-        GitLab -> DocHub: Объект
+        GitLab -> SEAF.ArchTool: Объект
     end
     group HTTP
-        DocHub -> web: Запрос объекта по HTTP
-        web -> DocHub: Объект
+        SEAF.ArchTool -> web: Запрос объекта по HTTP
+        web -> SEAF.ArchTool: Объект
     end
-    DocHub -> DocHub: Рендер объекта
-    DocHub -> user: Карточка объекта
+    SEAF.ArchTool -> SEAF.ArchTool: Рендер объекта
+    SEAF.ArchTool -> user: Карточка объекта
 end
 @enduml

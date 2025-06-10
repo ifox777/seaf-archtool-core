@@ -24,5 +24,5 @@
 
 Пример рендеринга документа:
 
-![Документ](@document/dochub.example.pml)
+![Документ](@document/archtool.example.pml)
 

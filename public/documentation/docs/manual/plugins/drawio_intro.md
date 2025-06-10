@@ -304,7 +304,7 @@ entities:
 
 ```yaml
   dochub.plugins.drawio.as_is:
-    location: DocHub/Руководство/Плагины/Примеры/Drawio/Файл как есть
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio/Файл как есть
     type: drawio
     template: templates/example.drawio
 ```
@@ -315,7 +315,7 @@ entities:
 
 ```yaml
   dochub.plugins.drawio.parametrized:
-    location: DocHub/Руководство/Плагины/Примеры/Drawio/Применили пост. обработку
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio/Применили пост. обработку
     type: drawio
     template: templates/example.drawio
     source: >
