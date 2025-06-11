@@ -13,7 +13,7 @@ SEAF.ArchTool поддерживает следующие режимы разв�
 
 Самый простой режим. 
 
-Установите плагин из магазина приложений [intellij idea](https://plugins.jetbrains.com/plugin/18518-dochub-architecture-as-code). 
+Скачайте плагин из [репозитория](https://gitverse.ru/seafteam/seaf-archtool-core/releases) и установите. 
 Следуйте подсказкам плагина.
 
 Вам также поможет статья ["Архитектура рядом с кодом"](https://habr.com/ru/post/659595/).
@@ -47,18 +47,18 @@ SEAF.ArchTool поддерживает следующие режимы разв�
 
 ## Server Less
 
-[Проект](https://github.com/RabotaRu/DocHub) собирается как обычный статический сайт командой:
+[Проект](https://gitverse.ru/seafteam/seaf-archtool-core) собирается как обычный статический сайт командой:
 
 ```
   npm run build
 ```
 
 В папку ./dist генерируется комплект файлов, который является SEAF.ArchTool WEB-приложением. 
-Подробнее о сборке и развертывании смотри [здесь](https://github.com/RabotaRu/DocHub). 
+Подробнее о сборке и развертывании смотри [здесь](https://gitverse.ru/seafteam/seaf-bok). 
 
 Файлы содержащие код архитектуры загружаются по доступным приложению URL при его исполнении в браузере.
 
-Проще говоря, если вы развернули сайт на http://www.dochub.local, необходимо указать в переменной
+Проще говоря, если вы развернули сайт на http://www.archtool.local, необходимо указать в переменной
 окружения корневой манифест, например:
 
 ```
@@ -66,7 +66,7 @@ VUE_APP_DOCHUB_ROOT_MANIFEST=workspace/service/root.yaml
 ```
 
 в этом случае, сразу после загрузки приложения в браузере, Archtool попытается загрузить файл 
-http://www.dochub.local/workspace/service/root.yaml и "выполнить" его. В корневом манифесте могут 
+http://www.archtool.local/workspace/service/root.yaml и "выполнить" его. В корневом манифесте могут 
 содержаться указания по подключению зависимостей. Например:
 
 ```yaml
@@ -80,7 +80,7 @@ imports:
 Эти файлы также будут загружены.
 
 Базовым URL для них будет URL файла "workspace/service/root.yaml". 
-Например, для "docs/root.yaml" прямой URL будет - http://www.dochub.local/workspace/service/docs/root.yaml
+Например, для "docs/root.yaml" прямой URL будет - http://www.archtool.local/workspace/service/docs/root.yaml
 
 Подключаемые файлы также могут содержать команды подключения других файлов. В таком случае цикл повторяется.
 
@@ -118,9 +118,9 @@ imports:
 Отельно необходимо отметить, что сервер SEAF.ArchTool предоставляет API:
 
 1. **/core/storage/jsonata/:query** - Доступ к кодовой базе (архитектурному Data Lake) через JSONata запросы;
-2. **/core/storage/validators/** - Доступ к результату работы [валидаторов](/docs/dochub.rules.validators);
+2. **/core/storage/validators/** - Доступ к результату работы [валидаторов](/docs/archtool.rules.validators);
 2. **/entities/:entity/presentations/:presentation*** - Доступ к презентациям 
-   [сущностей](/docs/dochub.entities) специального типа "upload".
+   [сущностей](/docs/archtool.entities) специального типа "upload".
 
 Простейшей сборкой SEAF.ArchTool в режиме Client-Server является команда:
 
@@ -129,7 +129,7 @@ imports:
 ```
 
 При ее выполнении будет собран frontend и запущен backend процесс nodejs в соответствии с конфигурацией среды (см.
-[example.env](https://github.com/RabotaRu/DocHub/blob/master/example.env)).
+[example.env](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/example.env)).
 
 ### Преимущества
 1. Заметно ускоряет работу пользовательского приложения за счет единоразовой подготовки архитектурной 
@@ -334,4 +334,4 @@ VUE_APP_DOCHUB_CLUSTER=on
 ## Переменные среды исполнения и примеры конфигураций
 
 Актуальные параметры конфигурирования смотрите в файле
-[example.env](https://github.com/RabotaRu/DocHub/blob/master/example.env)
+[example.env](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/example.env)

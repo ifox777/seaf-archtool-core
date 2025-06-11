@@ -1,6 +1,6 @@
 # Сущности(entities)
 
-Метамодель DocHub можно расширять. Это позволяют делать кастомные сущности.
+Метамодель SEAF.ArchTool можно расширять. Это позволяют делать кастомные сущности.
 
 Предположим, что мы хотим описывать сценарии взаимодействия архитектурных компонентов. 
 Для этого декларируем новую сущность - "interactions".
@@ -17,7 +17,7 @@ entities:           # Здесь описываются кастомные су�
         Взаимодействия между компонентами
 ```
 
-Данная запись сообщила DocHub, что в метамодели появилась новая сущность "interactions". 
+Данная запись сообщила SEAF.ArchTool, что в метамодели появилась новая сущность "interactions". 
 
 Теперь, можно описать объект данной сущности.
 
@@ -25,15 +25,15 @@ entities:           # Здесь описываются кастомные су�
 # Идентификатор сущности
 interactions:
   # Идентификатор объекта
-  dochub.user:
+  archtool.user:
     title: Взаимодействия с пользователем
     triggers:
       - Просмотр архитектуры
     steps:
       - from: User
-        to: DocHub
+        to: SEAF.ArchTool
         value: Вход на портал
-      - from: DocHub
+      - from: SEAF.ArchTool
         to: User
         value: Представление архитектурных артефактов
     results:
@@ -41,12 +41,12 @@ interactions:
 ```
 
 В секции "interactions" находится произвольная структура. Ее образ и смысл полностью определяется задумкой автора.
-DocHub, на этом этапе, ничего о ней не знает и делать с ней не умеет.
+SEAF.ArchTool, на этом этапе, ничего о ней не знает и делать с ней не умеет.
 
 
 ## Схема объектов сущности
 
-Для того, чтобы DocHub мог контролировать структуру и наполнение объектов сущности "interactions", необходимо 
+Для того, чтобы SEAF.ArchTool мог контролировать структуру и наполнение объектов сущности "interactions", необходимо 
 описать схему данных в специальном разделе "schema" с использованием [JSONSchema](https://json-schema.org/):
 
 ```yaml
@@ -59,7 +59,7 @@ entities:
       # Секция "interactions" будет представлять из себя объект в понятии JSONSchema
       type: object
       # Идентификаторы его полей должны соответствовать паттерну структурированного идентификатора
-      # состоящего из доменов разделенных точкой. Например: dochub.user
+      # состоящего из доменов разделенных точкой. Например: archtool.user
       # Фактически, объект будет реализовывать массив ключ-значение, где идентификатор поля это ключ,
       # а его значение - объект сущности.
       patternProperties:
@@ -117,8 +117,8 @@ entities:
           - title
 ```
 
-Теперь DocHub знает как должна быть описана структура в секции "interactions" и может подсказывать при вводе кода 
-в [плагине IDE](https://plugins.jetbrains.com/plugin/18518-dochub-architecture-as-code):
+Теперь SEAF.ArchTool знает как должна быть описана структура в секции "interactions" и может подсказывать при вводе кода 
+в [плагине IDE](https://gitverse.ru/seafteam/seaf-archtool-core/releases):
 
 ![Подсказки](images/suggests.png)
 
@@ -132,17 +132,16 @@ entities:
 
 Презентации позволяют генерировать представления объектов. Это могут быть диаграммы, svg картинки, terraform код и т.п.
 
-Для генерации используются [документы](/docs/dochub.docs). Вы можете использовать любой 
-тип документа доступный в DocHub.
+Для генерации используются [документы](/docs/archtool.docs). Вы можете использовать любой 
+тип документа доступный в SEAF.ArchTool.
 
 Для начала создадим карточку объекта. В ней будет отражаться диаграмма взаимодействия с использованием
-[PlantUML](/docs/dochub.plantuml).
+[PlantUML](/docs/archtool.plantuml).
 
 ```yaml
 entities:
     interactions:               
-      ...
-      presentations:            # Представления объектов сущности. Обязательно.
+        presentations:            # Представления объектов сущности. Обязательно.
         blank:                  # Карточка объекта
           # Название представления
           title: Диаграмма взаимодействия
@@ -163,7 +162,7 @@ entities:
               (
                   $lookup(interactions, $params.id) ~> | steps | {"from": $lookup($$.components, from).title, "to": $lookup($$.components, to).title}|
               )
-      ...
+      
 ```
 Этот код описывает презентацию "blank" - карточку объекта. Поле "title" содержит название презентации, 
 которое будет выводиться пользователю. 
@@ -175,7 +174,7 @@ entities:
 накладывать требования к матаданным. В данном случае, от типа документа зависят поля "template" и "source".
 
 "template" содержит относительный путь к шаблону на языке [mustache](https://mustache.github.io/).
-Подробнее о шаблонах можно узнать [здесь](/docs/dochub.templates). 
+Подробнее о шаблонах можно узнать [здесь](/docs/archtool.templates). 
 
 Файл шаблона (templates/blank.puml) содержит код:
 ```mustache
@@ -200,7 +199,7 @@ end
 
 Данные для него готовятся [JSONata](https://jsonata.org/) запросом содержащимся в поле "source".
 В запросе, в переменной $params, будут доступны параметры, которе передаются презентации. Например,
-если в параметре "id" будет передано значение "dochub.user", то запрос вернут следующую структуру:
+если в параметре "id" будет передано значение "archtool.user", то запрос вернут следующую структуру:
 
 ```json
 {
@@ -211,11 +210,11 @@ end
     "steps": [
         {
             "from": "User",
-            "to": "DocHub",
+            "to": "SEAF.ArchTool",
             "value": "Вход на портал"
         },
         {
-            "from": "DocHub",
+            "from": "SEAF.ArchTool",
             "to": "User",
             "value": "Представление архитектурных артефактов"
         }
@@ -231,12 +230,12 @@ end
 нашего объекта. 
 
 ```
-![](@entity/interactions/blank?id=dochub.user)
+![](@entity/interactions/blank?id=archtool.user)
 ```
 
 Результатом станет диаграмма:
 
-![](@entity/interactions/blank?id=dochub.user)
+![](@entity/interactions/blank?id=archtool.user)
 
 Аналогичным образом создается презентация "tree" для визуализации иерархии сценариев взаимодействия в виде дерева. 
 В отличии от презентации "blank", параметры ей не требуются. 
@@ -268,20 +267,20 @@ entities:
         (
           {
             "location": "Взаимодействия/Пример",
-            "link": "/entities/interactions/blank?id=dochub.user"
+            "link": "/entities/interactions/blank?id=archtool.user"
           }
         )
       ...
 ```
 
-сообщит DocHub, что необходимо в меню добавить пункт "Взаимодействия"->"Пример", который ведет на объект 
-с идентификатором "dochub.user". Для адресации объекта указывается ссылка специального формата 
-"/entities/interactions/blank?id=dochub.user". Где:
+сообщит SEAF.ArchTool, что необходимо в меню добавить пункт "Взаимодействия"->"Пример", который ведет на объект 
+с идентификатором "archtool.user". Для адресации объекта указывается ссылка специального формата 
+"/entities/interactions/blank?id=archtool.user". Где:
 
-* **/entities/** - сообщает DocHub, что обращение идет к сущности;
+* **/entities/** - сообщает SEAF.ArchTool, что обращение идет к сущности;
 * **interactions** - идентификатор сущности;
 * **blank** - идентификатор презентации;
-* **?id=dochub.user** - передаваемые параметры в формате URL;
+* **?id=archtool.user** - передаваемые параметры в формате URL;
 
 Результат:
 
@@ -371,7 +370,7 @@ entities:
 Презентация станет доступна в выпадающем меню. Кликните правой кнопкой мышки на диаграмме
 и выберите пункт "Выгрузка данных JSON".
 
-![](@entity/interactions/blank?id=dochub.user)
+![](@entity/interactions/blank?id=archtool.user)
 
 
 Более сложный пример для выгрузки BPMN диаграммы:
@@ -514,7 +513,7 @@ entities:
 Теперь презентация станет доступна в выпадающем меню. Кликните правой кнопкой мышки на диаграмме
 и выберите пункт "Экспорт в BPMN".
 
-![](@entity/interactions/blank?id=dochub.user)
+![](@entity/interactions/blank?id=archtool.user)
 
 В результате будет сгенерирован файл, который вы сможете сохранить и открыть в 
 [BPMN редакторе](https://demo.bpmn.io/).
@@ -576,7 +575,7 @@ IDE будет подсвечивать неверные.
 
 ![Неверные идентификаторы](images/id_errors.png)
 
-Здесь значения "DocHub" и "User" подсвечиваются желтым цветом как неверные. 
+Здесь значения "SEAF.ArchTool" и "User" подсвечиваются желтым цветом как неверные. 
 
 ## Декларирование объектов сущности
 
@@ -647,13 +646,13 @@ IDE будет подсвечивать неверные.
 ```
 
 Теперь опишем два взаимодействия, где второе будет ссылаться на первое. Для примера будет рассмотрен
-сценарий привлечения потенциального клиента DocHub через статьи на [Хабр](https://habr.com/ru/users/rpiontik/).
+сценарий привлечения потенциального клиента SEAF.ArchTool через статьи на [Хабр](https://habr.com/ru/users/rpiontik/).
 
 Предполагаемый сценарий перехода потенциального клиента в репозиторий проекта с Хабр:
 ```yaml
 interactions:
   ...
-  dochub.customer.promotion.article:
+  archtool.customer.promotion.article:
     title: Статья на Хабре
     triggers:
       - Выдача в поиске
@@ -661,13 +660,13 @@ interactions:
       - Переход в репозиторий
     steps:
       - from: habr
-        to: dochub.customer
+        to: archtool.customer
         value: Анализ новых статей
-      - from: dochub.customer
+      - from: archtool.customer
         to: habr
-        value: Чтение статьи о DocHub
-      - from: dochub.customer
-        to: dochub.gitlab.repository
+        value: Чтение статьи о SEAF.ArchTool
+      - from: archtool.customer
+        to: archtool.gitlab.repository
         value: Переход в репозиторий
   ...
 ```
@@ -677,25 +676,25 @@ interactions:
 ```yaml
 interactions:
   ...
-  dochub.customer.deployment:
-    title: Разворачивание DocHub
+  archtool.customer.deployment:
+    title: Разворачивание SEAF.ArchTool
     triggers:
-      - Первое знакомство с DocHub
+      - Первое знакомство с SEAF.ArchTool
     results:
       - Потенциальный клиент (лид)
     steps:
-      - from: dochub.customer
+      - from: archtool.customer
         to: habr.articles
-        value: Получение информации о DocHub
-        sub-interactions: dochub.customer.promotion.article # Здесь ссылка на взаимодействие пользователя со статьями
-      - from: dochub.customer
-        to: dochub.gitlab.repository
+        value: Получение информации о SEAF.ArchTool
+        sub-interactions: archtool.customer.promotion.article # Здесь ссылка на взаимодействие пользователя со статьями
+      - from: archtool.customer
+        to: archtool.gitlab.repository
         value: Изучение инструкции
-      - from: dochub.customer
-        to: dochub.gitlab.repository
+      - from: archtool.customer
+        to: archtool.gitlab.repository
         value: Развертывание
-      - from: dochub.customer
-        to: dochub
+      - from: archtool.customer
+        to: archtool
         value: Первый опыт
   ...
 ```

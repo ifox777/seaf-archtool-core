@@ -340,15 +340,15 @@ interactions:
         value: Переход в репозиторий
 
   archtool.customer.deployment:
-    title: Разворачивание DocHub
+    title: Разворачивание SEAF.ArchTool
     triggers:
-      - Первое знакомство с DocHub
+      - Первое знакомство с SEAF.ArchTool
     results:
       - Потенциальный клиент (лид)
     steps:
       - from: interactions.example.archtool.customer
         to: interactions.example.habr.articles
-        value: Получение информации о DocHub
+        value: Получение информации о SEAF.ArchTool
         sub-interactions: archtool.customer.promotion.article # Здесь ссылка на взаимодействие пользователя со статьями
       - from: interactions.example.archtool.customer
         to: archtool.gitlab.repository
@@ -368,7 +368,7 @@ components:
     title: Примеры взаимодействий
     entity: component
   interactions.example.archtool:
-    title: Примеры взаимодействий DocHub
+    title: Примеры взаимодействий SEAF.ArchTool
     entity: component
   interactions.example.archtool.customer:
     title: Клиент
