@@ -42,6 +42,9 @@
       getFromCache() {
         const data = sessionStorage.getItem(this.storageKey);
         return JSON.parse(data);
+      },
+      clearCache() {
+        sessionStorage.removeItem(this.storageKey);
       }
     }
   };

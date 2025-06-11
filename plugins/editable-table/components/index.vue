@@ -548,6 +548,7 @@
 
       async saveTableToFiles() {
         this.stopCaching();
+        this.clearCache();
 
         this.isDialogOpen = true;
 
