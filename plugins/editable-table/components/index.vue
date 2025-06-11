@@ -187,8 +187,18 @@
     },
 
     methods: {
+      pullProfileData(expression, extraData) {
+        let profileOrigin = this.profile.origin;
+        if (profileOrigin && typeof profileOrigin === 'string') {
+          profileOrigin = { [this.profile.origin]: this.profile.origin };
+        }
+        const mergedOrigin = Object.assign({}, profileOrigin, extraData);
+
+        return this.pullData({ source: expression, origin: mergedOrigin }, null, this.$attrs.params);
+      },
+
       async startNewRowCreating() {
-        if(this.profile['new_row']) {
+        if (this.profile['new_row']) {
           const id = await this.autoCreateNewRowID();
           this.createNewRow(id);
         } else {
@@ -224,16 +234,16 @@
       },
 
       createNewRow(rowID) {
-        if(rowID in this.tableData) {
+        if (rowID in this.tableData) {
           console.warn(`Строка с идентификатором "${rowID}" уже существует`);
           return;
         }
 
         const newRow = {};
-        for(let key in this.tableHeaders) {
+        for (let key in this.tableHeaders) {
           newRow[key] = null;
         }
-        Object.assign(this.tableData, {[rowID]: newRow});
+        Object.assign(this.tableData, { [rowID]: newRow });
         this.tableLength = Object.keys(this.tableData).length,
         this.activeDialog = null;
       },
@@ -418,7 +428,7 @@
         try {
           const data = await this.loadOriginData();
           Object.assign(this.originData, data);
-        } catch(e) {
+        } catch (e) {
           const message = 'Произошла ошибка при вычислении origin.';
           this.activeDialog = { type: 'error', message };
           return this.loading = false;
@@ -555,7 +565,7 @@
         const pathList = this.getPathList();
 
         Promise.all(pathList.map((path) => this.getDataFromFile(path)))
-          .then((slices) => slices.map(((result, index) => ({[pathList[index]]: result}))))
+          .then((slices) => slices.map(((result, index) => ({ [pathList[index]]: result }))))
           .then((slices) => Object.assign({}, ...slices))
           .then(async(slicedData) => {
 
@@ -570,21 +580,18 @@
 
               for (let path in slicedData) {
 
-                const manifest = Object.assign(
-                  {},
-                  this.originData,
-                  {[TABLE_DATA_NAME]: slicedTableData[path], [FULL_TABLE_DATA_NAME]: this.tableData, [SOURCE_TABLE_DATA_NAME]: this.sourceData});
+                const extraData = {
+                  [TABLE_DATA_NAME]: slicedTableData[path], 
+                  [FULL_TABLE_DATA_NAME]: this.tableData, 
+                  [SOURCE_TABLE_DATA_NAME]: this.sourceData
+                };
 
-                if(slicedData[path]) {
-                  Object.assign(manifest, {[FILE_DATA_NAME]: slicedData[path]});
+                if (slicedData[path]) {
+                  Object.assign(extraData, { [FILE_DATA_NAME]: slicedData[path] });
                 }
 
                 try {
-                  const expression = jsonata(this.profile.format);
-                  const externalVars = {
-                    'params': this.$attrs.params
-                  };
-                  slicedData[path] = await expression.evaluate(manifest, externalVars);
+                  slicedData[path] = await this.pullProfileData(this.profile.format, extraData);
                 } catch (e) {
                   throw new Error(`
                     Произошла ошибка при попытки трансформации данных.
@@ -615,7 +622,8 @@
           .catch((e) => {
             this.activeDialog = {
               type: 'error',
-              message: e?.message || 'Произошла ошибка при сохранении данных.' };
+              message: e?.message || 'Произошла ошибка при сохранении данных.'
+            };
           });
       }
     }
