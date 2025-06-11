@@ -30,12 +30,12 @@
 ### Ссылки на объекты SEAF.ArchTool
 Добавляет ссылку на архитектурный объект. Пример для ссылки на документ:
 ```
-[Swagger контракт](/docs/archtool.example.swgr)
+[Swagger контракт](/docs/dochub.example.swgr)
 ```
 
 Будет сформирована ссылка:
 
-[Swagger контракт](/docs/archtool.example.swgr)
+[Swagger контракт](/docs/dochub.example.swgr)
 
 Как добавить ссылку на карточку компонента:
 ```

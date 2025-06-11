@@ -431,7 +431,7 @@ docs:
           }
         }
       )
-  archtool.example.swgr:
+  dochub.example.swgr:
     type: OpenAPI
     subjects:
       - archtool.front
