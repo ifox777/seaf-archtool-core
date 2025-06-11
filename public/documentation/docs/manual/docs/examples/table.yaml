@@ -146,8 +146,8 @@ docs:
     origin: archtool.docs         # Оригинальный источник данных
     source: >                     # Отбирает документы концепции
       (
-        $[$substring(location, 0, 29) = "SEAF.ArchTool/Руководство/Документы/"].{
-          "title": $substring(location, 29),
+        $[$substring(location, 0, 36) = "SEAF.ArchTool/Руководство/Документы/"].{
+          "title": $substring(location, 36),
           "link": link
         }
       )
@@ -264,7 +264,7 @@ datasets:                       # Источники данных
         }[location]^(location)]
       )
 
-  # Возвращает все архитектурные компоненты DocHub
+  # Возвращает все архитектурные компоненты SEAF.ArchTool
   archtool.components:
     source: >                     # JSONata запрос к архитектуре
       (
@@ -272,14 +272,14 @@ datasets:                       # Источники данных
             "id": $keys()[0],
             "location": *.title,
             "link": "/architect/components/" & $keys()[0]
-        }]
+        }[$substring(id, 0, 9)="archtool."]^(title)]
       )
 
   # **********************************************
   # Источники с зависимостями от других источников
   # **********************************************
 
-  # Выбирает только L1 для архитектурных компонентов DocHub
+  # Выбирает только L1 для архитектурных компонентов SEAF.ArchTool
   archtool.components.l1:
     origin: archtool.components     # Базовый источник данных
     source: >                     # JSONata запрос к архитектуре
