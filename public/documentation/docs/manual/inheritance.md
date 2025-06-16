@@ -6,7 +6,7 @@
 
 ```yaml
 datasets:
-  dochub.integrations:          # Базовый источник данных интеграций
+  archtool.integrations:          # Базовый источник данных интеграций
     source: >                   # JSONata запрос к архитектуре
       (
         $MANIFEST := $;
@@ -26,7 +26,7 @@ datasets:
         )])^(from)
       )
 docs:
-  dochub.table.integrations:          # Базовое описание таблицы интеграций
+  archtool.table.integrations:          # Базовое описание таблицы интеграций
     type: table
     headers:
       - value: from
@@ -55,9 +55,9 @@ docs:
         sortable: true
         align: left
         link: link-contract
-  dochub.table.integrations.vuex:     # Дочерняя таблица
-    $prototype: dochub.table.select   # Родительская таблица
-    origin: dochub.integrations       # Базовый источник данных
+  archtool.table.integrations.vuex:     # Дочерняя таблица
+    $prototype: archtool.table.select   # Родительская таблица
+    origin: archtool.integrations       # Базовый источник данных
     source: >                         # Отбирает только компоненты VUEX
         (
             $[from="VUEX" or to="VUEX"]
@@ -65,14 +65,14 @@ docs:
 ```
 
 Результат:
-![Унаследованная таблица](@document/dochub.table.integrations.vuex)
+![Унаследованная таблица](@document/archtool.table.integrations.vuex)
 
 Наследование доступно для однотипных объектов:
-* [Документов](/docs/dochub.docs);
-* [Компонентов](/docs/dochub.components);
-* [Контекстов](/docs/dochub.contexts);
-* [Источников данных](/docs/dochub.datasets);
-* [Аспектов](/docs/dochub.aspects).
+* [Документов](/docs/archtool.docs);
+* [Компонентов](/docs/archtool.components);
+* [Контекстов](/docs/archtool.contexts);
+* [Источников данных](/docs/archtool.datasets);
+* [Аспектов](/docs/archtool.aspects).
 
 
 

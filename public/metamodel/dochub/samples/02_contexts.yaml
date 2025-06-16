@@ -6,7 +6,7 @@ contexts:
     extra-links: false
     template: test/test.puml
     components:
-      - dochub.front
+      - archtool.front
     api:
       fetchComponents: >
         (

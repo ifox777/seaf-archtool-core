@@ -140,7 +140,7 @@ paths:
           required: false
           schema:
             $ref: '#/components/schemas/JSONataParams'
-          example: '{"id":"dochub.user"}'
+          example: '{"id":"archtool.user"}'
       responses:
         "200":
           description: "Результат выполнения запроса"
@@ -188,7 +188,7 @@ paths:
             Будет доступен в презентации в $params.
           schema:
             $ref: '#/components/schemas/EntityParam'
-          example: dochub.user
+          example: archtool.user
       
       responses:
         "200":

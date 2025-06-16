@@ -18,6 +18,7 @@
 #  Contributors:
 #    Vladislav Markin, Sber - 2023
 
+
 docs:
   dochub.charts.examples.scatter:
     description: Пример использования Точечной диаграммы

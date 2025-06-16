@@ -39,132 +39,132 @@ docs:
   # *****************************************  
   #        Руководство по документам 
   # *****************************************  
-  dochub.docs:
-    location: DocHub/Руководство/Документы
+  archtool.docs:
+    location: SEAF.ArchTool/Руководство/Документы
     description: Документы
     autor: R.Piontik        # Кастомное поле - Автор документа
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: docs.md
-  dochub.markdown:
-    location: DocHub/Руководство/Документы/Markdown
+  archtool.markdown:
+    location: SEAF.ArchTool/Руководство/Документы/Markdown
     description: Markdown
     autor: R.Piontik
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: markdown.md
-  dochub.plantuml:
-    location: DocHub/Руководство/Документы/PlantUML
+  archtool.plantuml:
+    location: SEAF.ArchTool/Руководство/Документы/PlantUML
     description: PlantUML
     autor: R.Piontik
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: plantuml.md
-  dochub.mermaid:
-    location: DocHub/Руководство/Документы/Mermaid
+  archtool.mermaid:
+    location: SEAF.ArchTool/Руководство/Документы/Mermaid
     description: Mermaid
     autor: R.Piontik
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: mermaid.md
-  dochub.network:
-    location: DocHub/Руководство/Документы/Network
+  archtool.network:
+    location: SEAF.ArchTool/Руководство/Документы/Network
     description: Network
     autor: R.Piontik
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: network.md
-  dochub.asyncapi:
-    location: DocHub/Руководство/Документы/AsyncApi
+  archtool.asyncapi:
+    location: SEAF.ArchTool/Руководство/Документы/AsyncApi
     description: Markdown
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: asyncapi.md
-  dochub.swagger:
-    location: DocHub/Руководство/Документы/Swagger
+  archtool.swagger:
+    location: SEAF.ArchTool/Руководство/Документы/Swagger
     description: Swagger
     autor: R.Piontik
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: swagger.md
-  dochub.tables:
-    location: DocHub/Руководство/Документы/Таблицы
+  archtool.tables:
+    location: SEAF.ArchTool/Руководство/Документы/Таблицы
     description: Таблицы
     autor: R.Piontik
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: tables.md
-  dochub.smartants:
-    location: DocHub/Руководство/Документы/SmartAnts
+  archtool.smartants:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts
     description: SmartAnts
     autor: R.Piontik
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: smartants.md
-  dochub.charts:
-    location: DocHub/Руководство/Документы/Диаграммы
+  archtool.charts:
+    location: SEAF.ArchTool/Руководство/Документы/Диаграммы
     description: Диаграммы
     author: V.Markin
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: charts.md
-  dochub.bpmn:
-    location: DocHub/Руководство/Документы/BPMN
+  archtool.bpmn:
+    location: SEAF.ArchTool/Руководство/Документы/BPMN
     description: BPMN диаграммы
     autor: R.Piontik
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: bpmn.md
 
   # *****************************************  
   #            Примеры документов
   # *****************************************  
-  dochub.smartants.examples.simple:
-    location: DocHub/Руководство/Документы/SmartAnts/01 Простой пример
+  archtool.smartants.examples.simple:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/01 Простой пример
     description: Простой пример использования SmartAnts
     autor: R.Piontik
     type: smartants           # Тип документа
@@ -196,7 +196,7 @@ docs:
           title: JWT токен
           style: "->"
           link: "/docs/dochub.swagger"
-  dochub.smartants.examples.colors:
+  archtool.smartants.examples.colors:
     description: Пример раскрашивания линий
     autor: R.Piontik
     type: smartants           
@@ -216,14 +216,14 @@ docs:
           to: system            
           title: Логин и пароль 
           style: "-[#ff0000]->"         # Указывается цвет линии через RGB
-          link: "/docs/dochub.swagger"
+          link: "/docs/archtool.swagger"
         - from: system
           to: user
           title: JWT токен
           style: "-[#green]->"         # Указывается цвет линии через alias
-          link: "/docs/dochub.swagger"
-  dochub.smartants.examples.domains:
-    location: DocHub/Руководство/Документы/SmartAnts/02 Домены
+          link: "/docs/archtool.swagger"
+  archtool.smartants.examples.domains:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/02 Домены
     description: Пример диаграммы SmartAnts с доменами
     autor: R.Piontik
     type: smartants           
@@ -253,51 +253,51 @@ docs:
           to: outside.user
           title: JWT токен
           style: "->"
-  dochub.smartants.examples.complex:
-    location: DocHub/Руководство/Документы/SmartAnts/03 Сложная диаграмма
+  archtool.smartants.examples.complex:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/03 Сложная диаграмма
     description: Сложная диаграмма SmartAnts
     autor: R.Piontik
     type: smartants           
     source: examples/sa-complex.yaml
-  dochub.smartants.examples.complex.hideboundaries:
+  archtool.smartants.examples.complex.hideboundaries:
     description: Сложная диаграмма SmartAnts. Скрыты заголовки областей
     type: smartants
     source: examples/sa-complex-hide-boundary.yaml
-  dochub.smartants.examples.complex.hideleaves:
+  archtool.smartants.examples.complex.hideleaves:
     description: Сложная диаграмма SmartAnts. Скрыты заголовки элементов
     type: smartants
     source: examples/sa-complex-hide-leaves.yaml
-  dochub.smartants.examples.complex.hidetitles:
+  archtool.smartants.examples.complex.hidetitles:
     description: Сложная диаграмма SmartAnts. Скрыты точечно заголовки элемента и области
     type: smartants
     source: examples/sa-complex-hide-title.yaml
-  dochub.smartants.examples.group-links:
-    location: DocHub/Руководство/Документы/SmartAnts/04 Cвязи объединенных объектов
+  archtool.smartants.examples.group-links:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/04 Cвязи объединенных объектов
     description: Диаграмма взаимодействий объединенных объектов SmartAnts
     autor: R.Piontik
     type: smartants           
     source: examples/sa-group.yaml
-  dochub.smartants.examples.gravity:
-    location: DocHub/Руководство/Документы/SmartAnts/05 Gravity points 
+  archtool.smartants.examples.gravity:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/05 Gravity points
     description: Размещение объектов объединенных в группы
     autor: R.Piontik
     type: smartants           
     source: examples/sa-gravity.yaml
 
-  dochub.smartants.examples.anim:
-    location: DocHub/Руководство/Документы/SmartAnts/06 Анимация
+  archtool.smartants.examples.anim:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/06 Анимация
     description: Анимированная диаграмма SmartAnts
     autor: R.Piontik
     type: smartants           
     source: examples/sa-anim.yaml
-  dochub.smartants.examples.custom-symbol:
-    location: DocHub/Руководство/Документы/SmartAnts/07 Собственные символы
+  archtool.smartants.examples.custom-symbol:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/07 Собственные символы
     description: Кастомные символы SmartAnts
     autor: R.Piontik
     type: smartants           
     source: examples/sa-symbol.yaml
-  dochub.smartants.examples.simple-query:
-    location: DocHub/Руководство/Документы/SmartAnts/08 Простой запрос к данным
+  archtool.smartants.examples.simple-query:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/08 Простой запрос к данным
     description: Простой запрос к данным в SmartAnts
     autor: R.Piontik
     type: smartants           
@@ -324,53 +324,53 @@ docs:
           ))
         }
       )
-  dochub.smartants.examples.complex-query:
-    location: DocHub/Руководство/Документы/SmartAnts/09 Сложный запрос к данным
+  archtool.smartants.examples.complex-query:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/09 Сложный запрос к данным
     description: Сложный запрос к данным в SmartAnts
     autor: R.Piontik
     type: smartants           
     source: examples/sa-query.jsonata
-  dochub.smartants.examples.physical-connection:
-    location: DocHub/Руководство/Документы/SmartAnts/10 Физическая связь двух объектов
+  archtool.smartants.examples.physical-connection:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/10 Физическая связь двух объектов
     description: Физическая связь двух объектов (не интеграция)
     autor: V.Nefedov, S.Lukyantseva
     type: smartants           
     source: examples/sa-physical-connection.yaml
-  dochub.smartants.examples.through-objects:
-    location: DocHub/Руководство/Документы/SmartAnts/11 Интеграция через несколько объектов
+  archtool.smartants.examples.through-objects:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/11 Интеграция через несколько объектов
     description: Интеграция через несколько объектов
     autor: V.Nefedov, S.Lukyantseva
     type: smartants           
     source: examples/sa-through-objects.yaml
-  dochub.smartants.examples.without-tips:
-    location: DocHub/Руководство/Документы/SmartAnts/12 Обоюдотупые стрелки
+  archtool.smartants.examples.without-tips:
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/12 Обоюдотупые стрелки
     description: Обоюдотупые стрелки (без наконечников)
     autor: V.Nefedov, S.Lukyantseva
     type: smartants           
     source: examples/sa-without-tips.yaml
-  dochub.example.pml:
+  archtool.example.pml:
     type: PlantUML
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: examples/example.puml
-  dochub.example.mermaid:
+  archtool.example.mermaid:
     type: Mermaid
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: examples/mermaid.mmd
-  dochub.example.network:
+  archtool.example.network:
     type: Network
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: >
       (
         $manifest := $;
@@ -434,28 +434,28 @@ docs:
   dochub.example.swgr:
     type: OpenAPI
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: examples/example.yaml
-  dochub.example.asyncapi:
+  archtool.example.asyncapi:
     type: AsyncApi
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: examples/asyncapi.yaml
-  dochub.example.bpmn:
-    location: DocHub/Руководство/Документы/BPMN/Простой пример
+  archtool.example.bpmn:
+    location: SEAF.ArchTool/Руководство/Документы/BPMN/Простой пример
     type: bpmnjs
     source: examples/bpmn.xml
-  dochub.example.bpmn.full:
-    location: DocHub/Руководство/Документы/BPMN/Расширенный пример
+  archtool.example.bpmn.full:
+    location: SEAF.ArchTool/Руководство/Документы/BPMN/Расширенный пример
     type: bpmnjs
     source: examples/pizza-collaboration.xml
-  dochub.example.bpmn.analyse:
+  archtool.example.bpmn.analyse:
     origin: examples/pizza-collaboration.xml  # Указываем источником оригинальных данных XML файл
     source: >                                 # Обрабатываем XML
       (
@@ -476,8 +476,8 @@ docs:
   # *****************************************  
   #                 Шаблоны
   # *****************************************  
-  dochub.templates:         # Пример генерации markdown документа по шаблону
-    location: DocHub/Руководство/Документы/Шаблоны
+  archtool.templates:         # Пример генерации markdown документа по шаблону
+    location: SEAF.ArchTool/Руководство/Документы/Шаблоны
     description: Шаблоны
     type: markdown
     autor: R.Piontik        # Кастомное поле - Автор документа
@@ -499,12 +499,12 @@ docs:
         }
       )
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     template: templates.md  # Шаблон документа
-  dochub.templates.pml: # Пример генерации PlantUML документа по шаблону
+  archtool.templates.pml: # Пример генерации PlantUML документа по шаблону
     type: PlantUML
     source: >
       (
@@ -515,12 +515,12 @@ docs:
         }
       )
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     template: examples/template.puml
-  dochub.templates.asyncapi: # Пример генерации AsyncAPI документа по шаблону
+  archtool.templates.asyncapi: # Пример генерации AsyncAPI документа по шаблону
     type: AsyncAPI
     source: >
       (
@@ -533,7 +533,7 @@ docs:
         }
       )
     template: examples/asyncapi_template.json
-  dochub.templates.openapi: # Пример генерации OpenAPI документа по шаблону
+  archtool.templates.openapi: # Пример генерации OpenAPI документа по шаблону
     type: OpenAPI
     source: >
       (

@@ -31,8 +31,8 @@ components:
   #***********************************************************
   #                       C4Model L1
   #***********************************************************
-  dochub.front:             # Идентификатор компонента
-    title: Seaf Archtool          # Название компонента
+  archtool.front:             # Идентификатор компонента
+    title: SEAF.ArchTool          # Название компонента
     entity: component       # Сущность компонента из PlantUML (https://plantuml.com/ru/deployment-diagram)
     source: ./              # Произвольное поле. Указывающее на исходный код.
     expert: R.Piontik       # Произвольное поле. Эксперт по компоненту.
@@ -44,32 +44,32 @@ components:
       - Firefox
       - Safari
     aspects:                # Аспекты, которе реализует компонент
-      - dochub.gitlab.auth
-      - dochub.manifest.parsing
-      - dochub.contexts
-      - dochub.aspects
-      - dochub.docs
-      - dochub.radar
-      - dochub.navigation
-      - dochub.dataset
+      - archtool.gitlab.auth
+      - archtool.manifest.parsing
+      - archtool.contexts
+      - archtool.aspects
+      - archtool.docs
+      - archtool.radar
+      - archtool.navigation
+      - archtool.dataset
     links:                  # Зависимость компонента от других компонентов
-      - id: dochub.gitlab   # Идентификатор компонента
+      - id: archtool.gitlab   # Идентификатор компонента
         direction: '<--'
         title: Манифесты и документы
-      - id: dochub.plantuml
+      - id: archtool.plantuml
         direction: '-->'
         title: PlantUML
-      - id: dochub.plantuml
+      - id: archtool.plantuml
         direction: '<-'
         title: Схема SVG
-      - id: dochub.web
+      - id: archtool.web
         direction: '<--'
         title: Манифесты и документы
   #***********************************************************
   #                       C4Model L2
   #***********************************************************
-  dochub.front.spa:
-    title: SPA приложение Seaf Archtool
+  archtool.front.spa:
+    title: SPA приложение SEAF.ArchTool
     entity: component
     source: ./src/frontend/main.js
     criticality: 1
@@ -80,40 +80,40 @@ components:
       - Firefox
       - Safari
     aspects:
-      - dochub.gitlab.auth
-      - dochub.manifest.parsing
-      - dochub.contexts
-      - dochub.aspects
-      - dochub.docs
-      - dochub.navigation
-      - dochub.radar
-      - dochub.dataset
+      - archtool.gitlab.auth
+      - archtool.manifest.parsing
+      - archtool.contexts
+      - archtool.aspects
+      - archtool.docs
+      - archtool.navigation
+      - archtool.radar
+      - archtool.dataset
     links:
-      - id: dochub.browser.localstorage
+      - id: archtool.browser.localstorage
         title: Кэш манифестов, cookies
         direction: <-->
-      - id: dochub.gitlab.api
+      - id: archtool.gitlab.api
         direction: <--
         title: Манифесты, документы
-      - id: dochub.gitlab.oauth
+      - id: archtool.gitlab.oauth
         direction: -->
         title: Авторизация GitLab
-      - id: dochub.gitlab.oauth
+      - id: archtool.gitlab.oauth
         direction: <--
         title: Токен авторизации
-      - id: dochub.web
+      - id: archtool.web
         direction: <---
         title: Манифесты, документы
-      - id: dochub.plantuml.jar
+      - id: archtool.plantuml.jar
         direction: ->
         title: PlantUML
-      - id: dochub.plantuml.jar
+      - id: archtool.plantuml.jar
         direction: <-
         title: SVG
   #***********************************************************
   #                       C4Model L3
   #***********************************************************
-  dochub.front.spa.user_interface:
+  archtool.front.spa.user_interface:
     title: Интерфейс пользователя
     entity: actor
     source: ./src/components/Root.vue
@@ -122,22 +122,22 @@ components:
       - JavaScript
       - VUE2
     links:
-      - id: dochub.front.spa.router
+      - id: archtool.front.spa.router
         direction: <-->
-  dochub.front.spa.vue2: 
+  archtool.front.spa.vue2:
     title: VUE2
     entity: component
     source: ./src/frontend/main.js
     technologies:
       - JavaScript
       - VUE2
-  dochub.front.spa.router:
+  archtool.front.spa.router:
     title: VUE Router
     entity: component
     source: ./src/router/index.js
     links:
-      - id: dochub.front.spa.vue2
-  dochub.front.spa.vuex: 
+      - id: archtool.front.spa.vue2
+  archtool.front.spa.vuex:
     title: VUEX
     entity: component
     source: ./src/storage/gitlab.js
@@ -145,21 +145,21 @@ components:
       - JavaScript
       - VUE2
       - VUEX
-  dochub.front.spa.menu:
-    title: DocHub меню
+  archtool.front.spa.menu:
+    title: SEAF.ArchTool меню
     entity: component
     source: ./src/components/Menu.vue
     technologies:
       - JavaScript
       - VUE2
     links:
-      - id: dochub.front.spa.router
+      - id: archtool.front.spa.router
         title: Представление
         direction: -->
-      - id: dochub.front.spa.jsonata
+      - id: archtool.front.spa.jsonata
         title: Меню
         direction: <--
-  dochub.front.spa.workspace:
+  archtool.front.spa.workspace:
     title: Рабочая область
     entity: component
     source: ./src/router/index.js
@@ -167,10 +167,10 @@ components:
       - JavaScript
       - VUE2
     links:
-      - id: dochub.front.spa.router
+      - id: archtool.front.spa.router
         title: Представление
         direction: -->
-  dochub.front.spa.jsonata:
+  archtool.front.spa.jsonata:
     title: JSONata
     entity: component
     source: ./src/manifest/query.js
@@ -179,10 +179,10 @@ components:
       - JavaScript
       - VUE2
     links:
-      - id: dochub.front.spa.vuex
+      - id: archtool.front.spa.vuex
         title: Комплексный манифест
         direction: <--    
-  dochub.front.spa.manifest_parser:
+  archtool.front.spa.manifest_parser:
     title: Manifest parser
     entity: component
     source: ./src/manifest/manifest_parser.js
@@ -192,18 +192,18 @@ components:
       - VUE2
       - Axios
     links:
-      - id: dochub.front.spa.vuex
+      - id: archtool.front.spa.vuex
         title: Комплексный манифест
         direction: -->
-      - id: dochub.front.spa.manifest_data
+      - id: archtool.front.spa.manifest_data
         direction: <--
-  dochub.front.spa.manifest_data:
+  archtool.front.spa.manifest_data:
     title: Данные манифеста
     entity: interface
     criticality: 1
     technologies:
       - Axios
-  dochub.front.spa.blank:
+  archtool.front.spa.blank:
     title: Карточка объекта
     entity: component
     source: ./src/Architecture/*
@@ -212,16 +212,16 @@ components:
       - JavaScript
       - VUE2
     links:
-      - id: dochub.front.spa.workspace
+      - id: archtool.front.spa.workspace
         title: Представление
         direction: -->
-      - id: dochub.front.spa.jsonata
+      - id: archtool.front.spa.jsonata
         title: Сводка, размещение и т.п.
         direction: <--    
-      - id: dochub.front.spa.dataset
+      - id: archtool.front.spa.dataset
         title: Данные
         direction: <--    
-  dochub.front.spa.blank.radar:
+  archtool.front.spa.blank.radar:
     title: Тех. радар
     entity: component
     source: ./src/Techradar/*
@@ -229,7 +229,7 @@ components:
     technologies:
       - JavaScript
       - VUE2
-  dochub.front.spa.blank.aspect:
+  archtool.front.spa.blank.aspect:
     title: Карточка аспекта
     entity: component
     source: ./src/Architecture/Aspect.vue
@@ -237,7 +237,7 @@ components:
     technologies:
       - JavaScript
       - VUE2
-  dochub.front.spa.blank.component: 
+  archtool.front.spa.blank.component:
     title: Карточка компонента
     entity: component
     source: ./src/Architecture/Component.vue
@@ -245,7 +245,7 @@ components:
     technologies:
       - JavaScript
       - VUE2
-  dochub.front.spa.blank.context: 
+  archtool.front.spa.blank.context:
     title: Карточка контекста
     entity: component
     source: ./src/Architecture/Context.vue
@@ -253,7 +253,7 @@ components:
     technologies:
       - JavaScript
       - VUE2
-  dochub.front.spa.blank.doc:
+  archtool.front.spa.blank.doc:
     title: Карточка документа
     entity: component
     source: ./src/Docs/*
@@ -261,7 +261,7 @@ components:
     technologies:
       - JavaScript
       - VUE2
-  dochub.front.spa.blank.doc.markdown:
+  archtool.front.spa.blank.doc.markdown:
     title: Markdown
     entity: component
 #    source: ./src/Docs/DocMarkdown.vue
@@ -270,7 +270,7 @@ components:
       - JavaScript
       - VUE2
       - Markdown
-  dochub.front.spa.blank.doc.asyncapi:
+  archtool.front.spa.blank.doc.asyncapi:
     title: AsyncApi
     entity: component
     source: ./src/Docs/DocAsyncApi.vue
@@ -279,7 +279,7 @@ components:
       - JavaScript
       - VUE2
       - Markdown 
-  dochub.front.spa.blank.doc.swagger:
+  archtool.front.spa.blank.doc.swagger:
     title: Swagger
     entity: component
     source: ./src/Docs/DocSwagger.vue
@@ -288,7 +288,7 @@ components:
       - JavaScript
       - VUE2
       - Markdown
-  dochub.front.spa.blank.doc.table:
+  archtool.front.spa.blank.doc.table:
     title: Таблицы
     entity: component
     source: ./src/Docs/DocTable.vue
@@ -296,7 +296,7 @@ components:
     technologies:
       - JavaScript
       - VUE2
-  dochub.front.spa.dataset:
+  archtool.front.spa.dataset:
     title: Источники данных
     entity: component
     source: ./src/helpers/datasets.js
@@ -306,12 +306,12 @@ components:
       - VUE2
       - JSONata
     links:
-      - id: dochub.front.spa.vuex
+      - id: archtool.front.spa.vuex
         title: Данные
-      - id: dochub.front.spa.dataset_http
+      - id: archtool.front.spa.dataset_http
         title: Данные
         direction: <-
-  dochub.front.spa.dataset_http:
+  archtool.front.spa.dataset_http:
     title: Внешние данные
     entity: interface
     criticality: 1

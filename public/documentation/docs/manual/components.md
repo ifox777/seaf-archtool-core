@@ -8,8 +8,8 @@ components:
   #***********************************************************
   #                       C4Model L1
   #***********************************************************
-  dochub.front:             # Идентификатор компонента
-    title: DocHub           # Название компонента
+  archtool.front:             # Идентификатор компонента
+    title: SEAF.ArchTool           # Название компонента
     entity: component       # Сущность компонента из PlantUML (https://plantuml.com/ru/deployment-diagram)
     source: ./              # Кастомное поле определенное в forms
     technologies:           # Используемые технологии
@@ -19,30 +19,30 @@ components:
       - Firefox
       - Safari
     aspects:                # Аспекты, которе реализует компонент
-      - dochub.gitlab.auth
-      - dochub.manifest.parsing
-      - dochub.contexts
-      - dochub.aspects
-      - dochub.docs
-      - dochub.radar
-      - dochub.navigation
-      - dochub.dataset
+      - archtool.gitlab.auth
+      - archtool.manifest.parsing
+      - archtool.contexts
+      - archtool.aspects
+      - archtool.docs
+      - archtool.radar
+      - archtool.navigation
+      - archtool.dataset
     links:                            # Зависимость компонента от других компонентов
-      - id: dochub.gitlab             # Идентификатор компонента
+      - id: archtool.gitlab             # Идентификатор компонента
         direction: '<--'              # Напрвлене связи
         title: Манифесты и документы  # Надпись на связи
-        contract: dochub.swagger      # Идентификатор документа описывающего контракт (может быть прямой ссылкой, например: http://foo.com)
-      - id: dochub.plantuml
+        contract: archtool.swagger      # Идентификатор документа описывающего контракт (может быть прямой ссылкой, например: http://foo.com)
+      - id: archtool.plantuml
         direction: '-->'
         title: PlantUML
-      - id: dochub.plantuml
+      - id: archtool.plantuml
         direction: '<-'
         title: Схема SVG
-      - id: dochub.web
+      - id: archtool.web
         direction: '<--'
         title: Манифесты и документы
 ```
 
-![Карточка компонента](@component/dochub.front)
+![Карточка компонента](@component/archtool.front)
 
 

@@ -27,10 +27,10 @@
 #    R.Piontik <r.piontik@mail.ru> - 2022
 
 # !Устарело!
-# Манифест описывающий пространство имен dochub и gitlab
+# Манифест описывающий пространство имен archtool и gitlab
 namespaces:
-    dochub: # Идентификатор области имен
-        title: DocHub # Название области имен. Будет отражаться на схемах
+    archtool: # Идентификатор области имен
+        title: SEAF.ArchTool # Название области имен. Будет отражаться на схемах
     gitlab:
         title: GitLab
     git:

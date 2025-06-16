@@ -28,8 +28,7 @@
 #    R.Piontik <r.piontik@mail.ru> - 2022
 #    Vladislav Markin, Sber - 2023
 
-
-# Манифест описывающий сам DocHub
+# Манифест описывающий сам SEAF.ArchTool
 imports:  # Подключение манифестов
   - components/root.yaml
   - aspects.yaml
@@ -39,6 +38,6 @@ imports:  # Подключение манифестов
   - technologies.yaml
   - rules.yaml
 components:
-  dochub: # Корневой компонент (домен)
-    title: Seaf Archtool
+  archtool: # Корневой компонент (домен)
+    title: SEAF.ArchTool
     entity: component

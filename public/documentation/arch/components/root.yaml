@@ -25,6 +25,7 @@
 #  Contributors:
 #    R.Piontik <r.piontik@mail.ru> - 2022
 
+
 imports:
   - front.yaml
   - plantuml.yaml

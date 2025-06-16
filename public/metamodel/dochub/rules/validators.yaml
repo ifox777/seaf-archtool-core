@@ -1,13 +1,13 @@
 # Правила контроля целостности DocHub
 rules:
   validators:
-    dochub:
-      title: DocHub
-    dochub.metamodel:
+    archtool:
+      title: SEAF.ArchTool
+    archtool.metamodel:
       title: Контроль ядра метамодели
-    dochub.metamodel.contexts:
+    archtool.metamodel.contexts:
       title: Контроль целостности контекстов
-    dochub.metamodel.contexts.no_found_component:
+    archtool.metamodel.contexts.no_found_component:
       title: Несуществующие компоненты
       source: >
         ([(  
@@ -27,7 +27,7 @@ rules:
             кодовой базе архитектуры, которая сейчас недоступна.",
             "location": "/architect/contexts/" & contextID
         }])
-    dochub.metamodel.contexts.outof:
+    archtool.metamodel.contexts.outof:
       title: Компоненты вне контекста
       source: >
         (
@@ -46,9 +46,9 @@ rules:
             "location": "/architect/components/" & id
           }]
         )
-    dochub.metamodel.components:
+    archtool.metamodel.components:
       title: Контроль целостности компонентов
-    dochub.metamodel.components.no_found_aspect:
+    archtool.metamodel.components.no_found_aspect:
       title: Аспект не определен
       source: >
         ([(  
@@ -68,7 +68,7 @@ rules:
             кодовой базе архитектуры, которая сейчас недоступна.",
             "location": "/architect/spects/" & aspectID
         }])
-    dochub.metamodel.components.no_define_parent:
+    archtool.metamodel.components.no_define_parent:
       title: Компонент верхнего уровня не определен
       source: >
         (
@@ -91,9 +91,9 @@ rules:
                 "description": "Предполагается, что для всех уровней компоненты определены."
             }]
         )
-    dochub.metamodel.components.links:
+    archtool.metamodel.components.links:
       title: Связь компонентов
-    dochub.metamodel.components.links.nofound:
+    archtool.metamodel.components.links.nofound:
       title: Связь с несуществующими компонентами
       source: >
         (
@@ -112,9 +112,9 @@ rules:
                 "location": "/architect/components/" & ownerID
             }]
         )
-    dochub.metamodel.aspects:
+    archtool.metamodel.aspects:
       title: Контроль целостности аспектов
-    dochub.metamodel.aspects.no_define_parent:
+    archtool.metamodel.aspects.no_define_parent:
       title: Аспект верхнего уровня не определен
       source: >
         (

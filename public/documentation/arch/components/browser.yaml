@@ -29,7 +29,7 @@ components:
   #***********************************************************
   #                       C4Model L1
   #***********************************************************
-  dochub.browser:
+  archtool.browser:
     title: Браузер
     entity: component
 #   expert: R.Piontik  # Намеренно допущена ошибка для примера
@@ -40,7 +40,7 @@ components:
   #***********************************************************
   #                       C4Model L2
   #***********************************************************
-  dochub.browser.localstorage:
+  archtool.browser.localstorage:
     title: LocalStorage
     entity: database
     technologies:
@@ -48,4 +48,4 @@ components:
       - Firefox
       - Safari
     aspects:
-      - dochub.manifest.storage
+      - archtool.manifest.storage

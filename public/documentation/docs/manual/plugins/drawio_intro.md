@@ -7,7 +7,7 @@
 
 Для отображения поддерживаются форматы xml, svg и png с внедрением исходной диаграммы (!типы файлов требуют проверки).
 
-Так же плагин поддерживает параметризацию показываемой диаграммы на основе данных из манифеста dochub.
+Так же плагин поддерживает параметризацию показываемой диаграммы на основе данных из манифеста archtool.
 
 **!Внимание!** Целевым форматом шаблонизации является XML формат drawio, для всех остальных форматов возможности шаблонизации ограничены и требуют отдельного исследования.
 
@@ -49,7 +49,7 @@ embed=1&ui=atlas&spin=1&modified=unsavedChanges&saveAndExit=0&noSaveBtn=1&noExit
 ## Параметризация drawio диаграмм
 Плагин поддерживает параметризацию drawio файла перед отображением.
 
-Это означает, что файл из репозитория перед отображением используется как шаблон для применения у нему тех данных, которые возвращает запрос из параметра source документа dochub.
+Это означает, что файл из репозитория перед отображением используется как шаблон для применения у нему тех данных, которые возвращает запрос из параметра source документа archtool.
 
 При этом поддерживает 2 вида шаблонизации: 
 1. mustache шаблонизатор
@@ -233,7 +233,7 @@ html=1;dropTarget=0;whiteSpace=wrap;
 
 Кому-то может понадобиться расширить эту функциональность.
 Это можно сделать без пересборки плагина и редактирования его исходного кода следующим образом:
-1. Установить значение переменной VUE_APP_DOCHUB_PLUGIN_DRAWIO_LOAD_CUSTOM_HANDLERS перед сборкой dochub в значение true
+1. Установить значение переменной VUE_APP_DOCHUB_PLUGIN_DRAWIO_LOAD_CUSTOM_HANDLERS перед сборкой archtool в значение true
 2. В метаданных определить объект 
 ```yaml
 entities:
@@ -303,19 +303,19 @@ entities:
 ## Шаблон как есть без каких-либо изменений:
 
 ```yaml
-  dochub.plugins.drawio.as_is:
-    location: DocHub/Руководство/Плагины/Примеры/Drawio/Файл как есть
+  archtool.plugins.drawio.as_is:
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio/Файл как есть
     type: drawio
     template: templates/example.drawio
 ```
 
-![](@document/dochub.plugins.drawio.as_is)
+![](@document/archtool.plugins.drawio.as_is)
 
 ## Применение к шаблону данных из запроса
 
 ```yaml
-  dochub.plugins.drawio.parametrized:
-    location: DocHub/Руководство/Плагины/Примеры/Drawio/Применили пост. обработку
+  archtool.plugins.drawio.parametrized:
+    location: SEAF.ArchTool/Руководство/Плагины/Примеры/Drawio/Применили пост. обработку
     type: drawio
     template: templates/example.drawio
     source: >
@@ -391,4 +391,4 @@ entities:
       )
 ```
 
-![](@document/dochub.plugins.drawio.parametrized)
+![](@document/archtool.plugins.drawio.parametrized)

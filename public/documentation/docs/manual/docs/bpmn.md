@@ -4,14 +4,14 @@
 
 ## Пример рендеринга процесса из xml файла
 Представление:
-![BPMN](@document/dochub.example.bpmn)
+![BPMN](@document/archtool.example.bpmn)
 
 
 Манифест:
 ```yaml
 ...
-  dochub.example.bpmn:
-    location: DocHub/Руководство/Документы/BPMN/Простой пример  # Размещение документа в меню
+archtool.example.bpmn:
+    location: SEAF.ArchTool/Руководство/Документы/BPMN/Простой пример  # Размещение документа в меню
     type: bpmnjs                                                # Тип документа
     source: examples/bpmn.xml                                   # Файл с xml описанием диаграммы
 ...
@@ -92,14 +92,14 @@
 DocHub может обращаться к описанию процессов в XML формате аналогично YAML и JSON. Для этого необходимо указать XML
 файл как источник данных. Например, рассмотрим анализ процесса:
 
-![BPMN](@document/dochub.example.bpmn.full)
+![BPMN](@document/archtool.example.bpmn.full)
 
 Выявим реестр задач определенных в процессе и выразим его в таблице:
 
 ```yaml
 docs:
   ...
-  dochub.example.bpmn.analyse:
+  archtool.example.bpmn.analyse:
     origin: examples/pizza-collaboration.xml  # Указываем источником оригинальных данных XML файл
     source: >                                 # Обрабатываем XML
       (
@@ -121,4 +121,4 @@ docs:
 
 Результат:
 
-![BPMN](@document/dochub.example.bpmn.analyse)
+![BPMN](@document/archtool.example.bpmn.analyse)

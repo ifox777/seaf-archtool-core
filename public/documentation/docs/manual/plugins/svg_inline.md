@@ -10,7 +10,7 @@
    dochub.plugins.svg_file:
      title: Проверка svg
      type: svg
-     location: DocHub/Руководство/Плагины/Примеры/SVG/Пример svg
+     location: SEAF.ArchTool/Руководство/Плагины/Примеры/SVG/Пример svg
      template: templates/test.svg
      source: >
        (
@@ -23,10 +23,10 @@
 
 Результат: 
 ```
-![svg-документ](@document/dochub.plugins.svg_file)
+![svg-документ](@document/archtool.plugins.svg_file)
 ```
 
-![svg-документ](@document/dochub.plugins.svg_file)
+![svg-документ](@document/archtool.plugins.svg_file)
 
 
 # Проверка заполнения параметров в шаблоне
@@ -60,7 +60,7 @@
 
 В результате будет список не найденных параметров в самом шаблоне и в запросе:
 
-![svg-документ](@document/dochub.plugins.svg_file_error?check=1)
+![svg-документ](@document/archtool.plugins.svg_file_error?check=1)
 
 
 

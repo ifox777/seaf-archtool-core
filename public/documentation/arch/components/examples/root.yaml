@@ -32,7 +32,7 @@
 #                   Компонет-примеры
 #***********************************************************
 components:
-  dochub.examples:
+  archtool.examples:
     title: Примеры
     entity: component
     expert: R.Piontik

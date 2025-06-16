@@ -269,60 +269,60 @@ entities: # Сущности расширенной матемодели
 
 # Использование сущности расширенной метамодели
 interactions:
-  dochub:
-    title: DocHub 
-  dochub.user:
+  archtool:
+    title: SEAF.ArchTool
+  archtool.user:
     title: Пользовательский путь
     triggers:
       - Просмотр архитектуры
     steps:
-      - from: dochub.user
-        to: dochub
+      - from: archtool.user
+        to: archtool
         value: Вход на портал
-      - from: dochub
-        to: dochub.user
+      - from: archtool
+        to: archtool.user
         value: Представление архитектурных артефактов
     results:
       - Информация о существующей архитектуре
-  dochub.user.check:
+  archtool.user.check:
     title: Проверка отклонений выявленных валидаторами
     triggers:
       - Просмотр архитектуры
     steps:
-      - from: dochub.user
-        to: dochub
+      - from: archtool.user
+        to: archtool
         value: Выбор раздела Проблемы
-      - from: dochub
-        to: dochub.user
+      - from: archtool
+        to: archtool.user
         value: Генерация дерева со статусами
-      - from: dochub.user
-        to: dochub
+      - from: archtool.user
+        to: archtool
         value: Выбор отклонения
-      - from: dochub
-        to: dochub.user
+      - from: archtool
+        to: archtool.user
         value: Карточка отклонения
     results:
       - Информация об отклонениях
-  dochub.user.research:
+  archtool.user.research:
     title: Изучение документации
     triggers:
       - Просмотр документов
     steps:
-      - from: dochub.user
-        to: dochub
+      - from: archtool.user
+        to: archtool
         value: Выбор раздела Документы
-      - from: dochub
-        to: dochub.user
+      - from: archtool
+        to: archtool.user
         value: Представление
     results:
       - Актуальная информация из документов
 
   # Пример ссылок на объекты сущности
-  dochub.customer:
+  archtool.customer:
     title: Клиентский путь
-  dochub.customer.promotion:
+  archtool.customer.promotion:
     title: Продвижение
-  dochub.customer.promotion.article:
+  archtool.customer.promotion.article:
     title: Статья на Хабре
     triggers:
       - Выдача в поиске
@@ -330,34 +330,34 @@ interactions:
       - Переход в репозиторий
     steps:
       - from: interactions.example.habr
-        to: interactions.example.dochub.customer
+        to: interactions.example.archtool.customer
         value: Анализ новых статей
-      - from: interactions.example.dochub.customer
+      - from: interactions.example.archtool.customer
         to: interactions.example.habr
         value: Чтение статьи о DocHub
-      - from: interactions.example.dochub.customer
-        to: dochub.gitlab.repository
+      - from: interactions.example.archtool.customer
+        to: archtool.gitlab.repository
         value: Переход в репозиторий
 
-  dochub.customer.deployment:
-    title: Разворачивание DocHub
+  archtool.customer.deployment:
+    title: Разворачивание SEAF.ArchTool
     triggers:
-      - Первое знакомство с DocHub
+      - Первое знакомство с SEAF.ArchTool
     results:
       - Потенциальный клиент (лид)
     steps:
-      - from: interactions.example.dochub.customer
+      - from: interactions.example.archtool.customer
         to: interactions.example.habr.articles
-        value: Получение информации о DocHub
-        sub-interactions: dochub.customer.promotion.article # Здесь ссылка на взаимодействие пользователя со статьями
-      - from: interactions.example.dochub.customer
-        to: dochub.gitlab.repository
+        value: Получение информации о SEAF.ArchTool
+        sub-interactions: archtool.customer.promotion.article # Здесь ссылка на взаимодействие пользователя со статьями
+      - from: interactions.example.archtool.customer
+        to: archtool.gitlab.repository
         value: Изучение инструкции
-      - from: interactions.example.dochub.customer
-        to: dochub.gitlab.repository
+      - from: interactions.example.archtool.customer
+        to: archtool.gitlab.repository
         value: Развертывание
-      - from: interactions.example.dochub.customer
-        to: dochub
+      - from: interactions.example.archtool.customer
+        to: archtool
         value: Первый опыт
 
 components:
@@ -367,10 +367,10 @@ components:
   interactions.example:
     title: Примеры взаимодействий
     entity: component
-  interactions.example.dochub:
-    title: Примеры взаимодействий DocHub
+  interactions.example.archtool:
+    title: Примеры взаимодействий SEAF.ArchTool
     entity: component
-  interactions.example.dochub.customer:
+  interactions.example.archtool.customer:
     title: Клиент
     entity: actor
   interactions.example.habr:
