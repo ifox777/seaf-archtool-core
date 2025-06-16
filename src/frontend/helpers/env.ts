@@ -75,30 +75,30 @@ export default {
     }
   },
   // Адрес backend сервере
-  backendURL(): string {
+  get backendURL(): string {
     return this.dochub?.VUE_APP_DOCHUB_BACKEND_URL || (window?.origin && (window?.origin !== 'null') ? window?.origin : 'http://localhost:3030/');
   },
   // Адрес API доступа к файлам backend сервера
-  backendFileStorageURL(): string {
-    return (new URL('/core/storage/', this.backendURL())).toString();
+  get backendFileStorageURL(): string {
+    return (new URL('/core/storage/', this.backendURL)).toString();
   },
-  smartantsMode() {
-    return (this.isBackendMode() && process.env.VUE_APP_DOCHUB_SMART_ANTS_MODE) ? process.env.VUE_APP_DOCHUB_SMART_ANTS_MODE.toLowerCase() : 'front';
+  get smartantsMode() {
+    return (this.isBackendMode && process.env.VUE_APP_DOCHUB_SMART_ANTS_MODE) ? process.env.VUE_APP_DOCHUB_SMART_ANTS_MODE.toLowerCase() : 'front';
   },
-  isBackendMode() {
+  get isBackendMode() {
     return !this.isPlugin() && (process.env.VUE_APP_DOCHUB_BACKEND_URL || ((process.env.VUE_APP_DOCHUB_MODE || '').toLowerCase() === 'backend'));
   },
-  isRolesMode(): boolean {
+  get isRolesMode(): boolean {
     return (process.env.VUE_APP_DOCHUB_ROLES_MODEL || 'N').toUpperCase() === 'Y';
   },
-  isProduction(): boolean {
+  get isProduction(): boolean {
     return this.dochub.NODE_ENV === 'production';
   },
-  isTraceJSONata(): boolean {
+  get isTraceJSONata(): boolean {
     return (this.dochub.VUE_APP_DOCHUB_JSONATA_ANALYZER || 'N').toUpperCase() === 'Y';
   },
-  isPerfLoggerEnabled(): boolean {
-    return !this.isBackendMode() && process?.env?.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE === 'on';
+  get isPerfLoggerEnabled(): boolean {
+    return !this.isBackendMode && process?.env?.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE === 'on';
   },
   cacheWithPriority(priority: CACHE_LEVEL): boolean {
     const systemSetting = +this.dochub.VUE_APP_DOCHUB_CACHE_LEVEL;
@@ -207,5 +207,11 @@ export default {
     // eslint-disable-next-line no-console
     console.info('Source of metamodel is ', result);
     return result;
+  },
+  get gigachatCredential(): string {
+    return this.ideSettings?.gigachatCredential || this.dochub.VUE_APP_GIGACHAT_CREDENTIAL || "";
+  },
+  get gigachatScope(): string {
+    return this.ideSettings?.gigachatScope || this.dochub.VUE_APP_GIGACHAT_SCOPE || "";
   }
 };

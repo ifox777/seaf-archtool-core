@@ -7,7 +7,6 @@ node_modules
 /gitlab
 /plugins
 /src/hidden
-/cache
 /public/temp
 
 ./plugins.json

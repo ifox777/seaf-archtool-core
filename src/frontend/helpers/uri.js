@@ -37,7 +37,7 @@ import md5 from 'md5';
 
 export default Object.assign({
     getBaseURIOfPath(path) {
-        if (env.isBackendMode()) {
+        if (env.isBackendMode) {
             return `backend://${md5(path)}/`;
         } else {
             const paths = window.Vuex?.state?.sources[path];
