@@ -51,9 +51,9 @@ const PAPI = {
         // eslint-disable-next-line no-console
         this.isDebug && console.info('plugin request.response:', JSON.stringify(result));
         try {
-          const parseData = result || 'null';
+          const parseData = result || null;
           if (window.$PAPI?.middleware)
-            res(window.$PAPI.middleware(JSON.parse(parseData), undefined, params));
+            res(window.$PAPI.middleware(JSON.parse(parseData), params));
           else
             res(JSON.parse(parseData));
         } catch (e) {

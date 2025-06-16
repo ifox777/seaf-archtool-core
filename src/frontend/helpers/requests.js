@@ -120,7 +120,7 @@ axios.interceptors.response.use(async(response) => {
 
 function injectPAPIMiddleware() {
 	if (window.$PAPI && !window.$PAPI.middleware) {
-		window.$PAPI.middleware = function(response, request, params) {
+		window.$PAPI.middleware = function(response, params) {
 			if (!response) return response;
       if (params.responseHook) {
         response = params.responseHook(response);
@@ -129,7 +129,7 @@ function injectPAPIMiddleware() {
 			switch (type) {
 				case 'yaml': response.data = YAML.parse(response.data); break;
 				case 'json': response.data = JSON.parse(response.data); break;
-				case 'xml': !request.raw && (response.data = xml.parse(response.data)); break;
+				case 'xml': !params?.raw && (response.data = xml.parse(response.data)); break;
 				case 'jpg':
 					type = 'jpeg';
 				// eslint-disable-next-line no-fallthrough
