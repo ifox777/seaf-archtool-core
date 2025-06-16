@@ -193,7 +193,9 @@ function checkIsConditionPassed(type, value, checkValue) {
     case 'equal':
       return checkIsEqual(value, checkValue);
     case 'includes':
-      return checkIsStringIncludeValue(value, checkValue);
+      return Array.isArray(checkValue)
+        ? checkIsArrayIncludesValue(value, checkValue)
+        : checkIsStringIncludesValue(value, checkValue);
     case 'match':
       return checkByRegExp(value, checkValue);
     case '>':
@@ -211,8 +213,12 @@ function checkIsEqual(value, checkValue) {
   return value === checkValue;
 }
 
-function checkIsStringIncludeValue(value, checkValue) {
+function checkIsStringIncludesValue(value, checkValue) {
   return value.includes(checkValue);
+}
+
+function checkIsArrayIncludesValue(value, checkValue) {
+  return checkValue.includes(value);
 }
 
 function parseRegExp(str) {

@@ -492,7 +492,6 @@
 
 <style scoped>
 .wrapper {
-  max-height: calc(100vh - 64px);
   padding: 12px;
   display: flex;
   flex-direction: column;

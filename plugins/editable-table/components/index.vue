@@ -188,13 +188,23 @@
 
     methods: {
       pullProfileData(expression, extraData) {
-        let profileOrigin = this.profile.origin;
-        if (profileOrigin && typeof profileOrigin === 'string') {
-          profileOrigin = { [this.profile.origin]: this.profile.origin };
-        }
-        const mergedOrigin = Object.assign({}, profileOrigin, extraData);
+        if(!expression) return;
 
-        return this.pullData({ source: expression, origin: mergedOrigin }, null, this.$attrs.params);
+        const requestProfile = {source: expression};
+        let profileOrigin = this.profile.origin;
+
+        if(profileOrigin && extraData) {
+          if(typeof profileOrigin === 'string') {
+            profileOrigin = { [profileOrigin]: profileOrigin };
+          }
+          requestProfile.origin = Object.assign({}, profileOrigin, extraData);
+        } else if(profileOrigin && !extraData) {
+          requestProfile.origin = profileOrigin;
+        } else if(!profileOrigin && extraData) {
+          requestProfile.origin = extraData;
+        }
+
+        return this.pullData(requestProfile, null, this.$attrs.params);
       },
 
       async startNewRowCreating() {
@@ -268,16 +278,6 @@
 
       onSelect(value) {
         this.selectedRows = value;
-      },
-
-      async loadOriginData() {
-        const originNames = Object.keys(this.profile.origin ?? {});
-
-        const originData = await Promise.all(originNames.map((name) => this.pullData(
-          this.profile.origin[name], null, this.$attrs.params
-        )));
-
-        return Object.assign({}, ...originNames.map((name, ind) => ({ [name]: originData[ind] })));
       },
 
       async initTable() {
@@ -426,7 +426,7 @@
           : await this.prepareTableData(body, formatedHeaders);
 
         try {
-          const data = await this.loadOriginData();
+          const data = await this.pullProfileData('($)');
           Object.assign(this.originData, data);
         } catch (e) {
           const message = 'Произошла ошибка при вычислении origin.';
