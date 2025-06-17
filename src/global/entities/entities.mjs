@@ -55,6 +55,17 @@ export class BaseEntities {
 
 	// Генерирует схему DataSet
 	makeDataSetSchema(manifest) {
+		if (!manifest || typeof manifest !== 'object') {
+			// eslint-disable-next-line no-console
+			console.warn('makeDataSetSchema: manifest is undefined or not an object:', manifest);
+			return {
+				$dataset: {
+					type: 'string',
+					enum: []
+				}
+			};
+		}
+
 		return {
 			$dataset: {
 				type: 'string',
@@ -62,7 +73,6 @@ export class BaseEntities {
 			}
 		};
 	}
-
 
 	// Генерируем схемы связей
 	makeSubjectsRelationsSchema(manifest) {
