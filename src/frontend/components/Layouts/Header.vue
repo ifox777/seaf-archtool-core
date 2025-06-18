@@ -33,7 +33,6 @@
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2024
       R.Piontik <r.piontik@mail.ru> - 2023
 -->
-
 <template>
   <v-app-bar
     app
@@ -61,12 +60,21 @@
           <v-icon>refresh</v-icon>
         </v-btn>
       </div>
+
       <div class="main-layout__header__menu">
-        <v-toolbar-title v-if="isRolesMode" right offset-y style="cursor: pointer" v-on:click="loginout()">
-          {{
-            user || 'Login'
-          }}
-        </v-toolbar-title>
+        <!-- Подключаем новый компонент отображения профиля -->
+        <component
+          v-bind:is="
+            authenticated && currentUser.initials
+              ? 'InitialAvatar'
+              : authenticated && currentUser.name || currentUser.surname
+                ? 'PartialUserProfile'
+                : authenticated
+                  ? 'UserProfile'
+                  : 'AnonymousIcon'
+          "
+          v-bind:user="currentUser" />
+
         <v-spacer />
         <v-btn v-if="isCriticalError" icon title="Есть критические ошибки!" v-on:click="gotoProblems">
           <v-icon class="material-icons blink" style="display: inline">error</v-icon>
@@ -96,22 +104,38 @@
 </template>
 
 <script>
-  import env, {Plugins} from '@front/helpers/env';
+  import env, { Plugins } from '@front/helpers/env';
   import oidcClient from '@front/auth/oidc-client';
+
+  // Новые компоненты
+  import InitialAvatar from '@front/components/PersonalAccount/InitialAvatar.vue';
+  import AnonymousIcon from '@front/components/PersonalAccount/AnonymousIcon.vue';
+  import UserProfile from '@front/components/PersonalAccount/UserProfile.vue';
+  import PartialUserProfile from '@front/components/PersonalAccount/PartialUserProfile.vue';
+  import AnonymousUserProfile from '@front/components/PersonalAccount/AnonymousUserProfile.vue';
 
   import HeaderLogo from './HeaderLogo';
   import MenuIcon from './MenuIcon';
+
 
   export default {
     name: 'Header',
     components: {
       HeaderLogo,
-      MenuIcon
+      MenuIcon,
+      InitialAvatar,
+      AnonymousIcon,
+      UserProfile,
+      PartialUserProfile,
+      AnonymousUserProfile
     },
     data() {
       return {
         isBackShow: env.isPlugin(Plugins.vscode),
-        user: null
+        user: null,
+        showUserMenu: false,
+        authenticated: false,
+        currentUser: {}
       };
     },
     computed: {
@@ -143,22 +167,33 @@
       }
     },
     mounted() {
-      window.OidcUserManager.getUser().then(user => {
+      window.OidcUserManager.getUser().then((user) => {
         const userName = user?.profile?.name;
-        this.user = userName ? userName + ' (Logout)' : null;
-        if (this.user) {
+        this.authenticated = !!userName;
+        this.currentUser = {
+          name: user.profile.name,
+          surname: user.profile.surname,
+          roles: user.profile.roles,
+          initials: `${user.profile.first_name.charAt(0)}${user.profile.last_name.charAt(0)}`
+        };
+        if (this.authenticated) {
           window.Vuex.dispatch('reloadRootManifest');
         }
       });
     },
     methods: {
+      gotoProfile() {
+        this.showUserMenu = false;
+        this.$router.push({ name: 'profile' }).catch(() => {});
+      },
       doPrint() {
         this.$refs['dots-btn'].$attrs['aria-expanded'] = false;
-
         setTimeout(() => {
-          if(env.isPlugin(Plugins.vscode)) {
+          if (env.isPlugin(Plugins.vscode)) {
             window.$PAPI.print();
-          } else window.print();
+          } else {
+            window.print();
+          }
         }, 50);
       },
       handleDrawer(value) {
@@ -168,7 +203,7 @@
         this.$router.back();
       },
       gotoProblems() {
-        this.$router.push({name: 'problems'}).catch(() => null);
+        this.$router.push({ name: 'problems' }).catch(() => {});
       },
       debug() {
         window.$PAPI.debug();
@@ -178,7 +213,7 @@
         await window.$PAPI.reload(currentRoute);
       },
       onLogoClick() {
-        this.$router.push({name: 'main'}).catch(() => null);
+        this.$router.push({ name: 'main' }).catch(() => {});
       },
       gotoCode() {
         const location = window.location;
@@ -186,33 +221,33 @@
         const entity = struct?.[2];
         const url = new URL(location.hash.slice(1), location);
 
-        // Пытаюсь извлечь идентификатор из параметра содержащем "id" или "domain" (для berezka)
-        // или в качестве идентификатора берется хвост от urlа
-        // TODO: надо переделать
+        // Пытаемся извлечь идентификатор из параметра содержащий "id" или "domain" (для berezka)
+        // Или берем последний фрагмент пути как идентификатор
         const idRegex = /\b(\w*id|domain\w*)=([^&\s]+)\b/;
-        const id = idRegex.exec(url.search)?.[2] || struct[struct.length -1];
+        const id = idRegex.exec(url.search)?.[2] || struct[struct.length - 1];
 
-        if(!entity || !id) return false;
+        if (!entity || !id) return false;
 
-        // Запрос в ide на открытие entity c id
+        // Запрос в IDE на открытие entity с id
         window.$PAPI.goto(null, entity, id);
       },
       loginout() {
-        this.user ? oidcClient.logout() : oidcClient.login();
-        this.user ? oidcClient.logout() : oidcClient.login().then(() => {
-          window.Vuex.dispatch('setRolesFromToken');
-        });
+        this.authenticated
+          ? oidcClient.logout()
+          : oidcClient.login().then(() => {
+            window.Vuex.dispatch('setRolesFromToken');
+          });
       }
     }
   };
 </script>
 
 <style scoped>
-
 .main-layout__header {
   display: flex;
   justify-content: space-between;
   width: 100%;
+  align-items: center;
 }
 
 .main-layout__header__menu {
@@ -220,9 +255,10 @@
   align-items: center;
   gap: 10px;
 }
+
 .main-layout__header__menu__logo {
   display: flex;
-  align-items: end;
+  align-items: center;
   gap: 2px;
 }
 
@@ -230,15 +266,8 @@ header.print-version {
   position: absolute;
 }
 
-@keyframes blink {
-  50% {
-    opacity: 0.0;
-  }
-}
-
 .blink {
   color: #A00 !important;
   animation: blink 1s step-start 0s infinite;
 }
-
 </style>
