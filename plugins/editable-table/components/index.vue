@@ -41,6 +41,24 @@
         <span>Сохранить</span>
       </v-tooltip>
 
+      <v-tooltip v-if="tableOptions.hasExcelExport" bottom>
+        <template #activator="{ on, attrs }">
+          <v-btn
+            icon
+            color="primary"
+            fab
+            class="action-button"
+            v-bind="attrs"
+            v-on:click="handleExportToExcel"
+            v-on="on">
+            <v-icon medium>
+              mdi-export
+            </v-icon>
+          </v-btn>
+        </template>
+        <span>Экспорт в Excel</span>
+      </v-tooltip>
+
       <v-tooltip v-if="tableOptions.editable" bottom>
         <template #activator="{ on, attrs }">
           <v-btn
@@ -115,6 +133,7 @@
   } from '../lib/helpers';
   import jsonata from 'jsonata';
   import { computed } from 'vue';
+  import exportToExcel from '@front/helpers/exportToExcel';
 
   export default {
     components: {
@@ -168,7 +187,8 @@
           direction: this.profile.direction ?? 'ltr',
           editable: null,
           maxWidth: 'auto',
-          pageSize: this.profile.page_size ?? 20
+          pageSize: this.profile.page_size ?? 20,
+          hasExcelExport: this.profile?.excel_export === undefined ? true : Boolean(this.profile.excel_export)
         },
 
         tableLength: null,
@@ -187,20 +207,55 @@
     },
 
     methods: {
-      pullProfileData(expression, extraData) {
-        if(!expression) return;
+      handleExportToExcel() {
+        const headers = Object.values(this.tableHeaders).map(({ headerID, text }) => ({ text, value: headerID }));
+        const data = Object.values(this.tableData).map((tableRow) => {
+          const row = { ...tableRow };
 
-        const requestProfile = {source: expression};
+          for (let i = 0; i < headers.length; i++) {
+            const { value } = headers[i];
+            const { type } = this.tableHeaders[value];
+
+            if (typeof row[value] === 'string') {
+              continue;
+            } else if (!row[value] && typeof row[value] !== 'boolean') {
+              row[value] = '';
+              continue;
+            } else if (type === 'checkbox') {
+              row[value] = row[value] ? 'ИСТИНА' : 'ЛОЖЬ';
+            } else if (type === 'link') {
+              if (Array.isArray(row[value])) {
+                row[value] = row[value].map(({ href }) => href).join('\n');
+              } else {
+                row[value] = row[value].href;
+              }
+            } else if (Array.isArray(row[value])) {
+              row[value] = row[value].join('\n');
+            }
+          }
+          return row;
+        });
+
+        const tableDirectories = this.$attrs.path.split('/');
+        const tableName = tableDirectories[tableDirectories.length - 1];
+
+        exportToExcel(headers, data, tableName);
+      },
+
+      pullProfileData(expression, extraData) {
+        if (!expression) return;
+
+        const requestProfile = { source: expression };
         let profileOrigin = this.profile.origin;
 
-        if(profileOrigin && extraData) {
-          if(typeof profileOrigin === 'string') {
+        if (profileOrigin && extraData) {
+          if (typeof profileOrigin === 'string') {
             profileOrigin = { [profileOrigin]: profileOrigin };
           }
           requestProfile.origin = Object.assign({}, profileOrigin, extraData);
-        } else if(profileOrigin && !extraData) {
+        } else if (profileOrigin && !extraData) {
           requestProfile.origin = profileOrigin;
-        } else if(!profileOrigin && extraData) {
+        } else if (!profileOrigin && extraData) {
           requestProfile.origin = extraData;
         }
 
@@ -581,8 +636,8 @@
               for (let path in slicedData) {
 
                 const extraData = {
-                  [TABLE_DATA_NAME]: slicedTableData[path], 
-                  [FULL_TABLE_DATA_NAME]: this.tableData, 
+                  [TABLE_DATA_NAME]: slicedTableData[path],
+                  [FULL_TABLE_DATA_NAME]: this.tableData,
                   [SOURCE_TABLE_DATA_NAME]: this.sourceData
                 };
 
