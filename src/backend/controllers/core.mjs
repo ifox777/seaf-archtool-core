@@ -214,7 +214,6 @@ export default (app) => {
     // Возвращает главное меню
     app.get('/core/storage/user-menu', async function(req, res) {
         if (!helpers.isServiceReady(app, res)) return;
-        let id;
         let key = { query: `(${queries.IDS.USER_MENU})` };
         let storageManifest = app.storage.manifest;
 
@@ -222,8 +221,8 @@ export default (app) => {
             const roles = getRoles(req.headers);
             const currentRules = await getCurrentRules(roles);
             key.roleId = await getCurrentRuleId(roles);
-            app.storage = {...app.storage, roles: [...currentRules], roleId: id};
-            storageManifest = app.storage.manifests[id];
+            app.storage = {...app.storage, roles: [...currentRules], roleId: key.roleId};
+            storageManifest = app.storage.manifests[key.roleId];
         }
 
         await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async() => {
