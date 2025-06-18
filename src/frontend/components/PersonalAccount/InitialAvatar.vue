@@ -21,6 +21,7 @@
 </script>
 
 <style scoped>
+
 .v-avatar {
   width: 40px;
   height: 40px;
@@ -30,4 +31,5 @@
   font-weight: bold;
   font-size: 18px;
 }
+
 </style>

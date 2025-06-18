@@ -168,17 +168,19 @@
     },
     mounted() {
       window.OidcUserManager.getUser().then((user) => {
-        const userName = user?.profile?.name;
-        this.authenticated = !!userName;
-        this.currentUser = {
-          name: user.profile.name,
-          surname: user.profile.surname,
-          roles: user.profile.roles,
-          initials: `${user.profile.first_name.charAt(0)}${user.profile.last_name.charAt(0)}`
-        };
-        if (this.authenticated) {
+        if (!user || !user.profile) {
+          // eslint-disable-next-line no-console
+          console.warn('Пользователь не найден или профиль не доступен.');
+          return;
+        }
+        const userName = user.profile.name;
+        this.user = userName ? userName + ' (Logout)' : null;
+        if (this.user) {
           window.Vuex.dispatch('reloadRootManifest');
         }
+      }).catch(error => {
+        // eslint-disable-next-line no-console
+        console.error('Ошибка при получении пользователя:', error);
       });
     },
     methods: {
@@ -232,7 +234,7 @@
         window.$PAPI.goto(null, entity, id);
       },
       loginout() {
-        this.authenticated
+        this.user
           ? oidcClient.logout()
           : oidcClient.login().then(() => {
             window.Vuex.dispatch('setRolesFromToken');

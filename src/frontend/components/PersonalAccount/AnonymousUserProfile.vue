@@ -14,14 +14,8 @@
 </template>
 
 <script>
-  import { VMenu, VBtn, VIcon } from 'vuetify/lib';
 
   export default {
-    components: {
-      VMenu,
-      VBtn,
-      VIcon
-    },
     props: {
       // eslint-disable-next-line vue/require-default-prop
       user: Object
@@ -48,6 +42,7 @@
 </script>
 
 <style scoped>
+
 .user-profile-card {
   background-color: white;
   padding: 1rem;
@@ -67,4 +62,5 @@ button {
   color: blue;
   text-decoration: underline;
 }
+
 </style>
