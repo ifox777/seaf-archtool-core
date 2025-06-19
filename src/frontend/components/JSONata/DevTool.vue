@@ -176,7 +176,7 @@
       errorExplain() {
         if (this.error) {
           const pos = this.error.position;
-          return `Error: ${this.error.message}\n\n${this.query.slice(0, pos)} <span style="color:red"> ${this.query.slice(pos)} </span>`;
+          return `Error: ${this.error.message}\n\n${this.query.slice(0, pos)}<span style="color:red">${this.query.slice(pos)} </span>`;
         }
         return null;
       },

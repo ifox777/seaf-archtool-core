@@ -39,7 +39,7 @@ export default {
         console.groupEnd();
     },
     jsonataError(err, expression) {
-        console.group(`${new Date().toISOString()} \x1B[31mJSONata error:`);
+        console.groupCollapsed(`${new Date().toISOString()} \x1B[31mJSONata error:`);
         console.error(`Error: ${err.message}`, err);
         console.log(expression.slice(0, err.position) + '%c' + expression.slice(err.position), 'color:red');
         console.groupEnd();
