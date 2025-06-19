@@ -130,7 +130,7 @@ const PAPI = {
     const result = await this.request({url: 'plugin:/idea/cache/pull', key});
     if (!result.data) {
       const dataset = await resolver(args);
-      this.updateCache(key, dataset);
+      if(dataset) this.updateCache(key, dataset);
       return dataset;
     }
     return result.data ?? null;

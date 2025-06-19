@@ -50,7 +50,7 @@ import AsyncComputed from 'vue-async-computed';
 import VsCode from '@vscode';
 import Root from '@front/components/Root.vue';
 import router from './router';
-import VueSplit from '@assets/libs/vue-split-panel.min';
+import VueSplit from '@assets/libs/vue-split-panel.min.cjs';
 
 import Aspect from '@front/components/Architecture/Aspect.vue';
 import Component from '@front/components/Architecture/Component.vue';

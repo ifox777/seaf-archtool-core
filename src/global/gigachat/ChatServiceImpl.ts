@@ -83,15 +83,14 @@ export class ChatServiceImpl implements ChatService {
     return agent.handleMessage(message, sessionId);
   }
 
-  endChat(sessionId: string): void {
+  async endChat(sessionId: string): Promise<void> {
     const session = this.sessionManager.get(sessionId);
     const agent = this.chatAgentsMap.get(session.type);
     logger.log(`Finishing chat session: ${sessionId}`, LOGGER_NAME, "debug");
-    agent.endChat(sessionId);
-    this.sessionManager.invalidate(sessionId);
+    await agent.endChat(sessionId);
   }
 
-  getAgentsList(): AgentEntry[] {
+  async getAgentsList(): Promise<AgentEntry[]> {
     return Array.from(this.chatAgentsMap, ([type, agent]): AgentEntry => ({
       type: type,
       description: agent.description

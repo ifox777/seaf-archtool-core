@@ -40,7 +40,7 @@ export async function makeJSONataQueryResponse(app, query, res, params, subject,
   } else {
     key = { query, params, subject };
   }
-  cache.pullFromCache(app.storage.hash, JSON.stringify(key), async () => {
+  return await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async () => {
     let context;
     if (isRolesMode()) {
       context = ruleId === '' ? app.storage.manifests[DEFAULT_ROLE] : app.storage.manifests[ruleId];

@@ -25,8 +25,14 @@ import {ChatService} from "@global/gigachat/ChatService";
 import {BrowserSessionStorageImpl} from "@global/gigachat/session/BrowserSessionStorageImpl";
 import {gigachatOptions} from "./GigachatOptionsHelper";
 import {ChatServiceImpl} from "@global/gigachat/ChatServiceImpl";
+import env from '@front/helpers/env';
+import ChatServiceProxy from '@front/helpers/gigachat/ChatServiceProxy';
 
 export const chatService = (pullData: PullDataFn): ChatService => {
-  const sessionManager = new BrowserSessionStorageImpl();
-  return new ChatServiceImpl(sessionManager, pullData, gigachatOptions);
+  if (env.isBackendMode) {
+    return new ChatServiceProxy();
+  } else {
+    const sessionManager = new BrowserSessionStorageImpl();
+    return new ChatServiceImpl(sessionManager, pullData, gigachatOptions);
+  }
 }

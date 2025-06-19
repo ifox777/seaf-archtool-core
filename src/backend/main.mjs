@@ -46,6 +46,7 @@ import controllerEntity from './controllers/entity.mjs';
 import controllerSmartants from './controllers/smartants.mjs';
 import controllerLogger from './controllers/logger.mjs';
 import controllerProbes from './controllers/probes.mjs';
+import controllerGigachat from './controllers/gigachat.ts';
 import middlewareHeaders from './middlewares/headers.mjs';
 import middlewareAccess from './middlewares/access.mjs';
 import manifestMutator from './controllers/manifestMutator.mjs';
@@ -109,6 +110,9 @@ const mainLoop = async function() {
              if (process.env.MANIFEST_MUTATION === 'y') {
                 manifestMutator(app);
              }
+
+             // Gigachat API
+             controllerGigachat(app);
 
              // Статические ресурсы
              controllerStatic(app);

@@ -114,8 +114,8 @@ export class SimpleChatAgent implements AiAgent {
     }
   }
 
-  endChat(sessionId: string) {
-    // nothing to do
+  async endChat(sessionId: string): Promise<void> {
+    this.sessionManager.invalidate(sessionId);
   }
 }
 

@@ -30,5 +30,5 @@ export interface AiAgent {
 
   startNewChat(systemPrompt: string, config: AgentConfig, sessionId?: string): Promise<string>;
   handleMessage(message: string, sessionId: string): AsyncIterable<ContentChunk>;
-  endChat(sessionId: string);
+  endChat(sessionId: string): Promise<void>;
 }

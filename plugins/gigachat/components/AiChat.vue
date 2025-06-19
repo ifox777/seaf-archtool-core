@@ -129,7 +129,7 @@
     computed: {
       visibleMessages() {
         const activeToggle = this.toggles.find(t => t.active);
-        return activeToggle.messagesList?.filter(msg => msg.role !== 'system');
+        return activeToggle?.messagesList?.filter(msg => msg.role !== 'system');
       }
     },
     async created() {
@@ -140,7 +140,7 @@
         console.log('Scenarios:', this.profile.scenarios);
 
         try {
-          const agents = this.chatService.getAgentsList();
+          const agents = await this.chatService.getAgentsList();
           console.log('Получены подключенные агенты:', agents);
           const agentKeys = new Set(agents.map((v) => v.type));
           this.toggles = Object.entries(this.profile.scenarios)

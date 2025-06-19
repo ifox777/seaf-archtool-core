@@ -52,7 +52,7 @@ import GitLab from '@front/helpers/gitlab';
 
 import validatorErrors from '@front/constants/validators';
 
-const axios = require('axios');
+import axios from 'axios';
 
 const NET_CODES_ENUM = {
     NOT_FOUND: 404

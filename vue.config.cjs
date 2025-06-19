@@ -38,7 +38,7 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const HtmlWebpackInlineSourcePlugin = require('@effortlessmotion/html-webpack-inline-source-plugin');
 // const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const pluginsConf = require('./plugins.json');
-const PluginMaker = require('./src/building/plugin-maker');
+const PluginMaker = require('./src/building/plugin-maker.cjs');
 const path = require('path');
 const packageJson = require('./package.json');
 
@@ -48,7 +48,7 @@ const entries = {
 };
 
 // Указывается где лежит движок SmartAnts
-!process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE && (process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE = '@assets/libs/smartants');
+!process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE && (process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE = '@assets/libs/smartants.cjs');
 
 
 // Определяем версии API плагинов, которые поддерживаются в Enterprise режиме
@@ -122,7 +122,8 @@ let config = {
 		hot: process.env.VUE_APP_DOCHUB_HOTRELOAD !== 'off',
     proxy: {
       "/oauth": {
-        target: "https://ngw.devices.sberbank.ru:9443/api/v2",
+        target: "https://sm-auth-sd.prom-88-89-apps.ocp-geo.ocp.sigma.sbrf.ru/api/v2",
+        // target: "https://ngw.devices.sberbank.ru:9443/api/v2",
         secure: false
       },
       "/chat/completions": {

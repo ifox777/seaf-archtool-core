@@ -38,6 +38,7 @@
 
 import { init } from './bootstrap';
 import {handledRequest} from '@front/components/Uploader/lib/helpers/api.helper';
+import env from '@front/helpers/env';
 
 const app = init(process.env);
 
@@ -59,9 +60,9 @@ document.addEventListener('DOMContentLoaded', async() => {
     store
   }).$mount('#app');
 
-  if(process.env.VUE_APP_DOCHUB_MODE === 'backend') {
+  if(env.isBackendMode) {
     try {
-      const data = await handledRequest('/api/title');
+      const data = await handledRequest(env.backendURL + '/api/title');
 
       const headerTitle = document.querySelector('.v-toolbar__title');
 

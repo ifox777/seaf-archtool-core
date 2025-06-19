@@ -28,11 +28,11 @@ module.exports = {
     'dotenv/config'
   ],
   setupFilesAfterEnv: [
-    '<rootDir>/jest.setup.js'
+    '<rootDir>/jest.setup.cjs'
   ],
   transform: {
-    '^.+\\.js$': ['babel-jest', { configFile: './babel-jest.config.js' }],
-    '^.+\\.mjs$': ['babel-jest', { configFile: './babel-jest.config.js' }],
+    '^.+\\.js$': ['babel-jest', { configFile: './babel-jest.config.cjs' }],
+    '^.+\\.mjs$': ['babel-jest', { configFile: './babel-jest.config.cjs' }],
     '^.+\\.ts$': 'babel-jest'
   },
   transformIgnorePatterns: [

@@ -41,7 +41,7 @@ export class BrowserSessionStorageImpl implements SessionStorageRepository {
       messages: [{type: "system", content: config.systemPrompt || ''}],
       created: Date.now(),
       lastAccess: Date.now()
-    }
+    };
     saveToSessionStorage(session);
     logger.log(`Session created: ${session.id}`, LOGGER_NAME, "debug");
     return session;

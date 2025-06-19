@@ -2,6 +2,7 @@
   "name": "seaf-archtool-core",
   "version": "3.18.0",
   "main": "src/backend/main.mjs",
+  "type": "module",
   "files": [
     "/dist"
   ],
@@ -14,12 +15,12 @@
     "lib": "vue-cli-service build --name test --target lib",
     "plugin": "export VUE_APP_DOCHUB_MODE=plugin && vue-cli-service build",
     "backend-build": "export VUE_APP_DOCHUB_MODE=backend && npm run build",
-    "backend-up": "node src/backend/main.mjs",
+    "backend-up": "npx tsx src/backend/main.mjs",
     "cluster": "export NODE_OPTIONS=\"$NODE_OPTIONS $VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_MAIN\" && node $VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS src/backend/cluster.mjs",
     "backend": "export VUE_APP_DOCHUB_MODE=backend && npm run build && node src/backend/main.mjs",
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",
-    "build:package": "node vue.lib.js",
+    "build:package": "node vue.lib.cjs",
     "lint": "vue-cli-service lint",
     "test": "jest --watch",
     "meta-import": "node src/tools/meta/import.js",
@@ -31,6 +32,7 @@
     "@asyncapi/web-component": "2.6.3",
     "@mdi/font": "5.9.55",
     "@mermaid-js/mermaid-mindmap": "9.3.0",
+    "@server-sent-stream/web": "^1.0.3",
     "@types/uuid": "9.0.1",
     "ajv": "8.12.0",
     "ajv-formats": "2.1.1",
@@ -108,6 +110,7 @@
     "ts-loader": "9.5.1",
     "ts-node": "10.9.2",
     "ts-node-dev": "2.0.0",
+    "tsx": "^4.19.4",
     "typescript": "4.9.4",
     "vue-loader": "13.7.3",
     "vue-monaco": "0.3.2",
@@ -116,6 +119,7 @@
     "vue-template-compiler": "2.7.16",
     "webpack-bundle-analyzer": "4.8.0",
     "webpack-pwa-manifest": "4.3.0",
+    "webpack-sources": "^3.3.2",
     "yo": "5.1.0"
   },
   "overrides": {

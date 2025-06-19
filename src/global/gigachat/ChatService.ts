@@ -28,6 +28,6 @@ import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 export interface ChatService {
   startChat(systemPrompt: string, type: string, config: AgentConfig, sessionId?: string): Promise<string>;
   message(message: string, sessionId: string): AsyncIterable<ContentChunk>;
-  endChat(sessionId: string): void;
-  getAgentsList(): AgentEntry[];
+  endChat(sessionId: string): Promise<void>;
+  getAgentsList(): Promise<AgentEntry[]>;
 }

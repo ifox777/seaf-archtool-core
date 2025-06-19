@@ -20,4 +20,4 @@
       Alexander Romashin, Sber - 2025
 */
 
-export type PullDataFn = (string) => Promise<any>;
+export type PullDataFn = (query: string) => Promise<any>;

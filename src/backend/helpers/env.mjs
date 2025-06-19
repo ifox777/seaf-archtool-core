@@ -98,7 +98,7 @@ global.$smartants = {
     source: (
         process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE
         ? path.resolve(__dirname, `../../..${process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE}`)
-        : path.resolve(__dirname, '../../assets/libs/smartants.js')
+        : path.resolve(__dirname, '../../assets/libs/smartants.cjs')
     ),
     mode: process.env.VUE_APP_DOCHUB_SMART_ANTS_MODE ?? 'frontend',
     pathUrl: SMARTANTS_PATH,

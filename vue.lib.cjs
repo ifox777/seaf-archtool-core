@@ -26,9 +26,9 @@ const { execSync } = require('child_process');
 const { defineConfig } = require('@vue/cli-service');
 const path = require('path');
 const pluginsConf = require('./plugins.json');
-const PluginMaker = require('./src/building/plugin-maker');
+const PluginMaker = require('./src/building/plugin-maker.cjs');
 
-const CONFIG_PATH = 'vue.lib.js';
+const CONFIG_PATH = 'vue.lib.cjs';
 const ENTRY_PATH = './src/frontend/bootstrap.js';
 const EXEC_COMMAND = [
   `VUE_CLI_SERVICE_CONFIG_PATH=$PWD/${CONFIG_PATH}`,
@@ -39,7 +39,7 @@ const EXEC_COMMAND = [
 const plugins = [];
 const entries = {};
 
-!process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE && (process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE = '@assets/libs/smartants');
+!process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE && (process.env.VUE_APP_DOCHUB_SMART_ANTS_SOURCE = '@assets/libs/smartants.cjs');
 
 (pluginsConf?.inbuilt || []).map((item) => {
   const config = require(`./${item}/package.json`);
