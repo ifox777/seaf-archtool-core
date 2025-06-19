@@ -27,6 +27,7 @@
 #    R.Piontik <r.piontik@mail.ru> - 2022
 #    R.Piontik <r.piontik@mail.ru> - 2023
 #    Vladislav Markin, Sber - 2023
+#    Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 
 entities: # Сущности расширенной матемодели
     # Взаимводействия
@@ -241,12 +242,23 @@ entities: # Сущности расширенной матемодели
                             items:
                                 type: string
                                 minLength: 5
+                        inner-entity:
+                          type: object
+                          patternProperties:
+                            "[a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]*)*$": # Шаблон ключа
+                              type: object
+                              properties:
+                                title:
+                                  title: Наименование
+                                  type: string
+                                  minLength: 5
                     required:
                         - title
         objects:                    # Декларирование объектов сущности
           interaction:              # Объектом сущности является взаимодействие - "interaction"
             route: "/"              # Путь к массиву объектов в Data Lake относительно пути /interactions
                                     # Если route не указан, то по умолчанию он равен "/"
+                                    # Если надо индексировать вложенные объекты, внутри patternProperties, надо указать placeholder {inner}
             title: Взаимодействие   # Название объекта
             # JSONata генератор символа в svg для представления в диаграммах.
             #  $object  - передается объект рендеринга. Может быть не определен. В этом случае, необходимо вернуть неспецифичный (общий) символ объекта.
@@ -266,6 +278,10 @@ entities: # Сущности расширенной матемодели
                   & '18 25 C 18 26.117188 17.117188 27 16 27 C 14.882813 27 14 26.117188 14 25 C 14 23.882813 14.882813 23 16 23 Z"/>'
                 & '</svg>'
               )
+          interaction.inner-entity:
+            route: "/{inner}/inner-entity" # Если надо индексировать вложенные объекты, надо указать placeholder {inner}
+                                           # На него можно будет сослаться через "#/$rels/interactions.interaction.inner-entity"
+            title: Вложенный объект   # Название объекта
 
 # Использование сущности расширенной метамодели
 interactions:
@@ -386,3 +402,11 @@ contexts:
     components:
       - interactions
       - interactions.**
+
+
+# Пример индексации вложенного объекта
+dochub.customer:
+  title: Клиентский путь
+  inner-entity:
+    dochub.customer.inner:
+      title: Вложенный объект, который будет проиндексирован и на который можно ссылаться
