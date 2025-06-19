@@ -44,6 +44,8 @@ import manifestParser from '../manifest/parser3/index.mjs';
 // import ajv_localize from 'ajv-i18n/localize/ru';
 // const ajv_localize = require('ajv-i18n/localize/ru');
 
+const LOG_TAG = 'jsonata-driver';
+
 // Расширенные функции JSONata
 function wcard(id, template) {
     if (!id || !template) return false;
@@ -153,22 +155,33 @@ function __getAttrInfoByError(err, schema) {
                     currentSchema = null;
                     break;
                 }
+            } else if (currentSchema.allOf || currentSchema.oneOf || currentSchema.anyOf) {
+                const merged = [
+                    ...safeArray(currentSchema.allOf),
+                    ...safeArray(currentSchema.oneOf),
+                    ...safeArray(currentSchema.anyOf)
+                ];
+                currentSchema = merged
+                    .map(el => el.$ref)
+                    .map(el => el.replace('#/$defs/', ''))
+                    .map(el => schema.$defs[el].properties[segment])
+                    .filter(el => el)[0];
+            } else if (currentSchema.type === 'array' && currentSchema.items.$ref) {
+                // т.к. текущая схема это массив ссылающийся на другой элемент, ничего не делаем
             } else {
                 currentSchema = null;
                 break;
             }
         }
-        if (!currentSchema) {
-            // TODO: вернуть после добработки ERA-1091
-            // throw new Error(
-            //     `Unexpected schema validation state, there is an error for attribute ${err.instancePath}, ` +
-            //     `but there is no description of this attribute in the schema. Element ${segment} was not found`
-            // );
-            title = '';
-            type = '';
-        } else {
+        if (currentSchema) {
+            // если удалось найти описание атрибута, то собираем его
             title = currentSchema['title'];
             type = currentSchema['type'];
+        } else {
+            this.logger.error(
+                'ERROR: when parse ajv validator error, can\'t find description fro attribute: '
+                + JSON.stringify(err) , LOG_TAG
+            );
         }
     } else if (err.keyword === 'required') { // если ошибка в required, то в parentSchema схема всего объекта с ошибкой, а не атрибута
         let propertyName = err.params.missingProperty;
@@ -189,6 +202,8 @@ function __getAttrInfoByError(err, schema) {
         name: attrName
     };
 }
+
+const safeArray = (arr) => Array.isArray(arr) ? arr : [];
 
 async function manifestSchema() {
     return BaseEntities.getSchema();
@@ -236,7 +251,7 @@ const coreFunctions = {
     jsonschema: jsonSchema
 };
 function getDatasetDriver() {
-  this.logger.error('ERROR: Cant get dataset driver from jsonata driver core', 'jsonata-driver');
+  this.logger.error('ERROR: Cant get dataset driver from jsonata driver core', LOG_TAG);
 }
 
 export default {
