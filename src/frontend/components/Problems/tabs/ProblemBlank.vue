@@ -145,7 +145,7 @@
       problem() {
         let content = null;
         let validator = null;
-        for(let i = 0; i < this.problems.length && !content; i++ ) {
+        for(let i = 0; i < this.problems?.length && !content; i++ ) {
           validator = this.problems[i];
           content = (validator.items || []).find((problem) => (problem || {}).uid === this.subject);
         }

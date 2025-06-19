@@ -36,8 +36,20 @@
     <v-card-title>
       <v-icon left style="color:#f00">mdi-alert</v-icon>
       <span class="title">Валидаторы</span>
+      <v-btn
+        v-if="calcDataset"
+        v-bind:loading="isCalculatingDatasets"
+        v-bind:disabled="isCalculatingDatasets"
+        class="button-calc"
+        v-on:click="calculateDatasets">
+        Рассчитать датасеты
+        <template #loader>
+          <span>Расчёт...</span>
+        </template>
+      </v-btn>
     </v-card-title>
     <v-card-text class="headline font-weight-bold">
+      <v-card-text v-if="datasetPeeper.progress">Расчёт датасетов: {{ datasetPeeper.progress }}%: {{ datasetPeeper.current }}</v-card-text>
       <v-btn-toggle v-model="filter" class="toggle-filter">
         <v-btn value="all">
           Все
@@ -57,6 +69,9 @@
 <script>
 
   import Tree from '@front/components/Controls/Tree.vue';
+  import datasets from '@front/helpers/datasets';
+  import env from '@front/helpers/env';
+  import recalculateDatasets from '@global/datasets/recalculate-datasets.mjs';
   import Mixin from '../mixin';
 
   export default {
@@ -70,7 +85,13 @@
     },
     data() {
       return {
-        filter: 'error'
+        calcDataset: !env.isBackendMode,
+        filter: 'error',
+        datasetPeeper: {
+          progress: null,
+          current: null
+        },
+        isCalculatingDatasets: false
       };
     },
     computed: {
@@ -160,7 +181,7 @@
             }
           });
         };
-        this.problems.map((item) => expandItem(item));
+        this.problems?.map((item) => expandItem(item));
 
         // Сортируем дерево отклонений
         const sort = (items) => {
@@ -177,6 +198,16 @@
 
         return result;
       }
+    },
+    methods: {
+      calculateDatasets() {
+        if (this.isCalculatingDatasets) return;
+        this.isCalculatingDatasets = true;
+        recalculateDatasets(this.manifest, datasets(), undefined, this.datasetPeeper).then((problems) => {
+          this.$store.commit('appendProblems', problems);
+          this.isCalculatingDatasets = false;
+        });
+      }
     }
   };
 </script>
@@ -191,6 +222,10 @@
     font-stretch: normal;
     font-size: 16px;
     font-weight: 300;
+  }
+
+  .button-calc {
+    margin-left: auto;
   }
 
   .toggle-filter * {
