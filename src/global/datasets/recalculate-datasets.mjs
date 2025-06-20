@@ -32,11 +32,11 @@ export default async function recalculateDatasets(manifest, driver, logger = glo
         items: []
     };
     const registeredProblems = new Set();
-    const length = Object.keys(manifest.datasets).length;
     let current = 0;
-
-    for (const key in manifest.datasets) {
+    
+    for (const key in (manifest.datasets ?? [])) {
         if (peeper) {
+            const length = Object.keys(manifest.datasets).length;
             peeper.progress = Math.round((current++ + 1) / length * 100);
             peeper.current = key;
         }
