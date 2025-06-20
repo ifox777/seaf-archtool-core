@@ -35,7 +35,7 @@
 
 <template>
   <v-list dense class="grey lighten-4">
-    <errexp v-if="error" v-bind:error="error" v-bind:query="queryCodeForError" />
+    <errexp v-if="error" v-bind:error="error"/>
     <v-list-item v-else>
       <v-text-field dense clearable v-on:input="inputFilter">
         <v-icon slot="append">
