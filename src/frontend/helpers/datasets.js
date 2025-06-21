@@ -53,6 +53,8 @@ const compressor = compress({
   CompressionStream
 });
 
+const LOG_TAG = 'dataset-driver';
+
 export default function() {
   return Object.assign({
     parentParseSource: datasetDriver.parseSource
@@ -106,7 +108,15 @@ export default function() {
           const url = new URL(`backend://release-data-profile/${query}`);
           url.searchParams.set('params', JSON.stringify(params || null));
           url.searchParams.set('baseuri', baseURI);
-          return (await requests.request(url)).data;
+          try {
+            const response = await requests.request(url);
+            return response.data;
+          } catch (e) {
+            if (e?.response?.data) {
+              logger.error(e, LOG_TAG);
+              return Promise.reject(e.response.data.message ?? e.response.data);
+            } else return Promise.reject(e);
+          }
         } else return await this.getDataOriginal(context, subject, params, baseURI);
       },
       getReleaseData: datasetDriver.releaseData,

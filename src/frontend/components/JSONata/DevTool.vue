@@ -174,9 +174,11 @@
     },
     computed: {
       errorExplain() {
-        if (this.error) {
+        if (this.error.position) {
           const pos = this.error.position;
           return `Error: ${this.error.message}\n\n${this.query.slice(0, pos)}<span style="color:red">${this.query.slice(pos)} </span>`;
+        } else if (typeof this.error === 'string') {
+          return this.error;
         }
         return null;
       },
@@ -281,7 +283,7 @@
         cookie.set(COOKIE_NAME_QUERY, this.query, 365);
         this.error = null;
         this.logItems = [];
-        if (env.isBackendMode && this.origin) {
+        if (env.isBackendMode && this.origin?.length) {
           const origin = this.origin.length > 1
             ? this.origin.reduce((acc, ele) => {acc[ele] = ele; return acc;} ,{})
             : this.origin[0];
@@ -313,14 +315,13 @@
             this.observer = null;
             if (this.origin && !env.isBackendMode) {
               this.origin.length > 1 ?
-                this.doExecute(
-                  await Promise.all(this.origin.map(async(origin) => {
-                    return {[ origin ]: await datasets().releaseData(`/datasets/${origin}`) };
-                  })).catch((e) => this.error = e)
-                )
-                : this.doExecute(
-                  await datasets().releaseData(`/datasets/${this.origin[0]}`)
-                ).catch((e) => this.error = e);
+                Promise.all(this.origin.map(async(origin) => {
+                  return {[ origin ]: await datasets().releaseData(`/datasets/${origin}`) };
+                })).then((data) => this.doExecute(data))
+                  .catch((e) => this.error = e)
+                : datasets().releaseData(`/datasets/${this.origin[0]}`)
+                  .then((data) => this.doExecute(data))
+                  .catch((e) => this.error = e);
             } else this.doExecute();
           }, force ? 10 : 500);
         }

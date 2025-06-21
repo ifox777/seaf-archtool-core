@@ -131,7 +131,13 @@ export default {
 						this.getData(context, dataSet.subject, params, dataSet.baseURI)
 							.then((data) => resolve(data))
 							.catch(reject);
-					} else reject(`Не найден источник данных [${data}]`);
+					} else {
+						let errorMessage = `Не найден источник данных [${data}]`;
+						if (subject?._id && subject._id !== 'undefined' && subject._id !== 'null') {
+							errorMessage += ` для расчета [${subject._id}]`;
+						}
+						reject(errorMessage);
+					}
 				} break;
 				default:
 					reject(`Ошибка источника данных [${sourceType}: ${data}]`);
