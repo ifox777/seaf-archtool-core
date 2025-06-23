@@ -1,3 +1,3 @@
 import AiChat from './components/AiChat.vue';
 
-DocHub.documents.register('ai-chat-new', AiChat);
+DocHub.documents.register('ai-chat', AiChat);
