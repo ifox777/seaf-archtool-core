@@ -61,13 +61,25 @@ export function mergeHeaders(targetList, sourceList) {
 }
 
 export function formatHeaderOptions(optionList) {
-  if (!Array.isArray(optionList)) return null;
-  const formatedOptions = [];
-  for (let i = 0; i < optionList.length; i++) {
-    const { value, text } = optionList[i];
-    if (!value) return null;
-    formatedOptions.push({ value, text: text ?? value });
-  }
+  let formatedOptions;
+  if(Array.isArray(optionList)) {
+    formatedOptions = [];
+    for (let i = 0; i < optionList.length; i++) {
+      const { value, text } = optionList[i];
+      if (!value) return null;
+      formatedOptions.push({ value, text: text ?? value });
+    }
+  } else if(optionList && typeof optionList === 'object') {
+    formatedOptions = {};
+
+    for(let key in optionList) {
+      if(Array.isArray(optionList[key])) {
+        formatedOptions[key] = formatHeaderOptions(optionList[key]);
+      } else {
+        return null;
+      }
+    }
+  } 
   return formatedOptions;
 }
 
