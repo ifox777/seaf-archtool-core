@@ -104,20 +104,47 @@
       disabled: {
         type: Boolean,
         required: true
+      },
+      row: {
+        type: Object,
+        required: true
+      },
+      hasMergedOptions: {
+        type: Boolean,
+        required: false,
+        default: false
       }
     },
 
     data() {
       return {
         header: this.tableHeaders[this.headerID],
-        options: this.tableHeaders[this.headerID].options,
+        items: this.tableHeaders[this.headerID].options,
+        optionID: this.hasMergedOptions ? null : this.tableHeaders[this.headerID].optionId,
         isSelectOpen: false,
-        inputValue: this.prepareValue(this.value),
         filter: ''
       };
     },
 
+
     computed: {
+      inputValue() {
+        return this.prepareValue(this.value);
+      },
+
+      currentOption() {
+        return this.row[this.optionID];
+      },
+      
+      options() {
+        if(Array.isArray(this.items)) {
+          return this.items;
+        } else if(this.hasMergedOptions) {
+          return Object.values(this.items).reduce((acc, val) => acc.concat(val), []);
+        }
+        return this.items[this.currentOption] ?? [];
+      },
+
       valueTextMap() {
         const map = {};
         this.options.forEach(({ value, text }) => map[value] = text);
@@ -142,19 +169,20 @@
     },
 
     watch: {
-      value() {
-        this.inputValue = this.prepareValue(this.value);
+      currentOption() {
+        this.updateData([]);
       }
     },
 
     methods: {
       prepareValue(value) {
-        if (value === undefined || value === null) {
-          return [];
-        } else if (typeof value === 'string') {
-          return [value];
+        let items = value;
+        if (!this.options || !items) {
+          items = [];
+        } else if (typeof items === 'string') {
+          items = [value];
         }
-        return value;
+        return items;
       },
 
       onRemoveItem(selectId) {
@@ -184,7 +212,6 @@
       },
 
       updateData(newValue) {
-        this.inputValue = newValue;
         this.$emit('input', this.multiple ? newValue : newValue[0]);
       },
 

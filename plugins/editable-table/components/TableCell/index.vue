@@ -36,12 +36,14 @@
 
     <dh-select
       v-else-if="type === 'select' || type === 'multiple-select'"
+      v-bind:has-merged-options="hasMergedOptions"
       v-bind:disabled="disabled"
       v-bind:header-i-d="headerID"
       v-bind:options="items"
       v-bind:multiple="type === 'multiple-select'"
       v-bind:value="value"
       v-bind:styles="styles"
+      v-bind:row="row"
       v-on:input="updateInput" />
 
     <dh-checkbox
@@ -99,6 +101,10 @@
         type: null,
         required: true
       },
+      row: {
+        type: Object,
+        required: true
+      },
       headerID: {
         type: String,
         required: true
@@ -114,7 +120,7 @@
         default: 'default'
       },
       items: {
-        type: [Array],
+        type: [Array, Object],
         required: false,
         default: () => []
       },
@@ -126,6 +132,11 @@
         type: Object,
         required: false,
         default: () => ({})
+      },
+      hasMergedOptions: {
+        type: Boolean,
+        required: false,
+        default: false
       }
     },
 

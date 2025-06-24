@@ -118,6 +118,8 @@
             <table-cell
               v-if="filterable && type === 'checkbox'"
               v-model="filters[headerID]"
+              v-bind:has-merged-options="true"
+              v-bind:row="filters"
               v-bind:type="'select'"
               v-bind:disabled="false"
               v-bind:items="selectCheckboxOptions"
@@ -125,6 +127,8 @@
             <table-cell
               v-else-if="filterable"
               v-model.trim="filters[headerID]"
+              v-bind:has-merged-options="true"
+              v-bind:row="filters"
               v-bind:type="type"
               v-bind:disabled="false"
               v-bind:items="options"
@@ -166,6 +170,7 @@
             v-bind:style="cellStyles">
             <table-cell
               v-model.trim="row[headerID]"
+              v-bind:row="row"
               v-bind:header-i-d="headerID"
               v-bind:row-i-d="rowID"
               v-bind:type="type"
@@ -257,6 +262,8 @@
             <table-cell
               v-if="filterable && type === 'checkbox'"
               v-model="filters[headerID]"
+              v-bind:has-merged-options="true"
+              v-bind:row="row"
               class="cell_checbox-selector"
               v-bind:type="'select'"
               v-bind:disabled="false"
@@ -265,6 +272,8 @@
             <table-cell
               v-else-if="filterable"
               v-model.trim="filters[headerID]"
+              v-bind:has-merged-options="true"
+              v-bind:row="row"
               v-bind:type="type"
               v-bind:disabled="false"
               v-bind:items="options"
@@ -279,6 +288,7 @@
             v-bind:style="[tableOptions.maxWidth]">
             <table-cell
               v-model.trim="row[headerID]"
+              v-bind:row="row"
               v-bind:header-i-d="headerID"
               v-bind:row-i-d="rowID"
               v-bind:type="type"

@@ -213,31 +213,31 @@
           const row = { ...tableRow };
 
           for (let i = 0; i < headers.length; i++) {
-            const { value } = headers[i];
-            const { type } = this.tableHeaders[value];
+            const { value: headerID } = headers[i];
+            const { type } = this.tableHeaders[headerID];
 
-            if (typeof row[value] === 'string') {
+            if (typeof row[headerID] === 'string') {
               continue;
-            } else if (!row[value] && typeof row[value] !== 'boolean') {
-              row[value] = '';
+            } else if (!row[headerID] && typeof row[headerID] !== 'boolean') {
+              row[headerID] = '';
               continue;
             } else if (type === 'checkbox') {
-              row[value] = row[value] ? 'ИСТИНА' : 'ЛОЖЬ';
+              row[headerID] = row[headerID] ? 'ИСТИНА' : 'ЛОЖЬ';
             } else if (type === 'link') {
-              if (Array.isArray(row[value])) {
-                row[value] = row[value].map(({ href }) => href).join('\n');
+              if (Array.isArray(row[headerID])) {
+                row[headerID] = row[headerID].map(({ href }) => href).join('\n');
               } else {
-                row[value] = row[value].href;
+                row[headerID] = row[headerID].href;
               }
-            } else if (Array.isArray(row[value])) {
-              row[value] = row[value].join('\n');
+            } else if (Array.isArray(row[headerID])) {
+              row[headerID] = row[headerID].join('\n');
             }
           }
           return row;
         });
 
         const tableDirectories = this.$attrs.path.split('/');
-        const tableName = tableDirectories[tableDirectories.length - 1];
+        const tableName = tableDirectories.at(-1);
 
         exportToExcel(headers, data, tableName);
       },
@@ -377,6 +377,7 @@
             filterable = true,
             list_size,
             options,
+            option_id,
             save,
             width = 'auto',
             pinned = false,
@@ -404,6 +405,7 @@
             filterable: this.profile.filtration === false ? false : filterable,
             width,
             pinned,
+            optionId: option_id,
             fn,
             styles: {
               _default: style,
@@ -460,9 +462,11 @@
               this.activeDialog = {
                 type: 'error',
                 message: `
-                Проверте значение "options" для "header/${value}".
-                Допустимое значение - массив с объектами формата:
-                {"value": "идетификатор / обязательное значение", "text": "отражаемое имя / необязательное значение"}
+                  Проверте значение "options" для "header/${value}".
+                  Допустимые значения:
+                  1. массив с объектами формата:
+                  {"value": "идетификатор / обязательное значение", "text": "отражаемое имя / необязательное значение"}.
+                  2. объект, где ключем является дентификатор строки, а значение массив с объектами (п.1)
                 `
               };
               return this.loading = false;
