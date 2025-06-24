@@ -139,7 +139,7 @@ export default (store: Store<any>): void => {
 
       try {
         const data = normalizeResponse(type, value);
-        const { resolver, args, res } = listeners[uuid];
+        const { resolver, args, res, rej } = listeners[uuid];
         if (data.hasCache) {
           // Если кэш есть - отдаем его
           res(JSON.parse(data.cache));
@@ -151,7 +151,7 @@ export default (store: Store<any>): void => {
             // Вызываем updateCache и отдаем данные
             window.$PAPI.updateCache(key, data);
             res(data);
-          });
+          }).catch(rej);
           return;
         } else
 
