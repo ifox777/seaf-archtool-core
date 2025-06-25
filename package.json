@@ -1,6 +1,6 @@
 {
   "name": "seaf-archtool-core",
-  "version": "3.17.2",
+  "version": "3.18.0",
   "main": "src/backend/main.mjs",
   "type": "module",
   "files": [
