@@ -31,6 +31,7 @@
 	  R.Piontik <r.piontik@mail.ru> - 2023
 	  R.Piontik <r.piontik@mail.ru> - 2024
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 */
 
 import path from 'path';
@@ -45,6 +46,7 @@ import xml from '../../global/helpers/xmlparser.mjs';
 import './env.mjs';
 import https from 'node:https';
 import http from 'node:http';
+import { hasStaticEtag } from '../helpers/env.mjs';
 
 const REQUEST_TAG = 'request';
 if (global.$httpRepeater.maxSockets) {
@@ -127,7 +129,7 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
         let contentType = getContentType(fileName);
         if (response) {
             contentType && response.setHeader('content-type', contentType);
-            return response.sendFile(fileName);
+            return response.sendFile(fileName, {etag: hasStaticEtag});
         } else {
             const result = {
                 data: fs.readFileSync(fileName, { encoding: 'utf8', flag: 'r' })

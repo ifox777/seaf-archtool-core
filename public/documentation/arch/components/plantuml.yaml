@@ -29,28 +29,28 @@ components:
   #***********************************************************
   #                       C4Model L1
   #***********************************************************
-  dochub.plantuml:
+  archtool.plantuml:
       title: PlantUML render server
       entity: component
       expert: R.Piontik
       technologies:
       - PluntUML
       aspects:
-      - dochub.umlrender    
+      - archtool.umlrender
   #***********************************************************
   #                        C4Model L2
   #***********************************************************
-  dochub.plantuml.jar:
+  archtool.plantuml.jar:
     title: plantuml.jar
     entity: component
     technologies:
       - PluntUML
     aspects:
-      - dochub.umlrender
+      - archtool.umlrender
     links:
-      - id: dochub.plantuml.dot
+      - id: archtool.plantuml.dot
         direction: <-->
-  dochub.plantuml.dot:
+  archtool.plantuml.dot:
     title: Graphviz
     entity: component
     technologies:

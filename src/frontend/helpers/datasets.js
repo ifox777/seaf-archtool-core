@@ -53,6 +53,8 @@ const compressor = compress({
   CompressionStream
 });
 
+const LOG_TAG = 'dataset-driver';
+
 export default function() {
   return Object.assign({
     parentParseSource: datasetDriver.parseSource
@@ -68,7 +70,7 @@ export default function() {
         };
       },
       pathResolver(path) {
-        if (env.isBackendMode())
+        if (env.isBackendMode)
           throw `pathResolver is not correct call for backend mode ... [${path}]`;
         const state = window.Vuex.state;
         return {
@@ -83,7 +85,7 @@ export default function() {
       },
       // Драйвер запросов JSONata
       jsonataDriver: query,
-      performanceLogger: env.isPerfLoggerEnabled() ? new PerformanceLogger(logger) : null,
+      performanceLogger: env.isPerfLoggerEnabled ? new PerformanceLogger(logger) : null,
       async parseSource(context, data, subject, params, baseURI) {
         const sourceType = source.type(data);
         if (sourceType === 'id' && env.isPlugin()) {
@@ -98,7 +100,7 @@ export default function() {
       // Переопределяем метод получения данных для работы с бэком
       getDataOriginal: datasetDriver.getData,
       async getData(context, subject, params, baseURI) {
-        if (env.isBackendMode()) {
+        if (env.isBackendMode) {
           //todo: Нужно разобраться с первопричиной, почему передаётся объект целиком
           // subject.source = `$backend/${md5(subject.source)}`;
           // const query = encodeURIComponent(JSON.stringify(subject));
@@ -106,12 +108,20 @@ export default function() {
           const url = new URL(`backend://release-data-profile/${query}`);
           url.searchParams.set('params', JSON.stringify(params || null));
           url.searchParams.set('baseuri', baseURI);
-          return (await requests.request(url)).data;
+          try {
+            const response = await requests.request(url);
+            return response.data;
+          } catch (e) {
+            if (e?.response?.data) {
+              logger.error(e, LOG_TAG);
+              return Promise.reject(e.response.data.message ?? e.response.data);
+            } else return Promise.reject(e);
+          }
         } else return await this.getDataOriginal(context, subject, params, baseURI);
       },
       getReleaseData: datasetDriver.releaseData,
       async releaseData(path, params) {
-        if (env.isBackendMode()) {
+        if (env.isBackendMode) {
           let url = `backend://release-data-profile/${encodeURIComponent(path)}`;
           url += `?params=${encodeURIComponent(JSON.stringify(params || null))}`;
           return (await requests.request(url)).data;

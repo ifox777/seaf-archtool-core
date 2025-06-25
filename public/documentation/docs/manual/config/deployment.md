@@ -1,6 +1,6 @@
 # Развертывание
 
-DocHub поддерживает следующие режимы развертывания:
+SEAF.ArchTool поддерживает следующие режимы развертывания:
 
 1. **Plugin** - Плагин IDE (Idea / VSCode). Вся бизнес-логика располагается в плагине;
 2. **Server Less** - Портал. Вся бизнес-логика располагается на клиенте.
@@ -13,7 +13,7 @@ DocHub поддерживает следующие режимы разверты
 
 Самый простой режим. 
 
-Установите плагин из магазина приложений [intellij idea](https://plugins.jetbrains.com/plugin/18518-dochub-architecture-as-code). 
+Скачайте плагин из [репозитория](https://gitverse.ru/seafteam/seaf-archtool-core/releases) и установите. 
 Следуйте подсказкам плагина.
 
 Вам также поможет статья ["Архитектура рядом с кодом"](https://habr.com/ru/post/659595/).
@@ -40,33 +40,33 @@ DocHub поддерживает следующие режимы разверты
 
 Прекрасно подходит для изучения инструмента. 
 
-Остается востребованным на всех этапах внедрения DocHub в организации, т.к. позволяет внедрить подход
+Остается востребованным на всех этапах внедрения SEAF.ArchTool в организации, т.к. позволяет внедрить подход
 "Архитектура как код" в ключевой этап производства - разработку кодовой базы приложений, сервисов 
 и инфраструктуры. 
 
 
 ## Server Less
 
-[Проект](https://github.com/RabotaRu/DocHub) собирается как обычный статический сайт командой:
+[Проект](https://gitverse.ru/seafteam/seaf-archtool-core) собирается как обычный статический сайт командой:
 
 ```
   npm run build
 ```
 
-В папку ./dist генерируется комплект файлов, который является DocHub WEB-приложением. 
-Подробнее о сборке и развертывании смотри [здесь](https://github.com/RabotaRu/DocHub). 
+В папку ./dist генерируется комплект файлов, который является SEAF.ArchTool WEB-приложением. 
+Подробнее о сборке и развертывании смотри [здесь](https://gitverse.ru/seafteam/seaf-bok). 
 
 Файлы содержащие код архитектуры загружаются по доступным приложению URL при его исполнении в браузере.
 
-Проще говоря, если вы развернули сайт на http://www.dochub.local, необходимо указать в переменной
+Проще говоря, если вы развернули сайт на http://www.archtool.local, необходимо указать в переменной
 окружения корневой манифест, например:
 
 ```
 VUE_APP_DOCHUB_ROOT_MANIFEST=workspace/service/root.yaml
 ```
 
-в этом случае, сразу после загрузки приложения в браузере, DocHub попытается загрузить файл 
-http://www.dochub.local/workspace/service/root.yaml и "выполнить" его. В корневом манифесте могут 
+в этом случае, сразу после загрузки приложения в браузере, Archtool попытается загрузить файл 
+http://www.archtool.local/workspace/service/root.yaml и "выполнить" его. В корневом манифесте могут 
 содержаться указания по подключению зависимостей. Например:
 
 ```yaml
@@ -80,7 +80,7 @@ imports:
 Эти файлы также будут загружены.
 
 Базовым URL для них будет URL файла "workspace/service/root.yaml". 
-Например, для "docs/root.yaml" прямой URL будет - http://www.dochub.local/workspace/service/docs/root.yaml
+Например, для "docs/root.yaml" прямой URL будет - http://www.archtool.local/workspace/service/docs/root.yaml
 
 Подключаемые файлы также могут содержать команды подключения других файлов. В таком случае цикл повторяется.
 
@@ -107,7 +107,7 @@ imports:
 
 ## Client-Server
 
-В этом режиме основная бизнес-логика DocHub исполняется на сервере. К ней относится (но не ограничивается):
+В этом режиме основная бизнес-логика SEAF.ArchTool исполняется на сервере. К ней относится (но не ограничивается):
 
 1. Загрузка и сборка кодовой базы архитектуры;
 2. Выполнение JSONata запросов к данным архитектуры;
@@ -115,21 +115,21 @@ imports:
 4. Контроль доступа к архитектурным артефактам (файлы различного назначения) (в разработке);
 5. Разграничение прав доступа к объектам архитектурного учета (в разработке).
 
-Отельно необходимо отметить, что сервер DocHub предоставляет API:
+Отельно необходимо отметить, что сервер SEAF.ArchTool предоставляет API:
 
 1. **/core/storage/jsonata/:query** - Доступ к кодовой базе (архитектурному Data Lake) через JSONata запросы;
-2. **/core/storage/validators/** - Доступ к результату работы [валидаторов](/docs/dochub.rules.validators);
+2. **/core/storage/validators/** - Доступ к результату работы [валидаторов](/docs/archtool.rules.validators);
 2. **/entities/:entity/presentations/:presentation*** - Доступ к презентациям 
-   [сущностей](/docs/dochub.entities) специального типа "upload".
+   [сущностей](/docs/archtool.entities) специального типа "upload".
 
-Простейшей сборкой DocHub в режиме Client-Server является команда:
+Простейшей сборкой SEAF.ArchTool в режиме Client-Server является команда:
 
 ```
   npm run backend
 ```
 
 При ее выполнении будет собран frontend и запущен backend процесс nodejs в соответствии с конфигурацией среды (см.
-[example.env](https://github.com/RabotaRu/DocHub/blob/master/example.env)).
+[example.env](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/example.env)).
 
 ### Преимущества
 1. Заметно ускоряет работу пользовательского приложения за счет единоразовой подготовки архитектурной 
@@ -138,10 +138,10 @@ imports:
    сокращает отклик приложения на действия пользователя;
 3. Позволяет регулировать доступ пользователя к объектам архитектурного учета (в разработке);
 4. Скрывает для пользователя чувствительные конфигурационные денные интеграций, например с хранилищами GitLab;
-5. Предоставляет API для встраивания DocHub в DevOps процессы.
+5. Предоставляет API для встраивания SEAF.ArchTool в DevOps процессы.
 
 ### Недостатки
-1. Требует более сложной конфигурации как самого DocHub так и серверных ресурсов для 
+1. Требует более сложной конфигурации как самого SEAF.ArchTool так и серверных ресурсов для 
    стабильного функционирования;
 2. При сложных связях архитектурного кода, могут потребоваться специальные меры по инвалидации
    кэша (регулярно чистить кэш);
@@ -151,7 +151,7 @@ imports:
 
 ### Рекомендации
 
-Данный режим разумно использовать при существенных объемах кодовой базы и использовании DocHub 
+Данный режим разумно использовать при существенных объемах кодовой базы и использовании SEAF.ArchTool 
 как инструмента встраиваемого в процессы производства (в DevOps процессы в частности). 
 
 
@@ -159,7 +159,7 @@ imports:
 
 **ВНИМАНИЕ!** Данный режим проходит beta-тестирование.
 
-Этот режим создан для того, чтобы сервис DocHub был доступен в любое время. В кластере может быть запущено много нод
+Этот режим создан для того, чтобы сервис SEAF.ArchTool был доступен в любое время. В кластере может быть запущено много нод
 в режиме "Client-Server", что обеспечивает доступ к сервису, даже если все, кроме одной ноды, вышли из строя.
 
 Также режим позволяет обновлять данные манифестов без приостановки работы сервиса.
@@ -175,7 +175,7 @@ imports:
   component "Balancer" as balancer
 
 
-  package "DocHub кластер" {
+  package "SEAF.ArchTool кластер" {
     component "Node 1" as node1
     component "Node 2" as node2
     component "Node N" as nodeN
@@ -204,8 +204,8 @@ imports:
 ### Алгоритм работы кластера 
 ```plantuml
 @startuml
-participant DocHubFront [
-    =DocHub
+participant SeafArchtoolFront [
+    =SEAF.ArchTool
     ----
     ""Front end""
 ]
@@ -216,14 +216,14 @@ participant Balancer [
     ""Балансировщик""
 ]
 
-participant DocHubNode1 [
-    =DocHub
+participant SeafArchtoolNode1 [
+    =SEAF.ArchTool
     ----
     ""Server node1""
 ]
 
-participant DocHubNode2 [
-    =DocHub
+participant SeafArchtoolNode2 [
+    =SEAF.ArchTool
     ----
     ""Server node2""
 ]
@@ -244,41 +244,41 @@ participant Redis [
 ]
 
 group Старт или перезагрузка ноды Server node1
- DocHubFront -> Balancer: Запрос
- Balancer -> DocHubNode1: Попытка запроса
+ SeafArchtoolFront -> Balancer: Запрос
+ Balancer -> SeafArchtoolNode1: Попытка запроса
 
- note over of DocHubNode1: Пока нода не готова, она будет отдавать на запросы код 503
- Balancer <- DocHubNode1: 503 временно недоступно
+ note over of SeafArchtoolNode1: Пока нода не готова, она будет отдавать на запросы код 503
+ Balancer <- SeafArchtoolNode1: 503 временно недоступно
  Balancer -> Balancer: Переключение на другую ноду
- Balancer -> DocHubNode2: Попытка запроса
- Balancer <- DocHubNode2: 200 результат
- DocHubFront <- Balancer: Результат
+ Balancer -> SeafArchtoolNode2: Попытка запроса
+ Balancer <- SeafArchtoolNode2: 200 результат
+ SeafArchtoolFront <- Balancer: Результат
 
- DocHubNode1 <-Storage: Загрузка манифестов
- DocHubNode1 -> DocHubNode1: Вычисление HASH состояния
- DocHubNode1 -> Redis: Запись HASH по ключу DocHub.cluster.hash
- note over of DocHubNode1: По завершению загрузки нода будет отвечать с кодом 200
+ SeafArchtoolNode1 <-Storage: Загрузка манифестов
+ SeafArchtoolNode1 -> SeafArchtoolNode1: Вычисление HASH состояния
+ SeafArchtoolNode1 -> Redis: Запись HASH по ключу DocHub.cluster.hash
+ note over of SeafArchtoolNode1: По завершению загрузки нода будет отвечать с кодом 200
 end
 
 group Синхронизация Server node2
- DocHubFront -> Balancer: Запрос
- Balancer -> DocHubNode2: Попытка запроса
- DocHubNode2 <- Redis:  Получение HASH 
- note right of DocHubNode2: При каждом запросе к ноде она\n сверяет локальный HASH состояния с Redis
- DocHubNode2 <- DocHubNode2: Сверка HASH
- DocHubNode2 <- DocHubNode2: Обнаружено расхождение
- note right of DocHubNode2: При обнаружении расхождения,\nзапускается процесс обновления данных манифестов\nОтдается ответ 503
- Balancer <- DocHubNode2: 503 временно недоступно
+ SeafArchtoolFront -> Balancer: Запрос
+ Balancer -> SeafArchtoolNode2: Попытка запроса
+ SeafArchtoolNode2 <- Redis:  Получение HASH 
+ note right of SeafArchtoolNode2: При каждом запросе к ноде она\n сверяет локальный HASH состояния с Redis
+ SeafArchtoolNode2 <- SeafArchtoolNode2: Сверка HASH
+ SeafArchtoolNode2 <- SeafArchtoolNode2: Обнаружено расхождение
+ note right of SeafArchtoolNode2: При обнаружении расхождения,\nзапускается процесс обновления данных манифестов\nОтдается ответ 503
+ Balancer <- SeafArchtoolNode2: 503 временно недоступно
 
  Balancer -> Balancer: Переключение на другую ноду
- Balancer -> DocHubNode1: Попытка запроса
- Balancer <- DocHubNode1: 200 результат
- DocHubFront <- Balancer: Результат
+ Balancer -> SeafArchtoolNode1: Попытка запроса
+ Balancer <- SeafArchtoolNode1: 200 результат
+ SeafArchtoolFront <- Balancer: Результат
 
- DocHubNode2 <-Storage: Загрузка манифестов
- DocHubNode2 -> DocHubNode2: Вычисление HASH состояния
- DocHubNode2 -> Redis: Запись HASH по ключу DocHub.cluster.hash
- note over of DocHubNode2: По завершению загрузки нода будет отвечать с кодом 200
+ SeafArchtoolNode2 <-Storage: Загрузка манифестов
+ SeafArchtoolNode2 -> SeafArchtoolNode2: Вычисление HASH состояния
+ SeafArchtoolNode2 -> Redis: Запись HASH по ключу SeafArchtool.cluster.hash
+ note over of SeafArchtoolNode2: По завершению загрузки нода будет отвечать с кодом 200
 
 end
 
@@ -334,4 +334,4 @@ VUE_APP_DOCHUB_CLUSTER=on
 ## Переменные среды исполнения и примеры конфигураций
 
 Актуальные параметры конфигурирования смотрите в файле
-[example.env](https://github.com/RabotaRu/DocHub/blob/master/example.env)
+[example.env](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/example.env)

@@ -28,17 +28,19 @@
 
   Contributors:
 	  R.Piontik <r.piontik@mail.ru> - 2023
+	  Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 */
 
 import path from 'path';
 import express from 'express';
+import { hasStaticEtag } from '../helpers/env.mjs';
 
 export default (app) => {
     // eslint-disable-next-line no-undef
-    app.use('/', express.static($paths.dist));
+    app.use('/', express.static($paths.dist, {etag: hasStaticEtag}));
     app.use('/', function(req, res) {
         // eslint-disable-next-line no-undef
-        res.sendFile(path.join($paths.dist, 'index.html'));
+        res.sendFile(path.join($paths.dist, 'index.html'), {etag: hasStaticEtag});
     });
 };
 

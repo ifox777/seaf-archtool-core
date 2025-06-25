@@ -41,6 +41,24 @@
         <span>Сохранить</span>
       </v-tooltip>
 
+      <v-tooltip v-if="tableOptions.hasExcelExport" bottom>
+        <template #activator="{ on, attrs }">
+          <v-btn
+            icon
+            color="primary"
+            fab
+            class="action-button"
+            v-bind="attrs"
+            v-on:click="handleExportToExcel"
+            v-on="on">
+            <v-icon medium>
+              mdi-export
+            </v-icon>
+          </v-btn>
+        </template>
+        <span>Экспорт в Excel</span>
+      </v-tooltip>
+
       <v-tooltip v-if="tableOptions.editable" bottom>
         <template #activator="{ on, attrs }">
           <v-btn
@@ -115,6 +133,7 @@
   } from '../lib/helpers';
   import jsonata from 'jsonata';
   import { computed } from 'vue';
+  import exportToExcel from '@front/helpers/exportToExcel';
 
   export default {
     components: {
@@ -168,7 +187,8 @@
           direction: this.profile.direction ?? 'ltr',
           editable: null,
           maxWidth: 'auto',
-          pageSize: this.profile.page_size ?? 20
+          pageSize: this.profile.page_size ?? 20,
+          hasExcelExport: this.profile?.excel_export === undefined ? true : Boolean(this.profile.excel_export)
         },
 
         tableLength: null,
@@ -187,8 +207,63 @@
     },
 
     methods: {
+      handleExportToExcel() {
+        const headers = Object.values(this.tableHeaders).map(({ headerID, text }) => ({ text, value: headerID }));
+        const data = Object.values(this.tableData).map((tableRow) => {
+          const row = { ...tableRow };
+
+          for (let i = 0; i < headers.length; i++) {
+            const { value: headerID } = headers[i];
+            const { type } = this.tableHeaders[headerID];
+
+            if (typeof row[headerID] === 'string') {
+              continue;
+            } else if (!row[headerID] && typeof row[headerID] !== 'boolean') {
+              row[headerID] = '';
+              continue;
+            } else if (type === 'checkbox') {
+              row[headerID] = row[headerID] ? 'ИСТИНА' : 'ЛОЖЬ';
+            } else if (type === 'link') {
+              if (Array.isArray(row[headerID])) {
+                row[headerID] = row[headerID].map(({ href }) => href).join('\n');
+              } else {
+                row[headerID] = row[headerID].href;
+              }
+            } else if (Array.isArray(row[headerID])) {
+              row[headerID] = row[headerID].join('\n');
+            }
+          }
+          return row;
+        });
+
+        const tableDirectories = this.$attrs.path.split('/');
+        const tableName = tableDirectories.at(-1);
+
+        exportToExcel(headers, data, tableName);
+      },
+
+      pullProfileData(expression, extraData) {
+        if (!expression) return;
+
+        const requestProfile = { source: expression };
+        let profileOrigin = this.profile.origin;
+
+        if (profileOrigin && extraData) {
+          if (typeof profileOrigin === 'string') {
+            profileOrigin = { [profileOrigin]: profileOrigin };
+          }
+          requestProfile.origin = Object.assign({}, profileOrigin, extraData);
+        } else if (profileOrigin && !extraData) {
+          requestProfile.origin = profileOrigin;
+        } else if (!profileOrigin && extraData) {
+          requestProfile.origin = extraData;
+        }
+
+        return this.pullData(requestProfile, null, this.$attrs.params);
+      },
+
       async startNewRowCreating() {
-        if(this.profile['new_row']) {
+        if (this.profile['new_row']) {
           const id = await this.autoCreateNewRowID();
           this.createNewRow(id);
         } else {
@@ -224,16 +299,16 @@
       },
 
       createNewRow(rowID) {
-        if(rowID in this.tableData) {
+        if (rowID in this.tableData) {
           console.warn(`Строка с идентификатором "${rowID}" уже существует`);
           return;
         }
 
         const newRow = {};
-        for(let key in this.tableHeaders) {
+        for (let key in this.tableHeaders) {
           newRow[key] = null;
         }
-        Object.assign(this.tableData, {[rowID]: newRow});
+        Object.assign(this.tableData, { [rowID]: newRow });
         this.tableLength = Object.keys(this.tableData).length,
         this.activeDialog = null;
       },
@@ -258,16 +333,6 @@
 
       onSelect(value) {
         this.selectedRows = value;
-      },
-
-      async loadOriginData() {
-        const originNames = Object.keys(this.profile.origin ?? {});
-
-        const originData = await Promise.all(originNames.map((name) => this.pullData(
-          this.profile.origin[name], null, this.$attrs.params
-        )));
-
-        return Object.assign({}, ...originNames.map((name, ind) => ({ [name]: originData[ind] })));
       },
 
       async initTable() {
@@ -312,6 +377,7 @@
             filterable = true,
             list_size,
             options,
+            option_id,
             save,
             width = 'auto',
             pinned = false,
@@ -339,6 +405,7 @@
             filterable: this.profile.filtration === false ? false : filterable,
             width,
             pinned,
+            optionId: option_id,
             fn,
             styles: {
               _default: style,
@@ -395,9 +462,11 @@
               this.activeDialog = {
                 type: 'error',
                 message: `
-                Проверте значение "options" для "header/${value}".
-                Допустимое значение - массив с объектами формата:
-                {"value": "идетификатор / обязательное значение", "text": "отражаемое имя / необязательное значение"}
+                  Проверте значение "options" для "header/${value}".
+                  Допустимые значения:
+                  1. массив с объектами формата:
+                  {"value": "идетификатор / обязательное значение", "text": "отражаемое имя / необязательное значение"}.
+                  2. объект, где ключем является дентификатор строки, а значение массив с объектами (п.1)
                 `
               };
               return this.loading = false;
@@ -416,9 +485,9 @@
           : await this.prepareTableData(body, formatedHeaders);
 
         try {
-          const data = await this.loadOriginData();
+          const data = await this.pullProfileData('($)');
           Object.assign(this.originData, data);
-        } catch(e) {
+        } catch (e) {
           const message = 'Произошла ошибка при вычислении origin.';
           this.activeDialog = { type: 'error', message };
           return this.loading = false;
@@ -548,13 +617,14 @@
 
       async saveTableToFiles() {
         this.stopCaching();
+        this.clearCache();
 
         this.isDialogOpen = true;
 
         const pathList = this.getPathList();
 
         Promise.all(pathList.map((path) => this.getDataFromFile(path)))
-          .then((slices) => slices.map(((result, index) => ({[pathList[index]]: result}))))
+          .then((slices) => slices.map(((result, index) => ({ [pathList[index]]: result }))))
           .then((slices) => Object.assign({}, ...slices))
           .then(async(slicedData) => {
 
@@ -569,21 +639,18 @@
 
               for (let path in slicedData) {
 
-                const manifest = Object.assign(
-                  {},
-                  this.originData,
-                  {[TABLE_DATA_NAME]: slicedTableData[path], [FULL_TABLE_DATA_NAME]: this.tableData, [SOURCE_TABLE_DATA_NAME]: this.sourceData});
+                const extraData = {
+                  [TABLE_DATA_NAME]: slicedTableData[path],
+                  [FULL_TABLE_DATA_NAME]: this.tableData,
+                  [SOURCE_TABLE_DATA_NAME]: this.sourceData
+                };
 
-                if(slicedData[path]) {
-                  Object.assign(manifest, {[FILE_DATA_NAME]: slicedData[path]});
+                if (slicedData[path]) {
+                  Object.assign(extraData, { [FILE_DATA_NAME]: slicedData[path] });
                 }
 
                 try {
-                  const expression = jsonata(this.profile.format);
-                  const externalVars = {
-                    'params': this.$attrs.params
-                  };
-                  slicedData[path] = await expression.evaluate(manifest, externalVars);
+                  slicedData[path] = await this.pullProfileData(this.profile.format, extraData);
                 } catch (e) {
                   throw new Error(`
                     Произошла ошибка при попытки трансформации данных.
@@ -604,7 +671,7 @@
             return slicedData;
           })
           .then((updatedSlicedData) => {
-            if (env.isBackendMode()) {
+            if (env.isBackendMode) {
               return this.putContent(updatedSlicedData);
             }
             for (let path in updatedSlicedData) {
@@ -614,7 +681,8 @@
           .catch((e) => {
             this.activeDialog = {
               type: 'error',
-              message: e?.message || 'Произошла ошибка при сохранении данных.' };
+              message: e?.message || 'Произошла ошибка при сохранении данных.'
+            };
           });
       }
     }

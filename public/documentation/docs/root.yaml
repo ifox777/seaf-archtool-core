@@ -25,6 +25,7 @@
 #  Contributors:
 #    R.Piontik <r.piontik@mail.ru> - 2022
 
+
 # Манифест описывающий сам DocHub
 imports:  # Подключение манифестов
   - conception/root.yaml

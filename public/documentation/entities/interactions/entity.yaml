@@ -27,6 +27,7 @@
 #    R.Piontik <r.piontik@mail.ru> - 2022
 #    R.Piontik <r.piontik@mail.ru> - 2023
 #    Vladislav Markin, Sber - 2023
+#    Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 
 entities: # Сущности расширенной матемодели
     # Взаимводействия
@@ -241,12 +242,23 @@ entities: # Сущности расширенной матемодели
                             items:
                                 type: string
                                 minLength: 5
+                        inner-entity:
+                          type: object
+                          patternProperties:
+                            "[a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]*)*$": # Шаблон ключа
+                              type: object
+                              properties:
+                                title:
+                                  title: Наименование
+                                  type: string
+                                  minLength: 5
                     required:
                         - title
         objects:                    # Декларирование объектов сущности
           interaction:              # Объектом сущности является взаимодействие - "interaction"
             route: "/"              # Путь к массиву объектов в Data Lake относительно пути /interactions
                                     # Если route не указан, то по умолчанию он равен "/"
+                                    # Если надо индексировать вложенные объекты, внутри patternProperties, надо указать placeholder {inner}
             title: Взаимодействие   # Название объекта
             # JSONata генератор символа в svg для представления в диаграммах.
             #  $object  - передается объект рендеринга. Может быть не определен. В этом случае, необходимо вернуть неспецифичный (общий) символ объекта.
@@ -266,63 +278,67 @@ entities: # Сущности расширенной матемодели
                   & '18 25 C 18 26.117188 17.117188 27 16 27 C 14.882813 27 14 26.117188 14 25 C 14 23.882813 14.882813 23 16 23 Z"/>'
                 & '</svg>'
               )
+          interaction.inner-entity:
+            route: "/{inner}/inner-entity" # Если надо индексировать вложенные объекты, надо указать placeholder {inner}
+                                           # На него можно будет сослаться через "#/$rels/interactions.interaction.inner-entity"
+            title: Вложенный объект   # Название объекта
 
 # Использование сущности расширенной метамодели
 interactions:
-  dochub:
-    title: DocHub 
-  dochub.user:
+  archtool:
+    title: SEAF.ArchTool
+  archtool.user:
     title: Пользовательский путь
     triggers:
       - Просмотр архитектуры
     steps:
-      - from: dochub.user
-        to: dochub
+      - from: archtool.user
+        to: archtool
         value: Вход на портал
-      - from: dochub
-        to: dochub.user
+      - from: archtool
+        to: archtool.user
         value: Представление архитектурных артефактов
     results:
       - Информация о существующей архитектуре
-  dochub.user.check:
+  archtool.user.check:
     title: Проверка отклонений выявленных валидаторами
     triggers:
       - Просмотр архитектуры
     steps:
-      - from: dochub.user
-        to: dochub
+      - from: archtool.user
+        to: archtool
         value: Выбор раздела Проблемы
-      - from: dochub
-        to: dochub.user
+      - from: archtool
+        to: archtool.user
         value: Генерация дерева со статусами
-      - from: dochub.user
-        to: dochub
+      - from: archtool.user
+        to: archtool
         value: Выбор отклонения
-      - from: dochub
-        to: dochub.user
+      - from: archtool
+        to: archtool.user
         value: Карточка отклонения
     results:
       - Информация об отклонениях
-  dochub.user.research:
+  archtool.user.research:
     title: Изучение документации
     triggers:
       - Просмотр документов
     steps:
-      - from: dochub.user
-        to: dochub
+      - from: archtool.user
+        to: archtool
         value: Выбор раздела Документы
-      - from: dochub
-        to: dochub.user
+      - from: archtool
+        to: archtool.user
         value: Представление
     results:
       - Актуальная информация из документов
 
   # Пример ссылок на объекты сущности
-  dochub.customer:
+  archtool.customer:
     title: Клиентский путь
-  dochub.customer.promotion:
+  archtool.customer.promotion:
     title: Продвижение
-  dochub.customer.promotion.article:
+  archtool.customer.promotion.article:
     title: Статья на Хабре
     triggers:
       - Выдача в поиске
@@ -330,34 +346,34 @@ interactions:
       - Переход в репозиторий
     steps:
       - from: interactions.example.habr
-        to: interactions.example.dochub.customer
+        to: interactions.example.archtool.customer
         value: Анализ новых статей
-      - from: interactions.example.dochub.customer
+      - from: interactions.example.archtool.customer
         to: interactions.example.habr
         value: Чтение статьи о DocHub
-      - from: interactions.example.dochub.customer
-        to: dochub.gitlab.repository
+      - from: interactions.example.archtool.customer
+        to: archtool.gitlab.repository
         value: Переход в репозиторий
 
-  dochub.customer.deployment:
-    title: Разворачивание DocHub
+  archtool.customer.deployment:
+    title: Разворачивание SEAF.ArchTool
     triggers:
-      - Первое знакомство с DocHub
+      - Первое знакомство с SEAF.ArchTool
     results:
       - Потенциальный клиент (лид)
     steps:
-      - from: interactions.example.dochub.customer
+      - from: interactions.example.archtool.customer
         to: interactions.example.habr.articles
-        value: Получение информации о DocHub
-        sub-interactions: dochub.customer.promotion.article # Здесь ссылка на взаимодействие пользователя со статьями
-      - from: interactions.example.dochub.customer
-        to: dochub.gitlab.repository
+        value: Получение информации о SEAF.ArchTool
+        sub-interactions: archtool.customer.promotion.article # Здесь ссылка на взаимодействие пользователя со статьями
+      - from: interactions.example.archtool.customer
+        to: archtool.gitlab.repository
         value: Изучение инструкции
-      - from: interactions.example.dochub.customer
-        to: dochub.gitlab.repository
+      - from: interactions.example.archtool.customer
+        to: archtool.gitlab.repository
         value: Развертывание
-      - from: interactions.example.dochub.customer
-        to: dochub
+      - from: interactions.example.archtool.customer
+        to: archtool
         value: Первый опыт
 
 components:
@@ -367,10 +383,10 @@ components:
   interactions.example:
     title: Примеры взаимодействий
     entity: component
-  interactions.example.dochub:
-    title: Примеры взаимодействий DocHub
+  interactions.example.archtool:
+    title: Примеры взаимодействий SEAF.ArchTool
     entity: component
-  interactions.example.dochub.customer:
+  interactions.example.archtool.customer:
     title: Клиент
     entity: actor
   interactions.example.habr:
@@ -386,3 +402,11 @@ contexts:
     components:
       - interactions
       - interactions.**
+
+
+# Пример индексации вложенного объекта
+dochub.customer:
+  title: Клиентский путь
+  inner-entity:
+    dochub.customer.inner:
+      title: Вложенный объект, который будет проиндексирован и на который можно ссылаться

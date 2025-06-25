@@ -51,7 +51,6 @@
 
     data() {
       return {
-        valueToShow: '',
         mainProfile: this.$parent.$parent.$parent._props.profile,
         pullData: this.$parent.$parent.$parent._props.pullData,
         row: this.tableData[this.rowID],
@@ -61,7 +60,7 @@
 
     computed: {
       stylesToApply() {
-        const styles = getStylesToApply(this.valueToShow, this.styles);
+        const styles = getStylesToApply(this.tableData[this.rowID][this.headerID], this.styles);
         return styles;
       }
     },

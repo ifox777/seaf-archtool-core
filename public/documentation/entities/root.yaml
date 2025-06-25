@@ -25,6 +25,7 @@
 #  Contributors:
 #    R.Piontik <r.piontik@mail.ru> - 2022
 
+
 imports:  # Подключение манифестов
   # Кастомная сущность
   - interactions/entity.yaml

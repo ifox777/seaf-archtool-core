@@ -28,7 +28,6 @@
 #    Vladislav Nefedov, Sber - 2023
 #    Vladislav Markin, Sber - 2023
 
-
 config:
   distance: 80         
   trackWidth: 18

@@ -5,36 +5,32 @@
 архитектуры.
 
 Пример манифеста можно посмотреть в поставке (./public/documentation). Он описывает
-архитектуру DocHub. Манифест состоит из разделов:
-* **[import](/docs/dochub.imports)** -
+архитектуру SEAF.ArchTool. Манифест состоит из разделов:
+* **[import](/docs/archtool.imports)** -
   Позволяет подключать дополнительные манифесты.
-* **[components](/docs/dochub.components)** -
+* **[components](/docs/archtool.components)** -
   Архитектурные компоненты.
-* **[contexts](/docs/dochub.contexts)** -
+* **[contexts](/docs/archtool.contexts)** -
   Контексты представления архитектурных компонентов. Позволяет выделить группу
   компонентов и отобразить ее по смыслу заложенному в контекст. Например, выделить
   все компоненты инфраструктуры. Через контексты реализуется смысл
   [C4 Model](https://ru.wikipedia.org/wiki/%D0%9C%D0%BE%D0%B4%D0%B5%D0%BB%D1%8C_C4).
-* **[aspects](/docs/dochub.aspects)** -
+* **[aspects](/docs/archtool.aspects)** -
   Архитектурные аспекты. Позволяют выделить и отобразить на схеме компоненты
   реализующие, например, бизнес-функцию.
-* **[docs](/docs/dochub.docs)** -
+* **[docs](/docs/archtool.docs)** -
   Документы необходимые для детального описания архитектуры. Например, контракты в
-  формате [OpenAPI](/docs/dochub.swagger), [AsyncApi](/docs/dochub.asyncapi) событийно-ориентированные сервисы, [PlantUML](/docs/dochub.plantuml) диаграммы, 
-  [Markdown](/docs/dochub.markdown) документация и аналитические [таблицы](/docs/dochub.tables).
-* **[technologies](/docs/dochub.technologies)** - 
-  Технологический стек. Позволяет строить [технологический радар](/docs/dochub.radar). 
-* **[datasets](/docs/dochub.datasets)** - 
-  Источники данных. Позволяют делать запросы к [данным архитектуры](/docs/dochub.datasets#query-to-data-arch) и внешним рескрсам. 
-* **[functions](/docs/dochub.functions)** - 
-  Функции. Позволяют декларировать операции для последующего использования в JSONata запросах. 
-* **[namespaces](/docs/dochub.namespaces)** (устарело) -
-  Определяет пространства имен. Все архитектурные объекты должны иметь уникальные
-  идентификаторы. Пространство имен позволяет избежать конфликта идентификаторов в случае
-  описания нескольких подсистем имеющих схожие архитектурные черты.
-* **[rules](/docs/dochub.rules)** -
+  формате [OpenAPI](/docs/archtool.swagger), [AsyncApi](/docs/archtool.asyncapi) событийно-ориентированные сервисы, [PlantUML](/docs/archtool.plantuml) диаграммы, 
+  [Markdown](/docs/archtool.markdown) документация и аналитические [таблицы](/docs/archtool.tables).
+* **[technologies](/docs/archtool.technologies)** - 
+  Технологический стек. Позволяет строить [технологический радар](/docs/archtool.radar). 
+* **[datasets](/docs/archtool.datasets)** - 
+  Источники данных. Позволяют делать запросы к [данным архитектуры](/docs/archtool.datasets#query-to-data-arch) и внешним рескрсам. 
+* **[functions](/docs/archtool.functions)** - 
+  Функции. Позволяют декларировать операции для последующего использования в JSONata запросах.
+* **[rules](/docs/archtool.rules)** -
   Архитектурные правила. Позваляют определить правила, которым должен отвечать код архитектуры.
-* **[entities](/docs/dochub.flex_metamodel.entities)** -
+* **[entities](/docs/archtool.flex_metamodel.entities)** -
   Сущности расширенной метамодели. Позволяют создавать уникальные сущности метамодели или расширять существующие.
 
 # Термины и определения

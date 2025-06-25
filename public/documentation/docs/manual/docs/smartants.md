@@ -12,7 +12,7 @@
 ```yaml
   ...
   dochub.smartants.examples.simple:
-    location: DocHub/Руководство/Документы/Представления/01 Простой пример
+    location: SEAF.ArchTool/Руководство/Документы/Представления/01 Простой пример
     autor: R.Piontik
     type: smartants           # Тип документа
     source:                   # Задаем константные данные для генерации диаграммы
@@ -47,7 +47,7 @@
 ```
 Результат генерации:
 
-![Простой пример](@document/dochub.smartants.examples.simple)
+![Простой пример](@document/archtool.smartants.examples.simple)
 
 Обратите внимание, что вы можете взаимодействовать в диаграммой. Мышкой кликните по любому элементу и вы увидите
 как по дорожкам "побегут муравьи", которые наглядно продемонстрируют направления связей компонентов.
@@ -83,7 +83,7 @@
 
 Результат:
 
-![Цвет связей](@document/dochub.smartants.examples.colors)
+![Цвет связей](@document/archtool.smartants.examples.colors)
 
 ## Отображение элементов с иерархией
 
@@ -92,7 +92,7 @@
 ```yaml
   ...
   dochub.smartants.examples.domains:
-    location: DocHub/Руководство/Документы/SmartAnts/02 Зонирование диаграммы
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/02 Зонирование диаграммы
     autor: R.Piontik
     type: smartants           
     source:                   
@@ -126,7 +126,7 @@
 
 В результате, система и пользователь будут помещены в области отображающие их принадлежность доменам.
 
-![Пример иерархии на диаграмме](@document/dochub.smartants.examples.domains)
+![Пример иерархии на диаграмме](@document/archtool.smartants.examples.domains)
 
 
 ## Интерактивное взаимодействия с диаграммой
@@ -138,7 +138,7 @@
 ```yaml
   ...
   dochub.smartants.examples.complex:
-    location: DocHub/Руководство/Документы/SmartAnts/02 Сложная диаграмма
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/02 Сложная диаграмма
     autor: R.Piontik
     type: smartants           
     source: examples/smartants.yaml   # Данные для диаграммы расположены в файла 
@@ -146,7 +146,7 @@
 ```
 
 Результат:
-![Пример сложной диаграммы](@document/dochub.smartants.examples.complex)
+![Пример сложной диаграммы](@document/archtool.smartants.examples.complex)
 
 Диаграмма выглядит сложной. Для ее разъяснения кликните мышкой, например, на "API шлюз". 
 Будут подсвечен и анимирован весь его интеграционный ландшафт.
@@ -170,7 +170,7 @@ config:
 ```
 
 Результат на примере сложной диаграммы:
-![Результат на примере сложной диаграммы](@document/dochub.smartants.examples.complex.hideboundaries)
+![Результат на примере сложной диаграммы](@document/archtool.smartants.examples.complex.hideboundaries)
 
 **hideLeafTitles** - выключить заголовки у элементов:
 ```yaml
@@ -183,7 +183,7 @@ config:
 ```
 
 Результат на примере сложной диаграммы:
-![Результат на примере сложной диаграммы](@document/dochub.smartants.examples.complex.hideleaves)
+![Результат на примере сложной диаграммы](@document/archtool.smartants.examples.complex.hideleaves)
 
 **hideTitle** - индивидуально выключить заголовок у элемента или области:
 Рамку для областей можно отключить параметром - **hideBorder**:
@@ -207,7 +207,7 @@ config:
 ```
 
 Результат на примере сложной диаграммы:
-![Результат на примере сложной диаграммы](@document/dochub.smartants.examples.complex.hidetitles)
+![Результат на примере сложной диаграммы](@document/archtool.smartants.examples.complex.hidetitles)
 
 ## Управление сеткой расположения элементов
 
@@ -245,7 +245,7 @@ nodes:
 ...
 ```
 Получаем такую схему:
-![Получаем такую схему](@document/dochub.smartants.examples.gravity)
+![Получаем такую схему](@document/archtool.smartants.examples.gravity)
 
 ## Анимированные сценарии
 
@@ -353,7 +353,7 @@ animation:
 ...
 ```
 
-![Пример анимации](@document/dochub.smartants.examples.anim)
+![Пример анимации](@document/archtool.smartants.examples.anim)
 
 Слева вверху диаграммы теперь есть выпадающий список со сценариями. Выберите нужный и нажмите кнопку "Play".
 
@@ -383,7 +383,7 @@ nodes:
 ```
 Исходник файла [здесь](/documentation/docs/manual/docs/examples/sa-symbol.yaml). Результат:
 
-![Пример собственного символа](@document/dochub.smartants.examples.custom-symbol)
+![Пример собственного символа](@document/archtool.smartants.examples.custom-symbol)
 
 
 В Интернет есть масса каталогов SVG изображений, которыми вы можете воспользоваться для создания собственных символов. 
@@ -397,7 +397,7 @@ nodes:
 ```yaml
   ...
   dochub.smartants.examples.simple-query:
-    location: DocHub/Руководство/Документы/SmartAnts/06 Простой запрос к данным
+    location: SEAF.ArchTool/Руководство/Документы/SmartAnts/06 Простой запрос к данным
     autor: R.Piontik
     type: smartants           
     source: >
@@ -426,9 +426,9 @@ nodes:
   ...
 ```
 
-![Пример простого запроса к данным](@document/dochub.smartants.examples.simple-query)
+![Пример простого запроса к данным](@document/archtool.smartants.examples.simple-query)
 
-В результате, мы получили сильно упрощенный аналог диаграммы [L1](/architect/contexts/dochub). 
+В результате, мы получили сильно упрощенный аналог диаграммы [L1](/architect/contexts/archtool). 
 А также на диаграмме есть ошибка. Они возникает из-за того, что компонент "Документы" не имеет символа. 
 
 Следующий запрос устраняет эту проблему ([исходник](/documentation/docs/manual/docs/examples/sa-query.jsonata)):
@@ -509,7 +509,7 @@ nodes:
   )
 ```
 
-![Пример сложного запроса к данным](@document/dochub.smartants.examples.complex-query)
+![Пример сложного запроса к данным](@document/archtool.smartants.examples.complex-query)
 
 
 ## Физическая связь двух объектов (не интеграция)
@@ -534,7 +534,7 @@ nodes:
 
 Результат генерации:
 
-![Пример физической связи двух объектов](@document/dochub.smartants.examples.physical-connection)
+![Пример физической связи двух объектов](@document/archtool.smartants.examples.physical-connection)
 
 ## Интеграция через несколько объектов
 
@@ -558,7 +558,7 @@ nodes:
 
 Результат генерации:
 
-![Пример интеграции через несколько объектов](@document/dochub.smartants.examples.through-objects)
+![Пример интеграции через несколько объектов](@document/archtool.smartants.examples.through-objects)
 
 ## Обоюдотупые стрелки (без наконечников)
 
@@ -579,5 +579,5 @@ nodes:
 
 Результат генерации:
 
-![Пример обоюдотупых стрелок](@document/dochub.smartants.examples.without-tips)
+![Пример обоюдотупых стрелок](@document/archtool.smartants.examples.without-tips)
 

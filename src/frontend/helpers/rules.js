@@ -37,7 +37,7 @@ import requests from './requests';
 
 // Выполняет валидаторы и накладывает исключения
 export default function(manifest, success, reject) {
-	if (env.isBackendMode()) {
+	if (env.isBackendMode) {
 		requests.request('backend://problems/')
 			.then((response) => {
 				(response.data || []).map((item) => success(item));

@@ -6,13 +6,13 @@
 Пример описания манифеста документа:
 ```yaml
   ...
-  dochub.example.swgr:
+  archtool.example.swgr:
     type: OpenAPI
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: examples/example.yaml
   ...
 ```
@@ -45,7 +45,7 @@ paths:
                   type: string
 ```
 
-Представление документа в DocHub:
+Представление документа в SEAF.ArchTool:
 
 ![Swagger контракт](@document/dochub.example.swgr)
 

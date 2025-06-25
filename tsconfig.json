@@ -44,5 +44,5 @@
     "jsx": "react-jsx"
   },
   "include": ["src", "config.d.ts"],
-  "exclude": ["node_modules", "src/backend"]
+  "exclude": ["node_modules"]
 }

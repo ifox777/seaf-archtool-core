@@ -40,7 +40,7 @@ const plugins = {
 	documents: [],
 	// Все ранее зарегистрированные плагины переносим в основной менеджер
 	pull() {
-		this.documents.forEach((el) => DocHub.registerDocuments(el.type, el.component));
+		this.documents.forEach((el) => DocHub.documents.register(el.type, el.component));
 	}
 };
 

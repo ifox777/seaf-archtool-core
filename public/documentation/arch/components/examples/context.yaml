@@ -30,8 +30,8 @@ contexts:
   #***********************************************************
   #               Контекст-пример сервиса заказов
   #***********************************************************
-  dochub.example:
+  archtool.example:
     title: Контекст-пример
     components:
-      - dochub.examples.orders
-      - dochub.examples.payment
+      - archtool.examples.orders
+      - archtool.examples.payment

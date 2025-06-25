@@ -43,7 +43,7 @@
   monaco.languages.setMonarchTokensProvider('jsonata', {
     keywords: ['function'],
     functions: ['$spread'],
-    special: env.isBackendMode() ? [] : ['$log('],
+    special: env.isBackendMode ? [] : ['$log('],
     tokenizer: {
       root: [
         [/@?\$[a-zA-Z][\w$]*\(/, {

@@ -1,57 +1,57 @@
 @startmindmap
-* [[https://github.com/RabotaRu/DocHub DocHub]]
+* [[https://gitverse.ru/seafteam/seaf-archtool-core SEAF.ArchTool]]
 ** Управление
 *** Управление архитектурой
-**** [[/docs/dochub.components Манифесты компонентов]]
+**** [[/docs/archtool.components Манифесты компонентов]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
-**** [[/docs/dochub.contexts Манифесты контекстов]]
+**** [[/docs/archtool.contexts Манифесты контекстов]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
-**** [[/docs/dochub.aspects Манифесты аспектов]]
+**** [[/docs/archtool.aspects Манифесты аспектов]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
 *** Управление технологиями
-**** [[/docs/dochub.technologies Манифесты технологий]]
+**** [[/docs/archtool.technologies Манифесты технологий]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
 *** Управление артефактами
-**** [[/docs/dochub.docs Манифесты артефактов]]
+**** [[/docs/archtool.docs Манифесты артефактов]]
 ***** Инкрементальное развитие
 ****** [[https://about.gitlab.com/ GitLab]]
 ** Интеграция
 *** Внешние манифесты
 **** HTTP
 *** Внешние данные
-**** [[/docs/dochub.tables Источники данных]]
+**** [[/docs/archtool.tables Источники данных]]
 ** Публикация
 *** Автоматическая генерация\nартефактов
-**** [[/docs/dochub.datasets Источники данных]]
-***** [[/docs/dochub.tables Аналитические таблицы]]
-***** [[/docs/dochub.templates Шаблоны]]
-**** [[/docs/dochub.contexts Диаграммы контекстов]]
+**** [[/docs/archtool.datasets Источники данных]]
+***** [[/docs/archtool.tables Аналитические таблицы]]
+***** [[/docs/archtool.templates Шаблоны]]
+**** [[/docs/archtool.contexts Диаграммы контекстов]]
 ***** [[https://plantuml.com/ PlantUML]]
-**** [[/docs/dochub.aspects Диаграммы аспектов]]
+**** [[/docs/archtool.aspects Диаграммы аспектов]]
 ***** [[https://plantuml.com/ PlantUML]]
-**** [[/docs/dochub.radar Технологический радар]]
-*** [[/docs/dochub.docs Пользовательские артефакты]]
-**** [[/docs/dochub.docs#plantuml Диаграммы, схемы и т.д.]]
-***** [[/docs/dochub.plantuml PlantUML]]
-****** [[/docs/dochub.templates Шаблоны]]
-***** [[/docs/dochub.mermaid Mermaid]]
-****** [[/docs/dochub.templates Шаблоны]]
-**** [[/docs/dochub.docs#markdown Документы]]
+**** [[/docs/archtool.radar Технологический радар]]
+*** [[/docs/archtool.docs Пользовательские артефакты]]
+**** [[/docs/archtool.docs#plantuml Диаграммы, схемы и т.д.]]
+***** [[/docs/archtool.plantuml PlantUML]]
+****** [[/docs/archtool.templates Шаблоны]]
+***** [[/docs/archtool.mermaid Mermaid]]
+****** [[/docs/archtool.templates Шаблоны]]
+**** [[/docs/archtool.docs#markdown Документы]]
 ***** [[https://ru.wikipedia.org/wiki/Markdown Markdown]]
-****** [[/docs/dochub.docs#markdown Встраивание объектов DocHub]]
-****** [[/docs/dochub.templates#markdown Шаблоны]]
-**** [[/docs/dochub.tables Таблицы]]
-**** [[/docs/dochub.network Сети]]
-**** [[/docs/dochub.docs#swagger Контракты]]
+****** [[/docs/archtool.docs#markdown Встраивание объектов SEAF.ArchTool]]
+****** [[/docs/archtool.templates#markdown Шаблоны]]
+**** [[/docs/archtool.tables Таблицы]]
+**** [[/docs/archtool.network Сети]]
+**** [[/docs/archtool.docs#swagger Контракты]]
 ***** [[https://swagger.io/ Swagger]]
-****** [[/docs/dochub.templates#openapi Шаблоны]]
+****** [[/docs/archtool.templates#openapi Шаблоны]]
 ***** [[https://www.asyncapi.com/ AsyncAPI]]
-****** [[/docs/dochub.templates#asyncapi Шаблоны]]
+****** [[/docs/archtool.templates#asyncapi Шаблоны]]
 ** Расширяемая метамодель
-*** [[/docs/dochub.inheritance Наследование]]
-*** [[/docs/dochub.entities Кастомные сущности]]
+*** [[/docs/archtool.inheritance Наследование]]
+*** [[/docs/archtool.entities Кастомные сущности]]
 @endmindmap

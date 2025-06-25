@@ -73,7 +73,7 @@ axios.interceptors.request.use(async(params) => {
 	if (env.cache) {
 		await requestCacheInterceptor(params);
 	}
-  if (env.backendURL() && (new URL(params.url)).host === (new URL(env.backendURL())).host) {
+  if (env.backendURL && (new URL(params.url)).host === (new URL(env.backendURL)).host) {
     const accessToken = await oidcClient.getAccessToken();
     params.headers.common.Authorization = 'Bearer ' + accessToken;
   }
@@ -120,7 +120,7 @@ axios.interceptors.response.use(async(response) => {
 
 function injectPAPIMiddleware() {
 	if (window.$PAPI && !window.$PAPI.middleware) {
-		window.$PAPI.middleware = function(response, request, params) {
+		window.$PAPI.middleware = function(response, params) {
 			if (!response) return response;
       if (params.responseHook) {
         response = params.responseHook(response);
@@ -129,7 +129,7 @@ function injectPAPIMiddleware() {
 			switch (type) {
 				case 'yaml': response.data = YAML.parse(response.data); break;
 				case 'json': response.data = JSON.parse(response.data); break;
-				case 'xml': !request.raw && (response.data = xml.parse(response.data)); break;
+				case 'xml': !params?.raw && (response.data = xml.parse(response.data)); break;
 				case 'jpg':
 					type = 'jpeg';
 				// eslint-disable-next-line no-fallthrough
@@ -183,7 +183,7 @@ export default {
 		const finalURl = url && url.toString();
 		if (finalURl && finalURl.startsWith('backend://')) {
 			try {
-				return (new URL(finalURl.slice(10), env.backendFileStorageURL()));
+				return (new URL(finalURl.slice(10), env.backendFileStorageURL));
 			} catch (e) {
 				throw new Error(e);
 			}
@@ -193,7 +193,7 @@ export default {
 	},
 
 	encodeRelPath(path) {
-		if (!env.isBackendMode()) return path;
+		if (!env.isBackendMode) return path;
 		const struct = path.split('?');
 		struct[0] = struct[0].replace(/\.\./g, '%E2%86%90');
 		return struct.join('?');

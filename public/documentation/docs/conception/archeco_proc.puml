@@ -1,21 +1,21 @@
 @startuml
 title "Развитие архитектуры экосистем"
 participant "Компания A" as company_a
-participant "Seaf Archtool A" as dochub_a
+participant "SEAF.ArchTool A" as archtool_a
 participant "Компания B" as company_b
-participant "Seaf Archtool" as dochub_b
+participant "SEAF.ArchTool B" as archtool_b
 database "Branch\nCompany A" as rb_company_a
 database "Branch\nCompany B" as rb_company_b
 database "Branch\nmaster" as rb_master
 
 group Обзор архитектуры
-    dochub_a <- rb_company_a : Манифесты
-    dochub_a <- rb_master : Манифесты
-    company_a <- dochub_a : Артефакты
+    archtool_a <- rb_company_a : Манифесты
+    archtool_a <- rb_master : Манифесты
+    company_a <- archtool_a : Артефакты
 
-    dochub_b <- rb_company_b : Манифесты
-    dochub_b <- rb_master : Манифесты
-    company_b <- dochub_b : Артефакты
+    archtool_b <- rb_company_b : Манифесты
+    archtool_b <- rb_master : Манифесты
+    company_b <- archtool_b : Артефакты
 end
 
 group Развитие архитектуры

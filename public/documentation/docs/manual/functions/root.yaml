@@ -28,12 +28,12 @@
 imports:
   - example.yaml
 docs:
-  dochub.functions:
-    location: DocHub/Руководство/Функции
+  archtool.functions:
+    location: SEAF.ArchTool/Руководство/Функции
     description: Пользовательские функции
     type: markdown
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.backend
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.backend
     source: functions.md

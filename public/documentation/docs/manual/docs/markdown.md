@@ -6,7 +6,7 @@
 
 ## Расширенные возможности
 
-Добавлены специальные теги DocHub, которые позволяют заметно расширить функциональность:
+Добавлены специальные теги SEAF.ArchTool, которые позволяют заметно расширить функциональность:
 
 ### Навигационные якоря
 Позволяет создавать именованные якоря для "коротких" ссылок внутри документа. Например, код:
@@ -27,7 +27,7 @@
 
 ![Кот](examples/cat.jpg)
 
-### Ссылки на объекты DocHub
+### Ссылки на объекты SEAF.ArchTool
 Добавляет ссылку на архитектурный объект. Пример для ссылки на документ:
 ```
 [Swagger контракт](/docs/dochub.example.swgr)
@@ -39,27 +39,27 @@
 
 Как добавить ссылку на карточку компонента:
 ```
-[Компонент gitlab](/architect/components/dochub.gitlab)
+[Компонент gitlab](/architect/components/archtool.gitlab)
 ```
 
 Будет сформирована ссылка:
 
-[Компонент gitlab](/architect/components/dochub.gitlab)
+[Компонент gitlab](/architect/components/archtool.gitlab)
 
-### Встраиваемые объекты DocHub
+### Встраиваемые объекты SEAF.ArchTool
 Интегрирует в документ архитектурный объект. Например:
 ```
-![Компонент архитектуры](@component/dochub.front)
+![Компонент архитектуры](@component/archtool.front)
 ```
 
 Пример встраивания карточки компонента 
 
-![Карточка компонента](@component/dochub.front)
+![Карточка компонента](@component/archtool.front)
 
 
 Пример встраивания объекта кастомной сущности ["Взаимодействия"](/entities/interactions/tree)
 
-![Объект кастомной сущности](@entity/interactions/blank?id=dochub.user.check)
+![Объект кастомной сущности](@entity/interactions/blank?id=archtool.user.check)
 
 Доступны следующие типы объектов: 
 * @document

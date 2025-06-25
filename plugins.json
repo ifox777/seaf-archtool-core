@@ -11,6 +11,7 @@
         "plugins/arch-formater",
         "plugins/meta-integration",
         "plugins/excel",
-        "plugins/dbml"
+        "plugins/dbml",
+        "plugins/gigachat"
     ]
 }

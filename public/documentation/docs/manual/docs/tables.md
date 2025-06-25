@@ -5,7 +5,7 @@
 ## Предопределенный набор данных
 ```yaml
 docs:
-  dochub.table.preset: 
+  archtool.table.preset: 
     type: table               # Тип документа 
     headers:                  # Заголовки таблицы
       - value: id             # Идентификатор поля для вывода в колонке
@@ -25,7 +25,7 @@ docs:
 ```
 
 Результат:
-![Предопределенная таблица](@document/dochub.table.preset)
+![Предопределенная таблица](@document/archtool.table.preset)
 
 ## Запрос к данным архитектуры
 
@@ -33,7 +33,7 @@ docs:
 
 ```yaml
 docs:
-  dochub.table.select: 
+  archtool.table.select: 
     type: table
     headers:
       - value: from
@@ -83,7 +83,7 @@ docs:
 ```
 
 Результат:
-![Запрос к данным архитектуры](@document/dochub.table.select)
+![Запрос к данным архитектуры](@document/archtool.table.select)
 
 ## Хранение запросов в отдельном файле
 
@@ -93,7 +93,7 @@ docs:
 
 ```yaml
 docs:
-  dochub.table.ex_jsonata:
+  archtool.table.ex_jsonata:
     type: table               
     headers:                  
       - value: id             
@@ -125,7 +125,7 @@ docs:
 
 Результат:
 
-![Предопределенная таблица](@document/dochub.table.ex_jsonata)
+![Предопределенная таблица](@document/archtool.table.ex_jsonata)
 
 ## Хранение данных в отдельном файле
 
@@ -133,7 +133,7 @@ docs:
 
 ```yaml
 docs:
-  dochub.table.ex_yaml:
+  archtool.table.ex_yaml:
     type: table               
     headers:                  
       - value: name             
@@ -154,7 +154,7 @@ docs:
 
 Результат:
 
-![Предопределенная таблица](@document/dochub.table.ex_yaml)
+![Предопределенная таблица](@document/archtool.table.ex_yaml)
 
 
 ## Внешние данные
@@ -164,7 +164,7 @@ docs:
 
 ```yaml
 docs:
-  dochub.table.ex_http:
+  archtool.table.ex_http:
     type: table               
     headers:                  
       - value: title
@@ -187,16 +187,16 @@ docs:
 
 Результат:
 
-![Предопределенная таблица](@document/dochub.table.ex_http)
+![Предопределенная таблица](@document/archtool.table.ex_http)
 
 
 ## Генерация таблицы на основании источника данных
 
-Табличные документы могут ссылаться на [источники данных](/docs/dochub.datasets).
+Табличные документы могут ссылаться на [источники данных](/docs/archtool.datasets).
 
 ```yaml
 docs:
-  dochub.table.dataset: 
+  archtool.table.dataset: 
     type: table
     headers:
       - value: location
@@ -205,9 +205,9 @@ docs:
         align: left
         width: 100%
         link: link
-    source: dochub.docs         # Идентификтор источника данных
+    source: archtool.docs         # Идентификтор источника данных
 datasets:                       # Источники данных
-  dochub.docs:                  # Возвращает список всех документов
+  archtool.docs:                  # Возвращает список всех документов
     source: >                   # JSONata запрос к архитектуре
       (
         [docs.$spread().{
@@ -218,20 +218,20 @@ datasets:                       # Источники данных
 ```
 
 Результат:
-![Предопределенная таблица](@document/dochub.table.dataset)
+![Предопределенная таблица](@document/archtool.table.dataset)
 
 Источники позволяют многократно переиспользовать себя. Это дает возможность не дублировать запросы в разных документах.
 
 ## Обработка данных
 
 Перед визуализацией таблицы есть возможность подвергнуть данные обработке.
-Для примера, возьмем за основу источник данных "dochub.docs". Его необходимо указать
+Для примера, возьмем за основу источник данных "archtool.docs". Его необходимо указать
 в поле "origin". В поле "source" нужно определить JSONata запрос. В примере отбираются документы 
-располагающиеся в меню "DocHub/Руководство/Документы/".
+располагающиеся в меню "SEAF.ArchTool/Руководство/Документы/".
 
 ```yaml
 docs:
-  dochub.table.dataset.post:    # Табличный с портобработкой данных источника
+  archtool.table.dataset.post:    # Табличный с портобработкой данных источника
     type: table
     headers:
       - value: location
@@ -240,16 +240,16 @@ docs:
         align: left
         width: 100%
         link: link
-    origin: dochub.docs         # Оригинальный источник данных
+    origin: archtool.docs         # Оригинальный источник данных
     source: >                   # Отбирает документы концепции
       (
-        $[$substring(location, 0, 29) = "DocHub/Руководство/Документы/"].{
+        $[$substring(location, 0, 29) = "SEAF.ArchTool/Руководство/Документы/"].{
           "title": $substring(location, 29),
           "link": link
         }
       )
 datasets:                       # Источники данных
-  dochub.docs:                  # Возвращает список всех документов
+  archtool.docs:                  # Возвращает список всех документов
     source: >                   # JSONata запрос к архитектуре
       (
         [docs.$spread().{
@@ -261,4 +261,4 @@ datasets:                       # Источники данных
 
 
 Результат:
-![Предопределенная таблица](@document/dochub.table.dataset.post)
+![Предопределенная таблица](@document/archtool.table.dataset.post)

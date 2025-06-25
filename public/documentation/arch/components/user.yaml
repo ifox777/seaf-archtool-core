@@ -26,15 +26,16 @@
 #    R.Piontik <r.piontik@mail.ru> - 2022
 #    R.Piontik <r.piontik@mail.ru> - 2023
 
+
 components:
   #***********************************************************
   #                       C4Model L1
   #***********************************************************
-  dochub.user:
+  archtool.user:
     title: Пользователь
     entity: actor
     links:
-      - id: dochub.front
+      - id: archtool.front
         direction: <--
         title: Просмотр
 

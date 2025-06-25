@@ -26,6 +26,7 @@
 #    R.Piontik <r.piontik@mail.ru> - 2021
 #    R.Piontik <r.piontik@mail.ru> - 2022
 
+
 forms:
   - entity:
       - component

@@ -29,7 +29,7 @@ components:
   #***********************************************************
   #               Компонент-пример сервиса оплаты
   #***********************************************************
-  dochub.examples.payment:
+  archtool.examples.payment:
     title: Сервис оплаты   
     entity: component
     expert: R.Piontik

@@ -29,6 +29,7 @@
   Contributors:
       R.Piontik <r.piontik@mail.ru> - 2023
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import jsonata from 'jsonata';
@@ -42,6 +43,8 @@ import manifestParser from '../manifest/parser3/index.mjs';
 
 // import ajv_localize from 'ajv-i18n/localize/ru';
 // const ajv_localize = require('ajv-i18n/localize/ru');
+
+const LOG_TAG = 'jsonata-driver';
 
 // Расширенные функции JSONata
 function wcard(id, template) {
@@ -92,17 +95,115 @@ function mergeDeep(sources) {
 }
 
 function jsonSchema(schema) {
-    const rules = new ajv({ allErrors: true, unicodeRegExp: false, allowUnionTypes: true });
+    const rules = new ajv({ allErrors: true, unicodeRegExp: false, allowUnionTypes: true, verbose: true });
     addFormats(rules);
     rules.addKeyword('$rels');
     const validator = rules.compile(schema);
     return (data) => {
         const isOk = validator(data);
         if (isOk) return true;
-        // ajv_localize(validator.errors);
-        return validator.errors;
+
+        return validator.errors
+            .map((err) => {
+                // убираем из ответа verbose инфу, т.к. она не нужна
+                return {
+                    attrInfo: __getAttrInfoByError(err, schema),
+                    instancePath: err.instancePath,
+                    schemaPath: err.schemaPath,
+                    keyword: err.keyword,
+                    params: err.params,
+                    allowedValues: err.allowedValues,
+                    message: err.message
+                };
+            }
+        );
     };
 }
+
+/**
+ * Метод собирает подробную информацию об ошибке
+ * 1. Если ошибка в атрибуте со schemaPath, который начинается на $rels то необходимо найти реальную схему атрибута,
+ *      т.к. rels перечисление создается в райнтайме, по сущностям пользователя и по факту это ограничение типа enum
+ * 2. Для ошибок типа required в самой ошибке содержится схема всего объекта, чей атрибут пропущен, там и ищем описание параметра
+ * 3. Для остальных случаев берем из parentSchema данные
+ *
+ * @param err - ошибка ajv валидатора
+ * @param schema - схема использованная для валидации
+ * @returns Объект описывающий ошибку
+ *
+ * @private
+ */
+function __getAttrInfoByError(err, schema) {
+    let currentSchema = schema;
+    let schemaPath = err.schemaPath;
+    let title;
+    let type;
+    let instancePathSplit = err.instancePath.replace(/^\//, '').split('/');
+
+    if (schemaPath.startsWith('#/$rels')) { //если схема ссылается на rels то необходимо искать описание атрибута в схеме
+        let segment;
+        for (segment of instancePathSplit) {
+            if (currentSchema?.properties?.[segment]) {
+                currentSchema = currentSchema.properties[segment];
+            } else if (currentSchema?.patternProperties) {
+                const matchingPattern = Object.keys(currentSchema.patternProperties).find(pattern =>
+                    new RegExp(pattern).test(segment)
+                );
+                if (matchingPattern) {
+                    currentSchema = currentSchema.patternProperties[matchingPattern];
+                } else {
+                    currentSchema = null;
+                    break;
+                }
+            } else if (currentSchema.allOf || currentSchema.oneOf || currentSchema.anyOf) {
+                const merged = [
+                    ...safeArray(currentSchema.allOf),
+                    ...safeArray(currentSchema.oneOf),
+                    ...safeArray(currentSchema.anyOf)
+                ];
+                currentSchema = merged
+                    .map(el => el.$ref)
+                    .map(el => el.replace('#/$defs/', ''))
+                    .map(el => schema.$defs[el].properties[segment])
+                    .filter(el => el)[0];
+            } else if (currentSchema.type === 'array' && currentSchema.items.$ref) {
+                // т.к. текущая схема это массив ссылающийся на другой элемент, ничего не делаем
+            } else {
+                currentSchema = null;
+                break;
+            }
+        }
+        if (currentSchema) {
+            // если удалось найти описание атрибута, то собираем его
+            title = currentSchema['title'];
+            type = currentSchema['type'];
+        } else {
+            this.logger.error(
+                'ERROR: when parse ajv validator error, can\'t find description fro attribute: '
+                + JSON.stringify(err) , LOG_TAG
+            );
+        }
+    } else if (err.keyword === 'required') { // если ошибка в required, то в parentSchema схема всего объекта с ошибкой, а не атрибута
+        let propertyName = err.params.missingProperty;
+        let propertyDesc = err.parentSchema.properties[propertyName];
+        title = propertyDesc?.title;
+        type = propertyDesc?.type;
+    } else { // иначе в parentSchema описание атрибута
+        title = err.parentSchema?.title;
+        type = err.parentSchema?.type;
+    }
+
+    let currentValue = err.keyword === 'required' ? undefined : err.data;
+    let attrName = err.keyword === 'required' ? err.params.missingProperty : instancePathSplit.at(-1);
+    return {
+        title: title,
+        type: type,
+        currentValue: currentValue,
+        name: attrName
+    };
+}
+
+const safeArray = (arr) => Array.isArray(arr) ? arr : [];
 
 async function manifestSchema() {
     return BaseEntities.getSchema();
@@ -150,7 +251,7 @@ const coreFunctions = {
     jsonschema: jsonSchema
 };
 function getDatasetDriver() {
-  this.logger.error('ERROR: Cant get dataset driver from jsonata driver core', 'jsonata-driver');
+  this.logger.error('ERROR: Cant get dataset driver from jsonata driver core', LOG_TAG);
 }
 
 export default {

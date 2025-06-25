@@ -19,10 +19,11 @@
   Contributors:
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
+
+
 // Обрабатывает кастомные сущности
-
-
 export class BaseEntities {
 	static appliedSchema = null;
 	static lastKnownManifest = null;
@@ -77,8 +78,16 @@ export class BaseEntities {
 					const route = (objects[subjectId].route || '/').split('/');
 					let location = manifest[entityId] || {};
 					for (let i = 1; i < route.length; i++) {
-						const pice = route[i];
-						pice?.length && (location = location[route[i]] || {});
+						let pice = route[i];
+						// если pice указывает на плейсхолдер inner и он не последний,
+						// тогда ищем следующий за ним атрибут во всех сущностях, отобранных к этому шагу
+						if (pice === '{inner}' && i < route.length - 1) {
+							i++;
+							pice = route[i];
+							location = Object.assign({}, ...Object.values(location).map(el => el[pice]));
+						} else { // иначе просто переходим вглубь объекта
+							pice?.length && (location = location[route[i]] || {});
+						}
 					}
 					const objId = `${entityId}.${subjectId}`;
 					rels[objId] = {

@@ -67,7 +67,7 @@
         return item.count ? `${item.title} (${item.count})` : item.title;
       },
       refreshExpand(items) {
-        items.map((item) => {
+        items?.map((item) => {
           if (item.expand)
             this.$set(this.expands, item.key, item);
         });

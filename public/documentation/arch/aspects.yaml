@@ -29,56 +29,56 @@
 #    R.Piontik <r.piontik@mail.ru> - 2023
 
 aspects: # Архитектурные аспекты
-  dochub:
-    title: DocHub
-    location: DocHub
+  archtool:
+    title: SEAF.ArchTool
+    location: SEAF.ArchTool
     # Кастомные поля для демонстрации работы расширения метамодели
     # смоти 
     prodact: Буренин Ольгерт Юрьевич
     analyst: Семенов Руслан Вазгенович
     curator: Кучменко Татьяна Вадимовна
-  dochub.git:
+  archtool.git:
     title: Git
-    location: DocHub/Git
-  dochub.git.client:
+    location: SEAF.ArchTool/Git
+  archtool.git.client:
     title: Развитие репы
-    location: DocHub/GitLab/Git-клиент
-  dochub.gitlab:
+    location: SEAF.ArchTool/GitLab/Git-клиент
+  archtool.gitlab:
     title: GitLab
-    location: DocHub/GitLab
-  dochub.gitlab.auth:
+    location: SEAF.ArchTool/GitLab
+  archtool.gitlab.auth:
     title: Авторизация GitLab
-    location: DocHub/GitLab/Авторизация
-  dochub.umlrender:
+    location: SEAF.ArchTool/GitLab/Авторизация
+  archtool.umlrender:
     title: Рендеринг PlantUML
-    location: DocHub/Рендеринг/PlantUML
-  dochub.contexts:
+    location: SEAF.ArchTool/Рендеринг/PlantUML
+  archtool.contexts:
     title: Рендеринг контекстов
-    location: DocHub/Рендеринг/Контексты
-  dochub.aspects:
+    location: SEAF.ArchTool/Рендеринг/Контексты
+  archtool.aspects:
     title: Рендеринг аспектов
-    location: DocHub/Рендеринг/Аспекты
-  dochub.docs:
+    location: SEAF.ArchTool/Рендеринг/Аспекты
+  archtool.docs:
     title: Рендеринг документов
-    location: DocHub/Рендеринг/Документы
-  dochub.navigation:
+    location: SEAF.ArchTool/Рендеринг/Документы
+  archtool.navigation:
     title: Навигация по архитектуре
-    location: DocHub/Навигация по архитектуре
-  dochub.radar:
+    location: SEAF.ArchTool/Навигация по архитектуре
+  archtool.radar:
     title: Технологический радар
-    location: DocHub/Технологический радар
-  dochub.cache:
+    location: SEAF.ArchTool/Технологический радар
+  archtool.cache:
     title: Кэш данных
-    location: DocHub/Кэш
-  dochub.manifest:
+    location: SEAF.ArchTool/Кэш
+  archtool.manifest:
     title: Манифесты
-    location: DocHub/Манифесты
-  dochub.manifest.storage:
+    location: SEAF.ArchTool/Манифесты
+  archtool.manifest.storage:
     title: Хранилище манифестов
-    location: DocHub/Манифесты/Хранилище манифестов
-  dochub.manifest.parsing:
+    location: SEAF.ArchTool/Манифесты/Хранилище манифестов
+  archtool.manifest.parsing:
     title: Парсинг манифестов
-    location: DocHub/Манифесты/Парсинг манифестов
-  dochub.dataset:
+    location: SEAF.ArchTool/Манифесты/Парсинг манифестов
+  archtool.dataset:
     title: Источники данных
-    location: DocHub/Источники данных
+    location: SEAF.ArchTool/Источники данных

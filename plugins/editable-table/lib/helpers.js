@@ -61,13 +61,25 @@ export function mergeHeaders(targetList, sourceList) {
 }
 
 export function formatHeaderOptions(optionList) {
-  if (!Array.isArray(optionList)) return null;
-  const formatedOptions = [];
-  for (let i = 0; i < optionList.length; i++) {
-    const { value, text } = optionList[i];
-    if (!value) return null;
-    formatedOptions.push({ value, text: text ?? value });
-  }
+  let formatedOptions;
+  if(Array.isArray(optionList)) {
+    formatedOptions = [];
+    for (let i = 0; i < optionList.length; i++) {
+      const { value, text } = optionList[i];
+      if (!value) return null;
+      formatedOptions.push({ value, text: text ?? value });
+    }
+  } else if(optionList && typeof optionList === 'object') {
+    formatedOptions = {};
+
+    for(let key in optionList) {
+      if(Array.isArray(optionList[key])) {
+        formatedOptions[key] = formatHeaderOptions(optionList[key]);
+      } else {
+        return null;
+      }
+    }
+  } 
   return formatedOptions;
 }
 
@@ -193,7 +205,9 @@ function checkIsConditionPassed(type, value, checkValue) {
     case 'equal':
       return checkIsEqual(value, checkValue);
     case 'includes':
-      return checkIsStringIncludeValue(value, checkValue);
+      return Array.isArray(checkValue)
+        ? checkIsArrayIncludesValue(value, checkValue)
+        : checkIsStringIncludesValue(value, checkValue);
     case 'match':
       return checkByRegExp(value, checkValue);
     case '>':
@@ -211,8 +225,12 @@ function checkIsEqual(value, checkValue) {
   return value === checkValue;
 }
 
-function checkIsStringIncludeValue(value, checkValue) {
+function checkIsStringIncludesValue(value, checkValue) {
   return value.includes(checkValue);
+}
+
+function checkIsArrayIncludesValue(value, checkValue) {
+  return checkValue.includes(value);
 }
 
 function parseRegExp(str) {
