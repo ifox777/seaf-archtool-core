@@ -62,10 +62,10 @@ plugins.push(new PluginMaker());
 
 const config = defineConfig({
   transpileDependencies: ['vueitfy'],
-  productionSourceMap: false,
+  productionSourceMap: true,
   publicPath: './',
   css: {
-    sourceMap: false
+    sourceMap: true
   },
   configureWebpack: {
     entry: entries,

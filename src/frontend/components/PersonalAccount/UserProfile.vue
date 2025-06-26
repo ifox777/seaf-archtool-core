@@ -1,19 +1,17 @@
 <template>
-  <v-menu v-model="profileVisible" offset-y close-on-click content-class="user-profile-card">
-    <template #activator="{ on, attrs }">
-      <v-btn icon v-bind="attrs" v-on="on">
-        <v-icon>person</v-icon>
-      </v-btn>
-    </template>
-    <div class="user-profile-card">
-      <h3>{{ user.name }} {{ user.surname }}</h3>
-      <p><strong>Роли:</strong> {{ rolesList }}</p>
-      <button v-on:click="logout">Выход</button>
-    </div>
-  </v-menu>
+  <div class="user-profile-card">
+    <h3>{{ user.name }}</h3>
+    <p class="subtitle">Пользователь</p>
+    <p><strong>Роли:</strong> {{ rolesList }}</p>
+    <button v-on:click="logout">
+      <v-icon small class="mr-2">mdi-exit-to-app</v-icon>
+      Выход
+    </button>
+  </div>
 </template>
-
 <script>
+
+  import oidcClient from '@front/auth/oidc-client';
 
   export default {
     props: {
@@ -33,7 +31,7 @@
     },
     methods: {
       logout() {
-        // Логика выхода из аккаунта
+        oidcClient.logout();
         // eslint-disable-next-line no-console
         console.log('Logout initiated');
       }
@@ -42,7 +40,6 @@
 </script>
 
 <style scoped>
-
 .user-profile-card {
   background-color: white;
   padding: 1rem;
@@ -55,12 +52,23 @@ h3 {
   margin-bottom: 0.5rem;
 }
 
+h4 {
+  margin-bottom: 0.5rem;
+  color: #0000008a;
+}
+
 button {
   cursor: pointer;
   background-color: transparent;
   border: none;
-  color: blue;
-  text-decoration: underline;
+  display: flex;
+  align-items: center;
+  color: #0000008a;
 }
-
+.subtitle {
+  margin-top: -0.75rem;
+  margin-bottom: 0.5rem;
+  color: #0000008a;
+  font-size: 0.9rem;
+}
 </style>

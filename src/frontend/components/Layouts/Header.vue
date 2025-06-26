@@ -73,7 +73,8 @@
                   ? 'UserProfile'
                   : 'AnonymousIcon'
           "
-          v-bind:user="currentUser" />
+          v-bind:user="currentUser"
+          v-on:click="loginout"/>
 
         <v-spacer />
         <v-btn v-if="isCriticalError" icon title="Есть критические ошибки!" v-on:click="gotoProblems">
@@ -168,15 +169,26 @@
     },
     mounted() {
       window.OidcUserManager.getUser().then((user) => {
+        // eslint-disable-next-line no-console
+        console.log('AAAAAAAAAAAAAAAAAAAa', user);
         if (!user || !user.profile) {
           // eslint-disable-next-line no-console
           console.warn('Пользователь не найден или профиль не доступен.');
           return;
         }
-        const userName = user.profile.name;
-        this.user = userName ? userName + ' (Logout)' : null;
-        if (this.user) {
-          window.Vuex.dispatch('reloadRootManifest');
+
+        const userName = user?.profile?.name;
+        // eslint-disable-next-line no-console
+        console.log('user', user);
+        this.authenticated = !!userName;
+        this.currentUser = {
+          name: user?.profile?.name,
+          surname: user?.profile?.family_name,
+          roles: user?.profile?.groups,
+          initials: `${user?.profile?.given_name?.charAt(0)}${user?.profile?.family_name?.charAt(0)}`
+        };
+        if (this.authenticated) {
+          window.Vuex.dispatch("reloadRootManifest");
         }
       }).catch(error => {
         // eslint-disable-next-line no-console
@@ -234,7 +246,7 @@
         window.$PAPI.goto(null, entity, id);
       },
       loginout() {
-        this.user
+        this.authenticated
           ? oidcClient.logout()
           : oidcClient.login().then(() => {
             window.Vuex.dispatch('setRolesFromToken');

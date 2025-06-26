@@ -1,5 +1,5 @@
 <template>
-  <v-avatar v-bind:color="avatarColor">
+  <v-avatar v-bind:color="avatarColor" v-on:click="$emit('click')">
     <v-icon color="#00755D">mdi-incognito</v-icon>
   </v-avatar>
 </template>
@@ -20,5 +20,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  color: rgb(0, 117, 93);
 }
 </style>

@@ -118,6 +118,7 @@ let config = {
 			'localhost'
 		],
 		*/
+    productionSourceMap: true,
 		client: { overlay: false },
 		hot: process.env.VUE_APP_DOCHUB_HOTRELOAD !== 'off',
     proxy: {
@@ -135,7 +136,8 @@ let config = {
 	chainWebpack: (config) => {
 		config.module.rules.delete("svg");
 	},
-	configureWebpack: {
+  configureWebpack: {
+    devtool: 'source-map',
 		cache: (process.env.VUE_APP_DOCHUB_BUILDING_CACHE || 'memory').toLowerCase() === 'filesystem'
 			? {
 				type: 'filesystem',
