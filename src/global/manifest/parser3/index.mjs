@@ -29,6 +29,14 @@ import {
   getStorePath
 } from './helpers.mjs';
 
+class PackageError extends Error {
+  constructor(uri, message) {
+    super(message);
+    this.name = 'Package';
+    this.uri = uri;
+  }
+}
+
 class SourceItem {
   constructor({ owner, uri, data }) {
     this.uri = uri;
@@ -55,6 +63,7 @@ export class Parser {
 
     this.manifest = {};
     this.changes = new Set();
+    this.errors = {};
 
     this.isManifestBuilded = false;
   }
@@ -63,6 +72,9 @@ export class Parser {
   // ****************************************************************************
 
   registerError(e, uri) {
+    const errorURI = uri || e.uri;
+    if(!this.errors[errorURI]) this.errors[errorURI] = e;
+
     const errorPath = `$errors/requests/${new Date().getTime()}`;
 
     this.pushToMergeMap({ path: errorPath, location: uri });
@@ -75,6 +87,7 @@ export class Parser {
 
     let errorType = (() => {
       switch (e.name) {
+        case 'SyntaxError':
         case 'YAMLSyntaxError':
         case 'YAMLSemanticError':
           return 'syntax';
@@ -97,15 +110,24 @@ export class Parser {
       });
   }
 
+  refreshErrors() {
+    for(let uri in this.errors) {
+      this.registerError(this.errors[uri], uri);
+    }
+  }
+
   // ********************************* ЗАГРУЗКА *********************************
   // ****************************************************************************
 
   pushRequest = async function(uri, baseURI) {
+    const sourceUri = cache.makeURIByBaseURI(uri, baseURI);
+    this.errors[sourceUri] && delete this.errors[sourceUri];
+
     const request = this.onPullSource
       ? this.onPullSource(uri,  baseURI ?? '/', this)
       : this.cache.request(uri, '/');
 
-    return new Promise((res, rej) => {
+    return new Promise((res) => {
       request
         .then((response) => {
           const data =
@@ -116,12 +138,15 @@ export class Parser {
           if (data) {
             res(data);
           } else {
-            throw new Error(
-              `Файл ${uri} пустой или содержит ошибку в манифесте`
-            );
+            throw new SyntaxError('Файл пустой или содержит ошибку в манифесте');
           }
         })
-        .catch(rej);
+        .catch((err) => {
+          this.isManifestBuilded
+            ? this.errors[sourceUri] = err
+            : this.registerError(err, sourceUri);
+          res({});
+        });
     });
   };
 
@@ -134,6 +159,19 @@ export class Parser {
           owner,
           uri: baseURI ? cache.makeURIByBaseURI(uri, baseURI): uri,
           data
+        });
+
+        source.imports = source.imports.filter((importUri) => {
+          const isDoubleImport = Boolean(sources[importUri]);
+          if(isDoubleImport) {
+            this.registerError(
+              new PackageError(
+                uri,
+                `Дублирование импорта манифеста:\n${importUri}\nимпортирован в\n${sources[importUri].owner.uri}`
+              )
+            );
+          }
+          return !isDoubleImport;
         });
 
         sources[uri] = source;
@@ -149,15 +187,6 @@ export class Parser {
             imports
           });
         });
-      })
-      .catch((e) => {
-        if (root.isRootImport) {
-          // ошибка при загрузке rootImport
-          root.rej(e);
-        } else {
-          // ошибка при загрузке вложенного импорта
-          this.registerError(e, uri);
-        }
       })
       .finally(() => {
         root.isRootImport = false;
@@ -218,6 +247,10 @@ export class Parser {
     source.imports.forEach((childUri) =>
       this.forEachTree({ uri: childUri, manifest, callbacks })
     );
+
+    if (callbacks?.afterEachTree) {
+      callbacks.afterEachTree({ uri });
+    }
   };
 
   forEachTreeItem = ({
@@ -564,24 +597,49 @@ export class Parser {
     }
   };
 
+  removeSource = function({ uri }) {
+    this.errors[uri] && delete this.errors[uri];
+    this.sources[uri] && delete this.sources[uri];
+  };
+
   // ********************************* UPDATE ***********************************
 
   registerUpdate = async function(uri) {
+    this.errors[uri] && delete this.errors[uri];
     const owner = this.sources[uri];
 
-    const updatedSource = await this.pushRequest(uri).then((data) => {
-      return new SourceItem({
-        owner,
-        uri,
-        data
+    const updatedSource = await this.pushRequest(uri)
+      .then((data) => {
+        return new SourceItem({
+          owner,
+          uri,
+          data
+        });
       });
+
+    const sourceToUnmount = this.sources[uri];
+
+    updatedSource.imports = updatedSource.imports.filter((importUri) => {
+      const hasInUnmountSource = sourceToUnmount.imports.includes(importUri);
+      const hasInManifest = Boolean(this.sources[importUri]);
+      const isDoubleImport = !hasInUnmountSource && hasInManifest;
+
+      if(isDoubleImport) {
+        this.registerError(
+          new PackageError(
+            uri,
+            `Дублирование импорта манифеста:\n${importUri}\nимпортирован в\n${this.sources[importUri].owner.uri}`
+          )
+        );
+      }
+
+      return !isDoubleImport;
     });
 
     //  Регистрируем Unmount для устаревшего source
-    const sourceToUnmount = this.sources[uri].manifest;
-
+    
     this.forEachTreeItem({
-      source: sourceToUnmount,
+      source: sourceToUnmount.manifest,
       sourceUri: uri,
       path: '/',
       structuredPath: [],
@@ -612,7 +670,8 @@ export class Parser {
           callbacks: {
             eachObject: this.unmountEachObject.bind(this),
             eachTree: this.unmountEachTree.bind(this),
-            eachProp: this.unmountEachProp.bind(this)
+            eachProp: this.unmountEachProp.bind(this),
+            afterEachTree: this.removeSource.bind(this)
           }
         });
       } else if (action === 'add') {
@@ -635,7 +694,7 @@ export class Parser {
       await this.registerUpdate(uri);
     }
     this.applyChanges();
-
+    this.refreshErrors();
     this.onReloaded && this.onReloaded(this);
   };
 
