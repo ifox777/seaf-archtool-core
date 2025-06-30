@@ -178,7 +178,7 @@ function __getAttrInfoByError(err, schema) {
             title = currentSchema['title'];
             type = currentSchema['type'];
         } else {
-            this.logger.error(
+            logger.error(
                 'ERROR: when parse ajv validator error, can\'t find description fro attribute: '
                 + JSON.stringify(err) , LOG_TAG
             );
