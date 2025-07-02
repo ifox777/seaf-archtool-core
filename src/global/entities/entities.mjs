@@ -35,7 +35,7 @@ export class BaseEntities {
 
 	// Подключает мастер-схему для подсказок и валидации метамодели
 	getMasterSchema() {
-		throw new Error("Method getMasterSchema is not implemented");
+		throw new Error('Method getMasterSchema is not implemented');
 	}
 
 
@@ -90,10 +90,11 @@ export class BaseEntities {
 						}
 					}
 					const objId = `${entityId}.${subjectId}`;
+					const locations = Object.keys(location);
 					rels[objId] = {
 						type: 'string',
 						minLength: 1,
-						enum: Object.keys(location)
+						enum: locations.length > 0 ? locations : undefined
 					};
 				}
 			}
@@ -129,7 +130,7 @@ export class BaseEntities {
 	}
 
 	async queryEntitiesJSONSchema() {
-		throw new Error("Method queryEntitiesJSONSchema is not implemented");
+		throw new Error('Method queryEntitiesJSONSchema is not implemented');
 	}
 
 	// загрузка схемы
