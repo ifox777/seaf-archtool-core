@@ -177,12 +177,7 @@ function __getAttrInfoByError(err, schema) {
             // если удалось найти описание атрибута, то собираем его
             title = currentSchema['title'];
             type = currentSchema['type'];
-        } else {
-            logger.error(
-                'ERROR: when parse ajv validator error, can\'t find description fro attribute: '
-                + JSON.stringify(err) , LOG_TAG
-            );
-        }
+        } 
     } else if (err.keyword === 'required') { // если ошибка в required, то в parentSchema схема всего объекта с ошибкой, а не атрибута
         let propertyName = err.params.missingProperty;
         let propertyDesc = err.parentSchema.properties[propertyName];
