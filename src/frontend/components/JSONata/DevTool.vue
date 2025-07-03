@@ -311,19 +311,36 @@
       onExecute(force) {
         this.observer && clearTimeout(this.observer);
         if (this.autoExec || force) {
-          this.observer = setTimeout(async() => {
+          
+          const request = async() => {
             this.observer = null;
+
+            const getData = async(origin) => {
+              const path = `/datasets/${origin}`;
+              const meta = await datasets().pathResolver(path);
+              const subject = Object.assign({_id: path.split('/').pop()}, meta.subject || {});
+              const baseURI = meta.baseURI || '/';
+              return datasets().parseSource(
+                meta.context,
+                origin,
+                subject,
+                undefined,
+                baseURI
+              );
+            };
+
             if (this.origin && !env.isBackendMode) {
-              this.origin.length > 1 ?
-                Promise.all(this.origin.map(async(origin) => {
-                  return {[ origin ]: await datasets().releaseData(`/datasets/${origin}`) };
-                })).then((data) => this.doExecute(data))
-                  .catch((e) => this.error = e)
-                : datasets().releaseData(`/datasets/${this.origin[0]}`)
-                  .then((data) => this.doExecute(data))
-                  .catch((e) => this.error = e);
-            } else this.doExecute();
-          }, force ? 10 : 500);
+              Promise.all(this.origin.map(async(origin) => ({[ origin ]: await getData(origin) })))
+                .then((data) => this.origin.length > 1 ? data : data[0])
+                .then((data) => this.doExecute(data))
+                .catch((e) => this.error = e);
+
+            } else {
+              this.doExecute();
+            }
+          };
+
+          this.observer = setTimeout(request, force ? 10 : 500);
         }
       }
     }
