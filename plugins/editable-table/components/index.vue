@@ -95,6 +95,17 @@
         </template>
         <span>Заполнить выделенное</span>
       </v-tooltip>
+
+      <v-tooltip v-if="tableOptions.editable" bottom>
+        <template #activator="{ on, attrs }">
+          <v-btn icon color="primary" fab class="action-button" v-bind="attrs" v-on:click="reload" v-on="on">
+            <v-icon medium>
+              mdi-reload
+            </v-icon>
+          </v-btn>
+        </template>
+        <span>Перезагрузить таблицу</span>
+      </v-tooltip>
     </dh-table>
 
     <template v-if="activeDialog">
@@ -207,6 +218,14 @@
     },
 
     methods: {
+      async reload() {
+        this.stopCaching();
+        this.clearCache();
+
+        await this.initTable();
+        this.tableOptions.editable && this.startCaching();
+      },
+
       handleExportToExcel() {
         const headers = Object.values(this.tableHeaders).map(({ headerID, text }) => ({ text, value: headerID }));
         const data = Object.values(this.tableData).map((tableRow) => {
