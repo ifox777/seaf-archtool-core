@@ -30,6 +30,7 @@
   "dependencies": {
     "@asyncapi/react-component": "2.6.3",
     "@asyncapi/web-component": "2.6.3",
+    "@fontsource/cascadia-code": "5.2.2",
     "@mdi/font": "5.9.55",
     "@mermaid-js/mermaid-mindmap": "9.3.0",
     "@server-sent-stream/web": "1.0.3",
