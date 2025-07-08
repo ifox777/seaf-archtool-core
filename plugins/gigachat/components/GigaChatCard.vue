@@ -45,7 +45,7 @@
 
 <script>
   import DocMixin from '@front/components/Docs/DocMixin';
-  import ChatAPI from './chatApi.js';
+  import { chatService } from '@front/helpers/gigachat/ChatServiceConfigurer';
   import { marked } from 'marked';
 
   export default {
@@ -60,7 +60,7 @@
     data() {
       return {
         collapsed: true,
-        chatApiInstance: null,
+        chatService: null,
         sessionId: null,
         llmResponse: null,
         sending: false,
@@ -106,6 +106,7 @@
       }
     },
     async mounted() {
+      this.chatService = chatService(this.pullData);
       await this.refresh();
       if (!this.collapsed) {
         this.sendToLLM();
@@ -136,15 +137,13 @@
       },
       async sendToLLM() {
         this.sending = true;
-        if (!this.chatApiInstance) {
-          this.chatApiInstance = new ChatAPI();
-        }
         try {
           // 1. Инициализация чата с system_prompt
           const systemPrompt = this.profile.system_prompt || this.profile.prompt || 'Нет данных';
+          const agentType = 'simple';
+          const agentConfig = { jsonataQuery: this.profile.query };
           if (!this.sessionId) {
-            const response = await this.chatApiInstance.startChat(systemPrompt);
-            this.sessionId = response.sessionId;
+            this.sessionId = await this.chatService.startChat(systemPrompt, agentType, agentConfig, this.sessionId);
           }
           // 2. Формируем prompt с результатом source
           let prompt = this.profile.prompt || '';
@@ -152,15 +151,10 @@
             prompt += '\n\n' + JSON.stringify(this.source.dataset, null, 2);
           }
           // 3. Отправляем сообщение
-          const stream = await this.chatApiInstance.sendMessage(
-            prompt,
-            [],
-            this.sessionId
-          );
           let result = '';
-          for await (const content of stream) {
-            if (typeof content === 'string') {
-              result += content;
+          for await (const chunk of this.chatService.message(prompt, this.sessionId)) {
+            if (chunk.content) {
+              result += chunk.content;
             }
           }
           this.llmResponse = result;

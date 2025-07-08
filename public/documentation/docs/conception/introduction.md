@@ -1,5 +1,7 @@
 ## Введение
 
+![Ответ GigaChat](@document/my.gigachat.example)
+
 Seaf Archtool - инструмент описания архитектуры через код (Architecture as a code). Код архитектуры - ансамбль 
 файлов на [языках](#langs), решающих задачу описания архитектуры. 
 
