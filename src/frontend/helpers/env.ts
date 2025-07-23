@@ -197,7 +197,7 @@ export default {
       result = this.ideSettings?.isEnterprise ? result : DEF_METAMODEL_URI_IDEA;
     } else if (this.isPlugin(Plugins.vscode)) {
       if (!this.ideSettings?.isEnterprise && window.DochubVsCodeExt?.metamodelUri) {
-        const { scheme, path, authority } = window.DochubVsCodeExt?.metamodelUri;
+        const {scheme, path, authority} = window.DochubVsCodeExt?.metamodelUri;
 
         result = `${path}`;
         host = `${scheme}://${authority}`;
@@ -209,9 +209,15 @@ export default {
     return result;
   },
   get gigachatCredential(): string {
-    return this.ideSettings?.gigachatCredential || this.dochub.VUE_APP_GIGACHAT_CREDENTIAL || "";
+    return this.ideSettings?.gigachatCredential || this.dochub.VUE_APP_GIGACHAT_CREDENTIAL || '';
   },
   get gigachatScope(): string {
-    return this.ideSettings?.gigachatScope || this.dochub.VUE_APP_GIGACHAT_SCOPE || "";
+    return this.ideSettings?.gigachatScope || this.dochub.VUE_APP_GIGACHAT_SCOPE || '';
+  },
+  get gigachatDefaultModel(): string {
+    return this.ideSettings?.gigachatDefaultModel || this.dochub.VUE_APP_GIGACHAT_DEFAULT_MODEL || null;
+  },
+  get gigachatTimeout(): number {
+    return this.ideSettings?.gigachatTimeout || parseInt(this.dochub.VUE_APP_GIGACHAT_TIMEOUT) || null;
   }
 };

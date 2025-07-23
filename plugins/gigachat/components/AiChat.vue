@@ -156,6 +156,13 @@
               tools: scenario.tools,
               supervisor: scenario.supervisor,
               agents: scenario.agents,
+              model: scenario.model,
+              profanityCheck: scenario.profanity_check,
+              temperature: scenario.temperature,
+              topP: scenario.top_p,
+              maxTokens: scenario.max_tokens,
+              n: scenario.n,
+              repetitionPenalty: scenario.repetition_penalty,
               sessionId: null,
               messagesList: null
             }));
@@ -359,7 +366,14 @@
         }
         const agentConfig = {
           jsonataQuery: activeToggle.query,
-          pullDataTool: this.pullData.bind(this)
+          pullDataTool: this.pullData.bind(this),
+          model: activeToggle.model,
+          profanityCheck: activeToggle.profanityCheck,
+          temperature: activeToggle.temperature,
+          topP: activeToggle.topP,
+          maxTokens: activeToggle.maxTokens,
+          n: activeToggle.n,
+          repetitionPenalty: activeToggle.repetitionPenalty
         };
         activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig, activeToggle.sessionId);
         this.saveToStorage(activeToggle);

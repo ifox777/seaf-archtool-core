@@ -23,6 +23,13 @@
 import {PullDataToolFn} from '@global/gigachat/agent/type/PullDataToolFn';
 
 export type SimpleAgentConfig = {
-  jsonataQuery?: string,
-  pullDataTool: PullDataToolFn
+  jsonataQuery?: string,      // запрос, который используется для построения контекста в system prompt
+  pullDataTool: PullDataToolFn,
+  model?: string,             // название модели, которое можно узнать методом https://gigachat.devices.sberbank.ru/api/v1/models
+  profanityCheck?: boolean,   // цензура
+  temperature?: number,       // Температура выборки в диапазоне от ноля до двух
+  topP?: number,              // Вероятностная масса токенов в диапазоне от 0 до 1
+  maxTokens?: number,         // Максимальное количество токенов, которые будут использованы для создания ответов
+  n?: number,                 // Количество вариантов ответов, которые нужно сгенерировать для каждого входного сообщения
+  repetitionPenalty?: number  // Допустимое количество повторений слов
 }

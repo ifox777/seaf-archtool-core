@@ -24,6 +24,8 @@ declare var DochubVsCodeExt: {
     };
     gigachatCredential: string;
     gigachatScope: string;
+    gigachatDefaultModel: string;
+    gigachatTimeout: number;
   }
 };
 
@@ -47,6 +49,8 @@ declare var DocHubIDEACodeExt: {
     };
     gigachatCredential: string;
     gigachatScope: string;
+    gigachatDefaultModel: string;
+    gigachatTimeout: number;
   }
 };
 

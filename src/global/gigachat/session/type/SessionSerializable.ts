@@ -20,12 +20,14 @@
       Alexander Romashin, Sber - 2025
 */
 
-import {AgentType} from "@global/gigachat/agent/type/AgentType";
+import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import {SessionMessage} from '@global/gigachat/session/type/SessionMessage';
+import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 
 export type SessionSerializable = {
   id: string;
   type: AgentType;
+  config: AgentConfig,
   messages: SessionMessage[];
   created: number;
   lastAccess:  number;

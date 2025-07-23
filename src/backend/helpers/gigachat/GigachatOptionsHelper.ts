@@ -67,9 +67,18 @@ export const gigachatOptions = async(options?: GigaChatClientConfig): Promise<Gi
   if (process.env.VUE_APP_GIGACHAT_AUTH_URL) {
     options.authUrl = process.env.VUE_APP_GIGACHAT_AUTH_URL;
   }
+  // Устанавливаем креды Гигачата
   if (process.env.VUE_APP_GIGACHAT_CREDENTIAL && process.env.VUE_APP_GIGACHAT_SCOPE) {
     options.credentials = process.env.VUE_APP_GIGACHAT_CREDENTIAL;
     options.scope = process.env.VUE_APP_GIGACHAT_SCOPE;
+  }
+  // Устанавливаем дефолтные настройки модели
+  if (process.env.VUE_APP_GIGACHAT_DEFAULT_MODEL) {
+    options.model = process.env.VUE_APP_GIGACHAT_DEFAULT_MODEL;
+  }
+  // Устанавливаем таймаут ответа Гигачата
+  if (process.env.VUE_APP_GIGACHAT_TIMEOUT) {
+    options.timeout = parseInt(process.env.VUE_APP_GIGACHAT_TIMEOUT);
   }
 
   return options;

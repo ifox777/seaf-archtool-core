@@ -31,6 +31,8 @@ import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
 import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 import {SessionMessage} from '@global/gigachat/session/type/SessionMessage';
+import {Chat} from 'gigachat/interfaces';
+import {SimpleAgentConfig} from '@global/gigachat/agent/type/SimpleAgentConfig';
 
 const LOGGER_NAME = 'SimpleChatAgent';
 
@@ -49,10 +51,7 @@ export class SimpleChatAgent implements AiAgent {
 
   async startNewChat(systemPrompt: string, config: AgentConfig, sessionId?: string): Promise<string> {
     if (!this.gigachat) {
-      this.gigachat = new GigaChat(await this.gigachatOptions({
-        timeout: 600,
-        model: 'GigaChat'
-      }));
+      this.gigachat = new GigaChat(await this.gigachatOptions());
     }
     if (sessionId) {
       this.sessionManager.touch(sessionId);
@@ -77,10 +76,16 @@ export class SimpleChatAgent implements AiAgent {
         session.messages.push({type: 'human', content: message});
         this.sessionManager.update(session);
         const gigachatMessages = mapMessagesForModel(session.messages);
-        const streamConfig = {
+        const agentConfig = session.config as SimpleAgentConfig;
+        const streamConfig: Chat = {
           messages: gigachatMessages,
-          temperature: 0.7,
-          max_tokens: 2000
+          model: agentConfig.model,
+          profanity_check: agentConfig.profanityCheck,
+          temperature: agentConfig.temperature,
+          top_p: agentConfig.topP,
+          max_tokens: agentConfig.maxTokens,
+          n: agentConfig.n,
+          repetition_penalty: agentConfig.repetitionPenalty
         };
         const delegateIterator = this.gigachat.stream(streamConfig)[Symbol.asyncIterator]();
         return {
@@ -118,10 +123,7 @@ export class SimpleChatAgent implements AiAgent {
 }
 
 const formatContextPrompt = (systemPrompt, queryResult): string => {
-  logger.log(`Formatting context prompt:\nsystemPrompt:\n${systemPrompt}\nqueryResult:\n${queryResult}`, LOGGER_NAME, 'debug');
-  const formattedPrompt = `${systemPrompt}\n\nКонтекст, полученный из базы знаний:\n${JSON.stringify(queryResult, null, 2)}`;
-  logger.log(`Formatted prompt:\n${formattedPrompt}`, LOGGER_NAME, 'debug');
-  return formattedPrompt;
+  return `${systemPrompt}\n\nКонтекст, полученный из базы знаний:\n${JSON.stringify(queryResult, null, 2)}`;
 };
 
 const mapMessagesForModel = (messages: SessionMessage[]): Message[] => {
