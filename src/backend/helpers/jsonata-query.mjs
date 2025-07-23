@@ -23,27 +23,27 @@
 
 import datasets from '../helpers/datasets.mjs';
 import cache from '../storage/cache.mjs';
-import {DEFAULT_ROLE, isRolesMode} from '../utils/rules.mjs';
+import {isRolesMode} from '../utils/roles.mjs';
 import storeManager from '../storage/manager.mjs';
 
 // Создает ответ на JSONata запрос и при необходимости кэширует ответ
 // app - express app instance
 // query - jsonata запрос
-// [res] - http response object
-// [params] - request query params
-// [subject] - request query subject
-// [ruleId] - current rule id
-export async function makeJSONataQueryResponse(app, query, res, params, subject, ruleId) {
+// [res] - http response object (опционально)
+// [params] - параметры jsonata запроса (опционально)
+// [subject] - request query subject (опционально)
+// [ruleId] - role id текущего пользователя
+export async function makeJSONataQueryResponse(app, query, res, params, subject, roleId) {
   let key;
   if (isRolesMode()) {
-    key = { query, params, subject, ruleId };
+    key = { query, params, subject, roleId };
   } else {
     key = { query, params, subject };
   }
   return await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async () => {
     let context;
     if (isRolesMode()) {
-      context = ruleId === '' ? app.storage.manifests[DEFAULT_ROLE] : app.storage.manifests[ruleId];
+      context = app.storage.manifests[roleId];
       storeManager.resetCustomFunctions(context);
     } else {
       context = app.storage.manifest;
@@ -55,7 +55,7 @@ export async function makeJSONataQueryResponse(app, query, res, params, subject,
       params
     );
   }, res).catch(() => {
-    return;
+    
   });
 }
 

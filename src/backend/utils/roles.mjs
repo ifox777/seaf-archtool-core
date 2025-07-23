@@ -21,7 +21,7 @@
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
-import cache from "../storage/cache.mjs";
+import cache from '../storage/cache.mjs';
 
 export const DEFAULT_ROLE = 'default';
 
@@ -31,34 +31,23 @@ export async function retrieveRolesManifest() {
     return await loader(url);
 }
 
-export async function getCurrentRuleId(rules) {
-    if(rules.length === 0) return 'default';
-
-    const ids = [];
-
-    const manifest = await retrieveRolesManifest();
-
-    for(let rule in rules) {
-        for(let nRule in manifest?.roles) {
-            if(rules[rule] === nRule) {
-                ids.push(nRule);
-            }
-        }
-    }
-
-    return ids.sort((a,b) => {return a.localeCompare(b);}).join('');
+export async function getCurrentRoleId(roles) {
+    const ids = await getCurrentRoles(roles);
+    if(ids.length === 0) return DEFAULT_ROLE;
+    if(ids.length > 1) throw Error('User must be assigned by only one role');
+    return ids[0];
 }
 
-export async function getCurrentRules(rules) {
-    if(rules.length === 0) return [];
+async function getCurrentRoles(roles) {
+    if(roles.length === 0) return [];
 
     const result = [];
     const manifest = await retrieveRolesManifest();
 
-    for(let rule in rules) {
-        for(let nRule in manifest?.roles) {
-            if(rules[rule] === nRule) {
-                result.push(nRule);
+    for(let role in roles) {
+        for(let nRole in manifest?.roles) {
+            if(roles[role] === nRole) {
+                result.push(nRole);
             }
         }
     }
@@ -97,7 +86,7 @@ function matchRegex(string, filters){
         }
     }
     return false;
-};
+}
 
 function matchExclude(string, exclude) {
     const len = exclude.length;

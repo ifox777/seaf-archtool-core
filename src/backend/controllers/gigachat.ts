@@ -23,8 +23,6 @@
 import express, {Express, Request, Response} from 'express';
 import {chatService} from '@back/helpers/gigachat/ChatServiceConfigurer';
 import helpers from '@back/controllers/helpers.mjs';
-import {getCurrentRuleId, getCurrentRules, isRolesMode} from '@back/utils/rules.mjs';
-import {getRoles} from '@back/helpers/jwt.mjs';
 import {logger} from '@back/utils/logger/index.mjs';
 import {ChatService} from '@global/gigachat/ChatService';
 import {makeJSONataQueryResponse} from '@back/helpers/jsonata-query.mjs';
@@ -35,6 +33,13 @@ interface ExpressWithStorage extends Express {
   storage: any;
   roles: string[];
   roleId: string;
+}
+
+interface RequestWithBenefits extends Request {
+  userProfile: {
+    roleId: string,
+    userName: string
+  }
 }
 
 interface ChatStartParams {
@@ -55,25 +60,20 @@ interface ChatEndParams {
 
 let chat: ChatService;
 
-type reqHandlerFn = (req: Request, res: Response) => Promise<void>;
+type reqHandlerFn = (req: RequestWithBenefits, res: Response) => Promise<void>;
 
-const handleReq = async(app: ExpressWithStorage, req: Request, res: Response, handler: reqHandlerFn) => {
+const handleReq = async(app: ExpressWithStorage, req: RequestWithBenefits, res: Response, handler: reqHandlerFn) => {
   try {
     if (!helpers.isServiceReady(app, res)) {
+      logger.error('Error handling request: Service is not ready');
       res.status(502).json({
         error: 'Service is not ready'
       });
       return;
     }
-    if (isRolesMode()) {
-      const roles = getRoles(req.headers);
-      const id = await getCurrentRuleId(roles);
-      const currentRules = await getCurrentRules(roles);
-      app.storage = {...app.storage, roles: [...currentRules], roleId: id};
-    }
     await handler(req, res);
   } catch (error) {
-    console.error('Error handling request:', error);
+    logger.error('Error handling request:', error);
     res.status(500).json({
       error: error.message
     });
@@ -99,9 +99,7 @@ const endStream = (res: Response) => {
 };
 
 export default (app: ExpressWithStorage) => {
-  const pullData = async(query: string): Promise<any> =>
-    await makeJSONataQueryResponse(app, query, undefined, undefined, undefined, app.storage.roleId);
-  chat = chatService(pullData);
+  chat = chatService();
 
   app.use(express.json());
 
@@ -115,16 +113,18 @@ export default (app: ExpressWithStorage) => {
     }
   });
 
-  app.post('/new/chat/start', async(req: Request, res: Response) => {
+  app.post('/new/chat/start', async(req: RequestWithBenefits, res: Response) => {
     await handleReq(app, req, res, async(req, res) => {
       const {systemPrompt, type, config, sessionId}: ChatStartParams = req.body;
+      config.pullDataTool = async(query: string): Promise<any> =>
+        await makeJSONataQueryResponse(app, query, undefined, undefined, undefined, req.userProfile?.roleId);
       res.json({
         sessionId: await chat.startChat(systemPrompt, type, config, sessionId)
       });
     });
   });
 
-  app.post('/new/chat/message', async(req: Request, res: Response) => {
+  app.post('/new/chat/message', async(req: RequestWithBenefits, res: Response) => {
     await handleReq(app, req, res, async(req, res) => {
       const {sessionId, message}: ChatMessageParams = req.body;
       setupResponseStream(res);
@@ -134,11 +134,11 @@ export default (app: ExpressWithStorage) => {
     });
   });
 
-  app.post('/new/chat/end', async(req: Request, res: Response) => {
+  app.post('/new/chat/end', async(req: RequestWithBenefits, res: Response) => {
     await handleReq(app, req, res, async(req, res) => {
       const {sessionId}: ChatEndParams = req.body;
       await chat.endChat(sessionId);
       res.end();
     });
   });
-}
+};

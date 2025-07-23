@@ -26,7 +26,7 @@ import {GigaChat} from 'gigachat';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import logger from '@global/logger/logger.mjs';
 import {Message} from 'gigachat/interfaces/message';
-import {PullDataFn} from '@global/gigachat/agent/type/PullDataFn';
+import {PullDataToolFn} from '@global/gigachat/agent/type/PullDataToolFn';
 import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
 import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
@@ -37,17 +37,15 @@ const LOGGER_NAME = 'SimpleChatAgent';
 export class SimpleChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
   gigachat: GigaChat;
-  pullData: PullDataFn;
   gigachatOptions: GigachatOptionsFn;
 
-  constructor(sessionManager: SessionStorageRepository, pullData: PullDataFn, gigachatOptions: GigachatOptionsFn) {
+  constructor(sessionManager: SessionStorageRepository, gigachatOptions: GigachatOptionsFn) {
     this.sessionManager = sessionManager;
-    this.pullData = pullData;
     this.gigachatOptions = gigachatOptions;
   }
 
   type: AgentType = 'simple';
-  description: string = 'Простой RAG на GigaChat';
+  description = 'Простой RAG на GigaChat';
 
   async startNewChat(systemPrompt: string, config: AgentConfig, sessionId?: string): Promise<string> {
     if (!this.gigachat) {
@@ -62,7 +60,7 @@ export class SimpleChatAgent implements AiAgent {
     }
     if (config.jsonataQuery) {
       logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
-      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery);
+      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool);
       logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, 'debug');
     }
     return this.sessionManager.create({
@@ -103,10 +101,10 @@ export class SimpleChatAgent implements AiAgent {
     };
   }
 
-  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string): Promise<string> {
+  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string, pullDataTool: PullDataToolFn): Promise<string> {
     if (!jsonataQuery) return systemPrompt;
     try {
-      const queryResult = await this.pullData(jsonataQuery);
+      const queryResult = await pullDataTool(jsonataQuery);
       return formatContextPrompt(systemPrompt, queryResult);
     } catch (error) {
       logger.error(`Error executing JSONata query: ${error}`, LOGGER_NAME);

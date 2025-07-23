@@ -20,41 +20,38 @@
       Alexander Romashin, Sber - 2025
 */
 
-import {ChatService} from "@global/gigachat/ChatService";
-import {AgentConfig} from "@global/gigachat/agent/type/AgentConfig";
-import {SessionStorageRepository} from "@global/gigachat/session/SessionStorageRepository";
-import {AiAgent} from "@global/gigachat/agent/AiAgent";
-import {SimpleChatAgent} from "@global/gigachat/agent/SimpleChatAgent";
-import logger from "@global/logger/logger.mjs";
-import {PullDataFn} from "@global/gigachat/agent/type/PullDataFn";
-import {GigachatOptionsFn} from "@global/gigachat/agent/type/GigachatOptionsFn";
-import {AgentEntry} from "@global/gigachat/agent/type/AgentEntry";
-import {AgentType} from "@global/gigachat/agent/type/AgentType";
+import {ChatService} from '@global/gigachat/ChatService';
+import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
+import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageRepository';
+import {AiAgent} from '@global/gigachat/agent/AiAgent';
+import {SimpleChatAgent} from '@global/gigachat/agent/SimpleChatAgent';
+import logger from '@global/logger/logger.mjs';
+import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
+import {AgentEntry} from '@global/gigachat/agent/type/AgentEntry';
+import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 
-const LOGGER_NAME = "ChatService";
+const LOGGER_NAME = 'ChatService';
 
 export class ChatServiceImpl implements ChatService {
   sessionManager: SessionStorageRepository;
   chatAgentsMap: Map<AgentType, AiAgent>;
-  pullData: PullDataFn;
   gigachatOptions: GigachatOptionsFn;
 
-  constructor(sessionManager: SessionStorageRepository, pullData: PullDataFn, gigachatOptions: GigachatOptionsFn) {
+  constructor(sessionManager: SessionStorageRepository, gigachatOptions: GigachatOptionsFn) {
     this.sessionManager = sessionManager;
     this.chatAgentsMap = new Map([
-      ["simple", new SimpleChatAgent(sessionManager, pullData, gigachatOptions)]
+      ['simple', new SimpleChatAgent(sessionManager, gigachatOptions)]
     ]);
-    this.pullData = pullData;
     this.gigachatOptions = gigachatOptions;
   }
 
   async startChat(systemPrompt: string, type: string, config: AgentConfig, sessionId?: string): Promise<string> {
-    logger.log("Starting chat with config: " + JSON.stringify({
+    logger.log('Starting chat with config: ' + JSON.stringify({
       type,
       systemPrompt,
       config
-    }), LOGGER_NAME, "debug");
+    }), LOGGER_NAME, 'debug');
     try {
       const agent = this.chatAgentsMap.get(type as AgentType);
       if (!agent) logger.error(`Incorrect agent type "${type}" encountered`, LOGGER_NAME);
@@ -78,15 +75,15 @@ export class ChatServiceImpl implements ChatService {
       sessionId,
       message,
       messagesCount: session.messages.length,
-      hasSystemPrompt: session.messages.some(msg => msg.type === "system")
-    }), LOGGER_NAME, "debug");
+      hasSystemPrompt: session.messages.some(msg => msg.type === 'system')
+    }), LOGGER_NAME, 'debug');
     return agent.handleMessage(message, sessionId);
   }
 
   async endChat(sessionId: string): Promise<void> {
     const session = this.sessionManager.get(sessionId);
     const agent = this.chatAgentsMap.get(session.type);
-    logger.log(`Finishing chat session: ${sessionId}`, LOGGER_NAME, "debug");
+    logger.log(`Finishing chat session: ${sessionId}`, LOGGER_NAME, 'debug');
     await agent.endChat(sessionId);
   }
 

@@ -36,7 +36,7 @@
 */
 
 import { logger } from '../utils/logger/index.mjs';
-import manifestParser, { Parser } from '../../global/manifest/parser3/index.mjs';
+import manifestParser from '@global/manifest/parser3/index.mjs';
 import cache from './cache.mjs';
 import md5 from 'md5';
 import events from '../helpers/events.mjs';
@@ -45,11 +45,11 @@ import entities from '../entities/entities.mjs';
 import objectHash from 'object-hash';
 import '../helpers/env.mjs';
 import jsonataDriver from '../helpers/jsonata.mjs';
-import jsonataFunctions from '../../global/jsonata/functions.mjs';
-import {newManifest, loader, isRolesMode, DEFAULT_ROLE} from '../utils/rules.mjs';
+import jsonataFunctions from '@global/jsonata/functions.mjs';
+import {newManifest, loader, isRolesMode, DEFAULT_ROLE} from '../utils/roles.mjs';
 import uriTool from '../helpers/uri.mjs';
 import datasetsWarmup from '../cluster/datasets-warmup.mjs';
-import {BaseEntities} from '../../global/entities/entities.mjs';
+import {BaseEntities} from '@global/entities/entities.mjs';
 import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
 import userMenuWarmup from '../cluster/user-menu-warmup.mjs';
 
@@ -88,36 +88,6 @@ export default {
 	},
 	// Стек обработчиков события на обновление манифеста
 	onApplyManifest: [],
-	createNewManifest: async function(app) {
-		if(app.new_rules) {
-
-			let mergeRules = [];
-			const ids = [];
-
-			const {URI} =  global.$roles;
-			const url = new URL(URI);
-			const defaultUrl = new URL( 'default.yaml', URI);
-			const defaultRoles = await loader(defaultUrl);
-			const systemRules = defaultRoles?.roles;
-			const exclude = defaultRoles?.exclude;
-
-			const manifest = await loader(url);
-
-			for(let rule in app.new_rules) {
-				for(let nRule in manifest?.roles) {
-					if(app.new_rules[rule] === nRule) {
-						mergeRules = mergeRules.concat(manifest?.roles[nRule]);
-						ids.push(nRule);
-					}
-				}
-			}
-
-			const id = ids.sort((a,b) => {return a.localeCompare(b);}).join('');
-
-			const filters = systemRules.concat(mergeRules);
-			app.storage.manifests[id] = newManifest(app.storage.manifests.origin, exclude, filters);
-		}
-	},
 	reloadManifest: async function(app) {
 
 		logger.log('Run full reload manifest', LOG_TAG, 'info');
@@ -142,15 +112,15 @@ export default {
 				// загружаю правила по умолчанию
 				const defaultUrl = uriTool.makeURL('default.yaml', URI).url;
 				const defaultRoles = await loader(defaultUrl);
-				const systemRules = defaultRoles?.roles;
-				const exclude = defaultRoles?.exclude;
+				const systemRoles = defaultRoles?.roles || [];
+				const exclude = defaultRoles?.exclude || [];
 
 				for (const role in manifest?.roles) {
-					const filters = systemRules.concat(manifest?.roles[role]);
+					const filters = systemRoles.concat(manifest?.roles[role]);
 					storageManifest.manifests[role] = newManifest(storageManifest.manifests.origin, exclude, filters);
 				}
 			} catch (e) {
-				this.registerError(e, e.uri || uri);
+				logger.error(`Ошибка при загрузке манифеста с ролями ${e.uri || url}: ${e.message}`, LOG_TAG);
 			}
 		};
 
@@ -199,7 +169,6 @@ export default {
 	applyManifest: async function(app, storage, isCluster = false, isPrimary = false) {
 		app.storage = storage;  // Инициализируем данные хранилища
 		this.resetCustomFunctions(storage.manifest);
-		app.storage.roles = [];
 		if (isCluster && !isPrimary) {
 			app.storage.parser = {
 				...manifestParser,

@@ -35,6 +35,7 @@ export default async function recalculateDatasets(manifest, driver, logger = glo
     let current = 0;
     
     for (const key in (manifest.datasets ?? [])) {
+        logger.log(`Calculating dataset ${key}`, LOG_TAG, 'debug');
         if (peeper) {
             const length = Object.keys(manifest.datasets).length;
             peeper.progress = Math.round((current++ + 1) / length * 100);

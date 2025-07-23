@@ -134,7 +134,7 @@
     },
     async created() {
       console.log('Profile данные:', this.profile);
-      this.chatService = chatService(this.pullData.bind(this));
+      this.chatService = chatService();
 
       if (this.profile?.scenarios) {
         console.log('Scenarios:', this.profile.scenarios);
@@ -358,7 +358,8 @@
           activeToggle.messagesList = [];
         }
         const agentConfig = {
-          jsonataQuery: activeToggle.query
+          jsonataQuery: activeToggle.query,
+          pullDataTool: this.pullData.bind(this)
         };
         activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig, activeToggle.sessionId);
         this.saveToStorage(activeToggle);

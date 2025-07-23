@@ -20,6 +20,9 @@
       Alexander Romashin, Sber - 2025
 */
 
+import {PullDataToolFn} from '@global/gigachat/agent/type/PullDataToolFn';
+
 export type SimpleAgentConfig = {
-  jsonataQuery?: string
+  jsonataQuery?: string,
+  pullDataTool: PullDataToolFn
 }

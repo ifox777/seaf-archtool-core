@@ -23,6 +23,7 @@
 // import express from 'express';
 import { logger } from '../utils/logger/index.mjs';
 import { hasAPIEtag } from '../helpers/env.mjs';
+import cors from 'cors';
 
 const LOG_TAG = 'express_headers';
 
@@ -32,6 +33,8 @@ export default function(app) {
     app.set('etag', false);
     logger.log('Express headers eTag are turned off for API', LOG_TAG, 'info');
   }
+  // установка CORS заголовков
+  app.use(cors());
 }
 
 
