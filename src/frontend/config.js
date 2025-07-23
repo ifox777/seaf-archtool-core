@@ -47,26 +47,16 @@ for(const key in env.dochub) {
 const config = {};
 
 const reloadConfig = () => {
-	if (env.gitlabUrl) {
-		config.gitlab_server = env.gitlabUrl;
-
-		if (env.personalToken) {
-			// Персональный токен генерируемый пользователем
-			config.personalToken = env.personalToken;
-			config.oauth = false;
-		}
-	} else if (env.bitbucketUrl) {
-		if (env.personalToken) {
-			// Персональный токен генерируемый пользователем
-			config.personalToken = env.personalToken;
-			config.bitbucket_server = env.bitbucketUrl;
-			config.oauth = false;
-		}
-	} else {
-		// eslint-disable-next-line no-console
-		console.warn('Not specified the URL of the GitLab (VUE_APP_DOCHUB_GITLAB_URL) or BitBucket(VUE_APP_DOCHUB_BITBUCKET_URL)');
-		config.oauth = false;
-	}
+  if (!env.gitlabUrl && !env.bitbucketUrl) {
+    // eslint-disable-next-line no-console
+    console.warn('Not specified the URL of the GitLab (VUE_APP_DOCHUB_GITLAB_URL) or BitBucket(VUE_APP_DOCHUB_BITBUCKET_URL)');
+    config.oauth = false;
+    return;
+  }
+  config.gitlab_server = env.gitlabUrl;
+  config.personalToken = env.personalToken;
+  config.oauth = false;
+  config.bitbucket_server = env.bitbucketUrl;
 };
 
 if (window.$PAPI?.onReloadSetting) window.$PAPI.onReloadSetting = reloadConfig;

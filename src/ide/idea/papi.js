@@ -153,6 +153,10 @@ const PAPI = {
   // Запрос к IDE: запуск прокси сервера для библиотеки Гигачат
   startGigachatProxy() {
     return this.request({url: 'plugin:/idea/proxy/start'});
+  },
+  // Запрос файла из бб проксируемый через idea
+  downloadBitBucket(path) {
+    return this.request({url: 'plugin:/idea/bitbucket/download', path});
   }
 };
 
