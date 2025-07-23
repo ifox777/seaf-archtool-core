@@ -30,6 +30,7 @@
       R.Piontik <r.piontik@mail.ru> - 2024
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2024
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 -->
 
 <template>
@@ -56,6 +57,8 @@
   import query from '@front/manifest/query';
 
   import { uploadDocument } from './EntityUpload';
+  import {startPageEvent} from '@front/clickstream/pageEvent.ts';
+  import {logComponentTree} from '@front/helpers/logger.ts';
 
   export default {
     name: 'Entity',
@@ -140,22 +143,66 @@
     },
     watch: {
       entityParams() {
+        logComponentTree('Entity watch entityParams', this);
+        this.registerPageLoadIfRoot();
         this.reloadProfile();
       },
       entityPath() {
+        logComponentTree('Entity watch entityPath', this);
+        this.registerPageLoadIfRoot();
         this.reloadProfile();
       },
       manifest() {
+        logComponentTree('Entity watch manifest', this);
+        this.registerPageLoadIfRoot();
         !this.refresher && this.reloadProfile().then(() => this.$nextTick(this.refreshPres));
       },
       currentPresentation() {
+        logComponentTree('Entity watch currentPresentation', this);
+        this.registerPageLoadIfRoot();
         this.reloadProfile(false);
       }
     },
     mounted() {
+      logComponentTree('Entity mounted', this);
+      this.registerPageLoadIfRoot();
       this.reloadProfile();
     },
+    created() {
+      logComponentTree('Entity created', this);
+      this.registerPageLoadIfRoot();
+      this.reloadProfile();
+    },
+    updated() {
+      logComponentTree('Entity updated', this);
+      this.registerPageLoadIfRoot();
+    },
     methods: {
+      /**
+       * Проверяем, является ли этот Entity первым, то есть корневым (а не вложенным)
+       * Если он корневой, то регистрируем начало отрисовки страницы
+       */
+      registerPageLoadIfRoot() {
+        let rootEntity;
+        let currentUid = this._uid;
+        let current = this;
+        // идем вверх по parent компонентов в поисках самого первого Entity
+        while (current) {
+          if (current.$options.name === 'Entity') {
+            rootEntity = current;
+          }
+          current = current.$parent;
+        }
+        let rootEntityUid = rootEntity?._uid;
+        if (rootEntity && currentUid === rootEntityUid) {
+          // если uid текущего компонента и самого первого в цепочек равны, значит это корневой компонент и
+          // начинаем отслеживать время отрисовки
+          startPageEvent(
+            rootEntity.$options.propsData.entity,
+            rootEntityUid
+          );
+        }
+      },
       makeDataLakeID(path) {
         return `("${path.slice(1).split('/').join('"."')}")`;
       },

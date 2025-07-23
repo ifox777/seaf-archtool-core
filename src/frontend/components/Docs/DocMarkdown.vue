@@ -76,6 +76,8 @@
   import env from '@front/helpers/env';
   import sanitizeUrl from '@global/helpers/sanitizeUrl.mjs';
   import {extractFrontmatter} from "@global/manifest/tools/yamlHeader.mjs";
+  import {pageEventRegDoc, waitNextDoc} from '@front/clickstream/pageEvent.ts';
+  import consts from "@front/consts.js";
 
   export default {
     name: 'DocMarkdown',
@@ -168,10 +170,16 @@
         return false;
       },
       rendered(outHtml) {
+        let docCount = 0; // счетчик количества сработавших replace, нужен ниже
         // Парсим ссылки на объекты DocHub
-        const result = outHtml.replace(/<img /g, '<dochub-object :baseURI="baseURI" :inline="true" ')
+        const result = outHtml.replace(/<img /g, () => { docCount++; return '<dochub-object :baseURI="baseURI" :inline="true" ';})
           .replace(/\{\{/g, '<span v-pre>{{</span>')
           .replace(/\}\}/g, '<span v-pre>}}</span>');
+        // если replace сработал хоть 1 раз, значит будет подгрузка вложенных документов
+        // и надо подождать их перед отправкой события загрузки страница
+        if (docCount > 0) {
+          waitNextDoc(consts.clickstream.MARKDOWN_WAIT_SUBDOC_RENDER_MS);
+        }
         if (this.outHTML != result) {
           this.showDocument = false;
           this.outHTML = result;
@@ -213,6 +221,7 @@
         this.outHTML = null;
         this.showDocument = false;
         this.toc = '';
+        pageEventRegDoc();
         this.sourceRefresh().then(() => {
           requests.request(this.currentURL).then(({ data }) => {
             let content = null;

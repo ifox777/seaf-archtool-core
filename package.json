@@ -33,6 +33,7 @@
     "@fontsource/cascadia-code": "5.2.2",
     "@mdi/font": "5.9.55",
     "@mermaid-js/mermaid-mindmap": "9.3.0",
+    "@sbol/clickstream-agent": "file:libs/sbol-clickstream-agent-0.8.15.tgz",
     "@server-sent-stream/web": "1.0.3",
     "@types/uuid": "9.0.1",
     "ajv": "8.12.0",

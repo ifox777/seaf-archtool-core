@@ -34,7 +34,10 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
       Rostislav Kabalin <kabalin2009@yandex.ru> - 2022
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
+
+import {enableClickstream} from '@front/clickstream/clickstream.ts';
 
 const PAPI = {
   isDebug: false,
@@ -157,6 +160,18 @@ const PAPI = {
   // Запрос файла из бб проксируемый через idea
   downloadBitBucket(path) {
     return this.request({url: 'plugin:/idea/bitbucket/download', path});
+  },
+  // Clickstream: сохранить данные по ключу
+  setClickstreamData(name, value, ms) {
+    return this.request({url: 'plugin:/idea/clickstream/set', name, value, ms});
+  },
+  // Clickstream: сохранить данные по ключу
+  getClickstreamData(name) {
+    return this.request({url: 'plugin:/idea/clickstream/get', name});
+  },
+  // Clickstream: сохранить данные по ключу
+  deleteClickstreamData(name) {
+    return this.request({url: 'plugin:/idea/clickstream/delete', name});
   }
 };
 
@@ -221,7 +236,12 @@ if (cefQuery && window[cefQuery]) {
     window.DocHubIDEACodeExt.settings = config;
     // eslint-disable-next-line no-console
     console.info('IDE ENVIRONMENTS:', config);
+    // Если ide передает дополнительные переменные окружения, сохраняем их разобрав на пары ключ-значение
+    if (config.additionalEnv) {
+      window.additionalIdeEnv = __parseKeyValueString(config.additionalEnv);
+    }
     PAPI.onReloadSetting();
+    void enableClickstream();
   }).catch((e) => {
     // eslint-disable-next-line no-console
     alert('Не могу получить конфигурацию плагина.');
@@ -235,5 +255,19 @@ if (cefQuery && window[cefQuery]) {
   // eslint-disable-next-line no-console
   console.info('Это не плагин...');
 }
+
+/**
+ * Парсинг дополнительных переменных окружения из ide
+ * Они передаются в формате key1=value1;key2=value2;key3=value3
+ * @param str
+ * @returns {{[p: string]: any}}
+ * @private
+ */
+const __parseKeyValueString = str =>
+  Object.fromEntries(
+    str.split(';')
+      .map(s => s.split('=').map(v => v.trim()))
+      .filter(([k, v]) => k && v !== undefined)
+  );
 
 export default cefQuery ? PAPI : false;

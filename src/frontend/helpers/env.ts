@@ -33,6 +33,7 @@
       Saveliy Zaznobin <zaznobins@yandex.ru> - 2024
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
       Nikolay Temnyakov <temnjakovn@gmail.com>, Sber - 2024
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import consts from '@front/consts';
@@ -130,6 +131,10 @@ export default {
   get ideSettings() {
     return (window.DocHubIDEACodeExt || window.DochubVsCodeExt)?.settings;
   },
+  // Приходят из настройки env в ide в настройках плагина
+  get additionalIdeEnv() {
+    return window.additionalIdeEnv;
+  },
   get rootDocument(): TEnvValue {
     return this.dochub.VUE_APP_DOCHUB_ROOT_DOCUMENT;
   },
@@ -219,5 +224,14 @@ export default {
   },
   get gigachatTimeout(): number {
     return this.ideSettings?.gigachatTimeout || parseInt(this.dochub.VUE_APP_GIGACHAT_TIMEOUT) || null;
+  },
+  get clickstreamReportUrl(): string {
+    return this.additionalIdeEnv?.VUE_APP_CLICKSTREAM_REPORT_URL || process.env.VUE_APP_CLICKSTREAM_REPORT_URL;
+  },
+  get clickstreamApiKey(): string {
+    return this.additionalIdeEnv?.VUE_APP_CLICKSTREAM_API_KEY || process.env.VUE_APP_CLICKSTREAM_API_KEY;
+  },
+  get pluginVersion(): string | null {
+    return this.ideSettings?.pluginVersion;
   }
 };

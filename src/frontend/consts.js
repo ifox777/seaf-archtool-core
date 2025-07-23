@@ -52,6 +52,10 @@ export default {
 	},
 	events: {
 		CHANGED_SOURCE: 'on-changed-source'
-	}
+	},
+  clickstream: {
+    // Время ожидания появления новых компонентов перед отправкой в clickstream
+    MARKDOWN_WAIT_SUBDOC_RENDER_MS: 1000
+  }
 };
 

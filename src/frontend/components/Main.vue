@@ -30,6 +30,7 @@
       Navasardyan Suren, Sber - 2023
       Rostislav Kabalin <kabalin2009@yandex.ru> - 2022
       R.Piontik <r.piontik@mail.ru> - 2023
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 -->
 
 <template>
@@ -41,11 +42,16 @@
 <script>
 
   import env from '@front/helpers/env';
+  import {startPageEvent} from '@front/clickstream/pageEvent.ts';
 
   export default {
     name: 'MainPage',
     data() {
       return {};
+    },
+    created() {
+      // Main не является компонентов документом и при этом является страницей - создаем событие загрузки страницы
+      startPageEvent(this.name, this._uid);
     },
     computed: {
       path() {

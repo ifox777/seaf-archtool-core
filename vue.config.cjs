@@ -41,8 +41,13 @@ const pluginsConf = require('./plugins.json');
 const PluginMaker = require('./src/building/plugin-maker.cjs');
 const path = require('path');
 const packageJson = require('./package.json');
+const webpack = require('webpack');
 
-const plugins = [];
+const plugins = [
+	new webpack.DefinePlugin({
+		__APP_VERSION__: JSON.stringify(packageJson.version)
+	})
+];
 const entries = {
 	app: './src/frontend/main.js'
 };

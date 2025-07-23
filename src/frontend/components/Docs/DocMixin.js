@@ -39,6 +39,8 @@ import datasets from '@front/helpers/datasets';
 import gateway from '@idea/gateway';
 import uriTool from '@front/helpers/uri';
 import requests from '@front/helpers/requests';
+import {pageEventDocOnLoad, pageEventRegDoc} from '@front/clickstream/pageEvent.ts';
+import {logComponentTree} from '@front/helpers/logger.ts';
 
 const SOURCE_PENDING = 'pending';
 const SOURCE_READY = 'ready';
@@ -98,7 +100,9 @@ export default {
         },
         // Восстанавливает состояние отображение
         loadState() {
-
+            logComponentTree('Mixin loadState', this);
+            //loadState вызывается после отрисовки компонента документа, так что фиксируем отрисовку тут
+            pageEventDocOnLoad();
             if (this.state.scrollY !== null) {
                 window.scroll(this.state.scrollX, this.state.scrollY);
             }
@@ -136,6 +140,8 @@ export default {
                         });
                 } else {
                     success(this.source.dataset = null);
+                    // регистрируем что компонент документа отрисован (один из вариантов, если не попали в ветку if)
+                    pageEventDocOnLoad();
                 }
             });
         },
@@ -266,12 +272,16 @@ export default {
     },
     created() {
         // Следим за обновлением документа
+        logComponentTree('Mixin created', this);
+        //Когда документ создается, регистрируем его в событии загрузки страницы clickstream
+        pageEventRegDoc();
         gateway.appendListener('source/changed', this.onChangeSource);
     },
     destroyed() {
         gateway.removeListener('source/changed', this.onChangeSource);
     },
     mounted() {
+        logComponentTree('Mixin mounted', this);
         this.$on('showContextMenu', this.showContextMenu);
         this.doRefresh();
     }
