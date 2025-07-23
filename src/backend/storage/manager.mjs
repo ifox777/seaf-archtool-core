@@ -54,6 +54,7 @@ import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
 import userMenuWarmup from '../cluster/user-menu-warmup.mjs';
 
 const LOG_TAG = 'storage-manager';
+const MENU_WARMUP = !(process.env.VUE_APP_DOCHUB_MENU_WARMUP?.toLocaleLowerCase() === 'off');
 logger.log(`Storage manager uses manifest parser ${manifestParser.parserVersion}`, LOG_TAG, 'info');
 
 manifestParser.logger = logger;
@@ -211,7 +212,7 @@ export default {
 		} else {
 			app.storage.schema = await BaseEntities.getSchema();
 			await datasetsWarmup(app);
-			await userMenuWarmup(app, cache);
+			MENU_WARMUP && await userMenuWarmup(app, cache);
 			await validators(app);        // Выполняет валидаторы
 		}
 
