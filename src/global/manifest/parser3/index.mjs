@@ -18,6 +18,7 @@
 
   Contributors:
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import cache from '../services/cache.mjs'; // Сервис управления кэшем
@@ -28,6 +29,7 @@ import {
   getImportsDifferences,
   getStorePath
 } from './helpers.mjs';
+import {extractFrontmatter} from "@global/manifest/tools/yamlHeader.mjs";
 
 class PackageError extends Error {
   constructor(uri, message) {
@@ -130,10 +132,15 @@ export class Parser {
     return new Promise((res) => {
       request
         .then((response) => {
-          const data =
-            typeof response.data === 'object'
-              ? response.data
-              : JSON.parse(response.data);
+          let data;
+          if (uri?.toLowerCase()?.endsWith('.md')) {
+            let markdownData = extractFrontmatter(response.data);
+            data = markdownData.header ? markdownData.header : {};
+          } else {
+            data = typeof response.data === 'object'
+                    ? response.data
+                    : JSON.parse(response.data);
+          }
 
           if (data) {
             res(data);

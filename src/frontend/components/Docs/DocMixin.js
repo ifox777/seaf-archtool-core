@@ -32,6 +32,7 @@
       R.Piontik <r.piontik@mail.ru> - 2023
       R.Piontik <r.piontik@mail.ru> - 2022
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import datasets from '@front/helpers/datasets';
@@ -175,11 +176,17 @@ export default {
         },
         url() {
             let uri = this.profile.template || this.profile.source;
+            //признак, что ссылка на source указывает на вложенность (что метаданные и контент в одном файле)
+            let inlineContent = false;
+            if (uri === '.') {
+              inlineContent = true;
+              uri = this.contentBasePath;
+            }
             uri?.startsWith('res://') && (uri = requests.expandResourceURI(uri));
             let result = this.profile ? uriTool.makeURIByBaseURI(uri, this.contentBasePath).toString() : null;
             if (!result) return null;
             result += result.indexOf('?') > 0 ? '&' : '?';
-            result += `id=${this.id}&path=${encodeURI(this.path)}`;
+            result += `id=${this.id}&path=${encodeURI(this.path)}&inlineContent=${inlineContent}`;
             return result;
         },
         isPrintVersion() {

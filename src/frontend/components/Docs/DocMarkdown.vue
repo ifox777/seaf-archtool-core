@@ -32,6 +32,7 @@
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2024
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 -->
 
 <template>
@@ -74,6 +75,7 @@
   import Spinner from '@front/components/Controls/Spinner.vue';
   import env from '@front/helpers/env';
   import sanitizeUrl from '@global/helpers/sanitizeUrl.mjs';
+  import {extractFrontmatter} from "@global/manifest/tools/yamlHeader.mjs";
 
   export default {
     name: 'DocMarkdown',
@@ -219,8 +221,11 @@
               content = 'Здесь пусто :(';
             else if (this.isTemplate) {
               content = mustache.render(data, this.source.dataset);
-            } else
+            } else {
               content = data;
+            }
+            // Извлекаем документ отделяя от метаданных если они есть
+            content = extractFrontmatter(content).content;
             this.markdown = this.prepareMarkdown(content);
           }).catch((e) => {
             this.error = e;
