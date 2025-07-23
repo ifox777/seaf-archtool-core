@@ -248,7 +248,7 @@
 }
 
 .dochub-object {
-  margin-top: 12px 24px;
+  margin-top: 12px;
   margin-bottom: 24px;
 }
 .space {
