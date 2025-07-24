@@ -151,9 +151,6 @@ let config = {
 			: {
 				type: 'memory'
 			},
-		experiments: {
-			outputModule: true
-		},
 		optimization: {
 			splitChunks: false,
 			runtimeChunk: 'single'
@@ -187,7 +184,10 @@ let config = {
 			]
 		},
 		output: {
-			filename: '[name].js'
+			filename: '[name].js',
+      library: {
+        type: 'commonjs2'
+      }
 		},
 		resolve: {
 			alias: {
