@@ -37,8 +37,6 @@
       Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
-import {enableClickstream} from '@front/clickstream/clickstream.ts';
-
 const PAPI = {
   isDebug: false,
   // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-empty-function
@@ -240,8 +238,8 @@ if (cefQuery && window[cefQuery]) {
     if (config.additionalEnv) {
       window.additionalIdeEnv = __parseKeyValueString(config.additionalEnv);
     }
+    // какая-то фигня тут происходит и добавить вызов кликстрима сюда нельзя
     PAPI.onReloadSetting();
-    void enableClickstream();
   }).catch((e) => {
     // eslint-disable-next-line no-console
     alert('Не могу получить конфигурацию плагина.');

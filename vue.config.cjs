@@ -184,10 +184,7 @@ let config = {
 			]
 		},
 		output: {
-			filename: '[name].js',
-      library: {
-        type: 'commonjs2'
-      }
+			filename: '[name].js'
 		},
 		resolve: {
 			alias: {
