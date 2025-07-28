@@ -99,13 +99,15 @@ export const enableClickstream = async() => {
       appVersion: __APP_VERSION__
     });
 
-    router.beforeEach((to, from, next) => {
-      sessionStorage.setItem(PAGE_LOAD_START_SESSION_STORE_KEY, Date.now().toString());
-      sessionStorage.setItem(PAGE_FROM_PATH_SESSION_STORE_KEY, from.fullPath || 'direct'); // если прямой заход
-      sessionStorage.setItem(PAGE_TO_PATH_SESSION_STORE_KEY, to.fullPath);
-      sessionStorage.setItem(ROUTE_UID_SESSION_STORE_KEY, uuidv4());
-      next();
-    });
+    if (clickstreamState !== ClickstreamState.Running) { // если кликстрим запускается повторно, то добавлять beforeEach не нужно
+      router.beforeEach((to, from, next) => {
+        sessionStorage.setItem(PAGE_LOAD_START_SESSION_STORE_KEY, Date.now().toString());
+        sessionStorage.setItem(PAGE_FROM_PATH_SESSION_STORE_KEY, from.fullPath || 'direct'); // если прямой заход
+        sessionStorage.setItem(PAGE_TO_PATH_SESSION_STORE_KEY, to.fullPath);
+        sessionStorage.setItem(ROUTE_UID_SESSION_STORE_KEY, uuidv4());
+        next();
+      });
+    }
 
     clickstreamState = ClickstreamState.Running;
     console.log('clickstream запущен');

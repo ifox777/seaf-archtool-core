@@ -228,10 +228,11 @@ export const pageEventDocOnLoad = () => {
  */
 function sendPageLoadEvent(event: PageLoadEvent) {
   if (getClickstreamState() !== ClickstreamState.Running) {
-    console.log(
-      'clickstream не запущен (!= Running), не можем отправить событие' +
-      (env.isPlugin() ? ', мы в плагине, запуск clickstream может быть позже, после получения всех настроек' : '')
-    );
+    // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
+    // console.log(
+    //   'clickstream не запущен (!= Running), не можем отправить событие' +
+    //   (env.isPlugin() ? ', мы в плагине, запуск clickstream может быть позже, после получения всех настроек' : '')
+    // );
     pageLoadEvent = null;
     return;
   }

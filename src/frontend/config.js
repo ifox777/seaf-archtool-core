@@ -33,6 +33,7 @@
 */
 
 import env from '@front/helpers/env';
+import {enableClickstream} from '@front/clickstream/clickstream';
 
 // eslint-disable-next-line no-console
 console.info('MAIN ENVIRONMENTS:');
@@ -57,6 +58,7 @@ const reloadConfig = () => {
   config.personalToken = env.personalToken;
   config.oauth = false;
   config.bitbucket_server = env.bitbucketUrl;
+  void enableClickstream();
 };
 
 if (window.$PAPI?.onReloadSetting) window.$PAPI.onReloadSetting = reloadConfig;
