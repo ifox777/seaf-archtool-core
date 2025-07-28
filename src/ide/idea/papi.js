@@ -37,8 +37,6 @@
       Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
-import {enableClickstream} from '@front/clickstream/clickstream.ts';
-
 const PAPI = {
   isDebug: false,
   // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-empty-function
@@ -241,7 +239,6 @@ if (cefQuery && window[cefQuery]) {
       window.additionalIdeEnv = __parseKeyValueString(config.additionalEnv);
     }
     PAPI.onReloadSetting();
-    void enableClickstream();
   }).catch((e) => {
     // eslint-disable-next-line no-console
     alert('Не могу получить конфигурацию плагина.');
