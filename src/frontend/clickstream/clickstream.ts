@@ -21,8 +21,6 @@
  */
 
 import env, {Plugins} from '@front/helpers/env';
-import router from '../router';
-import { v4 as uuidv4 } from 'uuid';
 import {userIdentifiersStoreSeafPlugin} from '@front/clickstream/userIdentityStoreSeaf';
 import {setConfig, setMeta, setProfile} from '@sbol/clickstream-agent';
 import {getUserHash} from '@front/clickstream/userHashStore';
@@ -75,10 +73,6 @@ export const enableClickstream = async() => {
   if (!reportUrl || !apiKey) {
     console.log('Настройки clickstream (VUE_APP_CLICKSTREAM_REPORT_URL и VUE_APP_CLICKSTREAM_API_KEY) ' +
       'не указаны в переменных окружения, запуск clickstream невозможен.');
-    if (env.isPlugin()) {
-      console.log('Сюда не должны попадать: Инициализация clickstream из плагина производится позже, ' +
-        'после получения настроек из ide, но по какой-то причине настроек нет');
-    }
     clickstreamState = ClickstreamState.CannotStart;
     return;
   }
@@ -98,16 +92,6 @@ export const enableClickstream = async() => {
       hashUserLoginId: userHash,
       appVersion: __APP_VERSION__
     });
-
-    if (clickstreamState !== ClickstreamState.Running) { // если кликстрим запускается повторно, то добавлять beforeEach не нужно
-      router.beforeEach((to, from, next) => {
-        sessionStorage.setItem(PAGE_LOAD_START_SESSION_STORE_KEY, Date.now().toString());
-        sessionStorage.setItem(PAGE_FROM_PATH_SESSION_STORE_KEY, from.fullPath || 'direct'); // если прямой заход
-        sessionStorage.setItem(PAGE_TO_PATH_SESSION_STORE_KEY, to.fullPath);
-        sessionStorage.setItem(ROUTE_UID_SESSION_STORE_KEY, uuidv4());
-        next();
-      });
-    }
 
     clickstreamState = ClickstreamState.Running;
     console.log('clickstream запущен');
