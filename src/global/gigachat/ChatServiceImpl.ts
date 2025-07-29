@@ -57,19 +57,19 @@ export class ChatServiceImpl implements ChatService {
       if (!agent) logger.error(`Incorrect agent type "${type}" encountered`, LOGGER_NAME);
       return await agent?.startNewChat(systemPrompt, config, sessionId);
     } catch (e) {
-      logger.error('Error starting chat: ' + JSON.stringify(e), LOGGER_NAME);
+      logger.error('Error starting chat: ' + e.message, LOGGER_NAME);
       throw e;
     }
   }
 
-  message(message: string, sessionId: string): AsyncIterable<ContentChunk> {
+  async* message(message: string, sessionId: string): AsyncIterable<ContentChunk> {
     if (!message || !sessionId) {
       const missingFields = [];
       if (!message) missingFields.push('message');
       if (!sessionId) missingFields.push('sessionId');
       throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
     }
-    const session = this.sessionManager.get(sessionId);
+    const session = await this.sessionManager.get(sessionId);
     const agent = this.chatAgentsMap.get(session.type);
     logger.log('Processing simple chat message: ' + JSON.stringify({
       sessionId,
@@ -77,11 +77,12 @@ export class ChatServiceImpl implements ChatService {
       messagesCount: session.messages.length,
       hasSystemPrompt: session.messages.some(msg => msg.type === 'system')
     }), LOGGER_NAME, 'debug');
-    return agent.handleMessage(message, sessionId);
+    for await (const m of agent.handleMessage(message, sessionId))
+      yield m;
   }
 
   async endChat(sessionId: string): Promise<void> {
-    const session = this.sessionManager.get(sessionId);
+    const session = await this.sessionManager.get(sessionId);
     const agent = this.chatAgentsMap.get(session.type);
     logger.log(`Finishing chat session: ${sessionId}`, LOGGER_NAME, 'debug');
     await agent.endChat(sessionId);

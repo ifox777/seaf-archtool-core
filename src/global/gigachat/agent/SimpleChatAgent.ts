@@ -54,7 +54,7 @@ export class SimpleChatAgent implements AiAgent {
       this.gigachat = new GigaChat(await this.gigachatOptions());
     }
     if (sessionId) {
-      this.sessionManager.touch(sessionId);
+      await this.sessionManager.touch(sessionId);
       return sessionId;
     }
     if (config.jsonataQuery) {
@@ -62,48 +62,38 @@ export class SimpleChatAgent implements AiAgent {
       systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool);
       logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, 'debug');
     }
-    return this.sessionManager.create({
+    const sessionSerializable = await this.sessionManager.create({
       systemPrompt,
       type: this.type,
       agentConfig: config
-    }).id;
+    });
+    return sessionSerializable.id;
   }
 
-  handleMessage(message: string, sessionId: string): AsyncIterable<ContentChunk> {
-    return {
-      [Symbol.asyncIterator]: () => {
-        const session = this.sessionManager.get(sessionId);
-        session.messages.push({type: 'human', content: message});
-        this.sessionManager.update(session);
-        const gigachatMessages = mapMessagesForModel(session.messages);
-        const agentConfig = session.config as SimpleAgentConfig;
-        const streamConfig: Chat = {
-          messages: gigachatMessages,
-          model: agentConfig.model,
-          profanity_check: agentConfig.profanityCheck,
-          temperature: agentConfig.temperature,
-          top_p: agentConfig.topP,
-          max_tokens: agentConfig.maxTokens,
-          n: agentConfig.n,
-          repetition_penalty: agentConfig.repetitionPenalty
-        };
-        const delegateIterator = this.gigachat.stream(streamConfig)[Symbol.asyncIterator]();
-        return {
-          next: async() => {
-            const chunkPromise = delegateIterator.next();
-            return chunkPromise.then((iteratorResult) => {
-              const chunk = iteratorResult.value;
-              const content = chunk?.choices[0].delta.content;
-              session.messages.push({type: 'ai', content});
-              return {
-                ...iteratorResult,
-                value: {content}
-              };
-            });
-          }
-        };
-      }
+  async* handleMessage(message: string, sessionId: string): AsyncIterable<ContentChunk> {
+    if (!this.gigachat) {
+      this.gigachat = new GigaChat(await this.gigachatOptions());
+    }
+    const session = await this.sessionManager.get(sessionId);
+    session.messages.push({type: 'human', content: message});
+    await this.sessionManager.update(session);
+    const gigachatMessages = mapMessagesForModel(session.messages);
+    const agentConfig = session.config as SimpleAgentConfig;
+    const streamConfig: Chat = {
+      messages: gigachatMessages,
+      model: agentConfig.model,
+      profanity_check: agentConfig.profanityCheck,
+      temperature: agentConfig.temperature,
+      top_p: agentConfig.topP,
+      max_tokens: agentConfig.maxTokens,
+      n: agentConfig.n,
+      repetition_penalty: agentConfig.repetitionPenalty
     };
+    for await (const chunk of this.gigachat.stream(streamConfig)) {
+      const content = chunk?.choices[0].delta.content;
+      session.messages.push({type: 'ai', content});
+      yield {content};
+    }
   }
 
   async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string, pullDataTool: PullDataToolFn): Promise<string> {
@@ -118,7 +108,7 @@ export class SimpleChatAgent implements AiAgent {
   }
 
   async endChat(sessionId: string): Promise<void> {
-    this.sessionManager.invalidate(sessionId);
+    await this.sessionManager.invalidate(sessionId);
   }
 }
 

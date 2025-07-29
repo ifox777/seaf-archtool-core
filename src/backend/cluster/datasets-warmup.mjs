@@ -23,7 +23,7 @@
 
 import datasets from '../helpers/datasets.mjs';
 import { logger } from '../utils/logger/index.mjs';
-import recalculateDatasets from '../../global/datasets/recalculate-datasets.mjs';
+import recalculateDatasets from '@global/datasets/recalculate-datasets.mjs';
 import {isRolesMode} from '@back/utils/roles.mjs';
 
 const LOG_TAG = 'datasets-warmup';

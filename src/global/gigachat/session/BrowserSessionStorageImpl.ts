@@ -33,7 +33,7 @@ const LOGGER_NAME = 'BrowserSessionStorage';
 
 export class BrowserSessionStorageImpl implements SessionStorageRepository {
 
-  create(config: SessionConfig): SessionSerializable | null {
+  async create(config: SessionConfig): Promise<SessionSerializable | null> {
     if (typeof config === 'undefined') return null;
     const session: SessionSerializable = {
       id: uuid4(),
@@ -48,7 +48,7 @@ export class BrowserSessionStorageImpl implements SessionStorageRepository {
     return session;
   }
 
-  get(sessionId: string): SessionSerializable | null {
+  async get(sessionId: string): Promise<SessionSerializable | null> {
     const session = getFromSessionStorage(sessionId);
     if (session) {
       if (Date.now() - session.lastAccess > SESSION_EXPIRE_MILLISECONDS) {
@@ -64,17 +64,17 @@ export class BrowserSessionStorageImpl implements SessionStorageRepository {
     }
   }
 
-  update(session: SessionSerializable): void {
+  async update(session: SessionSerializable): Promise<void> {
     session.lastAccess = Date.now();
     saveToSessionStorage(session);
   }
 
-  invalidate(sessionId: string): void {
+  async invalidate(sessionId: string): Promise<void> {
     removeFromSessionStorage(sessionId);
   }
 
-  touch(sessionId: string): void {
-    this.get(sessionId);
+  async touch(sessionId: string): Promise<void> {
+    await this.get(sessionId);
   }
 }
 
