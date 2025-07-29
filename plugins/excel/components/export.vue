@@ -146,7 +146,7 @@
           list.applyPageSettings(page);
         });
 
-        !this.error && book.download();
+        !this.error && book.download(this.templateName);
       }
     }
   };
