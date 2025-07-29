@@ -32,7 +32,7 @@ const LOGGER_NAME = 'LocalSessionStorage';
 export class LocalSessionStorageImpl implements SessionStorageRepository {
   private storage = new Map<string, SessionSerializable>();
 
-  create(config: SessionConfig): SessionSerializable | null {
+  async create(config: SessionConfig): Promise<SessionSerializable | null> {
     if (typeof config === 'undefined') return null;
     const session: SessionSerializable = {
       id: uuid4(),
@@ -47,7 +47,7 @@ export class LocalSessionStorageImpl implements SessionStorageRepository {
     return session;
   }
 
-  get(sessionId: string): SessionSerializable | null {
+  async get(sessionId: string): Promise<SessionSerializable | null> {
     const session = this.storage.get(sessionId);
     if (session) {
       if (Date.now() - session.lastAccess > SESSION_EXPIRE_MILLISECONDS) {
@@ -63,15 +63,15 @@ export class LocalSessionStorageImpl implements SessionStorageRepository {
     }
   }
 
-  invalidate(sessionId: string): void {
+  async invalidate(sessionId: string): Promise<void> {
     this.storage.delete(sessionId);
   }
 
-  touch(sessionId: string): void {
-    this.get(sessionId);
+  async touch(sessionId: string): Promise<void> {
+    await this.get(sessionId);
   }
 
-  update(session: SessionSerializable): void {
+  async update(session: SessionSerializable): Promise<void> {
     session.lastAccess = Date.now();
     this.storage.set(session.id, session);
   }

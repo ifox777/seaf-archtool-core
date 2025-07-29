@@ -30,6 +30,7 @@ import controllerStatic from './controllers/static.mjs';
 import controllerCore from './controllers/core.mjs';
 import controllerStorage from './controllers/storage.mjs';
 import controllerEntity from './controllers/entity.mjs';
+import controllerGigachat from './controllers/gigachat.js';
 import middlewareAccess from './middlewares/access.mjs';
 import middlewareHeaders from './middlewares/headers.mjs';
 import cluster from 'node:cluster';
@@ -83,9 +84,6 @@ async function applyManifest(app, manifest) {
 
     await storeManager.applyManifest(app, manifest, true, false);
 
-    // Подключаем сжатие контента
-    middlewareCompression(app);
-
     // API ядра
     controllerCore(app);
 
@@ -95,17 +93,19 @@ async function applyManifest(app, manifest) {
     // Контроллер доступа к файлам в хранилище
     controllerStorage(app);
 
+    // GigaChat
+    controllerGigachat(app);
+
     // Статические ресурсы
     controllerStatic(app);
-
-    // Управляем заголовками
-    middlewareHeaders(app);
 }
 
 function startClusterWorker(app, serverPort, cache) {
     // Актуальный манифест
     app.storage = null;
     middlewareAccess(app);
+    middlewareHeaders(app);
+    middlewareCompression(app);
 
     app.get('/health', async(req, res) => {
         const commandState = await cache?.getCommandState();
@@ -200,7 +200,8 @@ if (cluster.isPrimary) {
 
         const manifestLoaderNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_RELOAD });
         const manifestLoader = new Worker('./src/backend/cluster/manifest-loader.mjs', {
-            env: manifestLoaderNodeEnv
+            env: manifestLoaderNodeEnv,
+            execArgv: ['--import', './src/backend/cluster/register-hooks.mjs']
         });
         isLoading = true;
         cache.updateCommandState('loading manifest');

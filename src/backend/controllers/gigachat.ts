@@ -31,8 +31,6 @@ import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 
 interface ExpressWithStorage extends Express {
   storage: any;
-  roles: string[];
-  roleId: string;
 }
 
 interface RequestWithBenefits extends Request {
@@ -99,7 +97,7 @@ const endStream = (res: Response) => {
 };
 
 export default (app: ExpressWithStorage) => {
-  chat = chatService();
+  chat = chatService(app.storage?.isCluster);
 
   app.use(express.json());
 

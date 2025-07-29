@@ -34,6 +34,7 @@ yarn-error.log*
 *.njsproj
 *.sln
 *.sw?
+*.code-workspace
 
 # Lock files
 # Вызвало сбой сборки докера

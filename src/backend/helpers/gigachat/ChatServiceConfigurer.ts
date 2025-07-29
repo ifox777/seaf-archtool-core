@@ -24,8 +24,9 @@ import {ChatService} from '@global/gigachat/ChatService';
 import {gigachatOptions} from './GigachatOptionsHelper';
 import {ChatServiceImpl} from '@global/gigachat/ChatServiceImpl';
 import {LocalSessionStorageImpl} from '@global/gigachat/session/LocalSessionStorageImpl';
+import {RedisSessionStorageImpl} from '@global/gigachat/session/RedisSessionStorageImpl';
 
-export const chatService = (): ChatService => {
-  const sessionManager = new LocalSessionStorageImpl();
+export const chatService = (isCluster: boolean): ChatService => {
+  const sessionManager = isCluster ? new RedisSessionStorageImpl() : new LocalSessionStorageImpl();
   return new ChatServiceImpl(sessionManager, gigachatOptions);
 };
