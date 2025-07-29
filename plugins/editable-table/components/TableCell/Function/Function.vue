@@ -24,23 +24,34 @@
   <div
     class="content-container"
     v-bind:style="stylesToApply">
-    {{ tableData[rowID][headerID] }}
+    {{ value }}
   </div>
 </template>
 
 <script>
-  import jsonata from 'jsonata';
-  import { getStylesToApply } from '../../lib/helpers';
+  import { getStylesToApply } from '../../../lib/helpers';
 
   export default {
-    inject: ['originData', 'params', 'tableHeaders', 'tableData'],
     props: {
+      value: {
+        type: [Number, String],
+        required: false,
+        default: ''
+      },
+      pullProfileData: {
+        type: Function,
+        required: true
+      },
+      fn: {
+        type: String,
+        required: true
+      },
       headerID: {
         type: String,
         required: true
       },
-      rowID: {
-        type: String,
+      row: {
+        type: Object,
         required: true
       },
       styles: {
@@ -51,17 +62,13 @@
 
     data() {
       return {
-        mainProfile: this.$parent.$parent.$parent._props.profile,
-        pullData: this.$parent.$parent.$parent._props.pullData,
-        row: this.tableData[this.rowID],
         debounceTimeout: null
       };
     },
 
     computed: {
       stylesToApply() {
-        const styles = getStylesToApply(this.tableData[this.rowID][this.headerID], this.styles);
-        return styles;
+        return getStylesToApply(this.value, this.styles);
       }
     },
 
@@ -69,35 +76,25 @@
       row: {
         handler() {
           clearTimeout(this.debounceTimeout);
-          this.debounceTimeout = setTimeout(this.updateCalculateValue, 500);
+          this.debounceTimeout = setTimeout(this.handleRequest, 500);
         },
         deep: true
       }
     },
 
     mounted() {
-      this.updateCalculateValue();
+      this.handleRequest();
     },
 
-    unmounted() {
+    beforeDestroy() {
       clearTimeout(this.debounceTimeout);
     },
 
     methods: {
-      updateCalculateValue() {
-
-        const expression = jsonata(this.tableHeaders[this.headerID].fn);
-        const externalVars = {
-          'params': this.params
-        };
-
-        const data = Object.assign({}, this.originData, {row: this.row, [this.headerID]: null});
-
-        expression.evaluate(data, externalVars)
-          .then(res => {
-            this.tableData[this.rowID][this.headerID] = res;
-          })
-          .catch(() => this.tableData[this.rowID][this.headerID] = 'Ошибка при вычислении');
+      handleRequest() {
+        return this.pullProfileData(this.fn, { row: this.row })
+          .then((res) => this.$emit('input', res))
+          .catch(() => this.$emit('input', 'Ошибка'));
       }
     }
   };

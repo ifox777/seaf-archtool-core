@@ -20,6 +20,8 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
 */
 
+import { createInvalidOptionListError } from './tableDataValidate';
+
 export function deepMerge(target, source) {
   for (let key in source) {
     const value = source[key];
@@ -60,27 +62,45 @@ export function mergeHeaders(targetList, sourceList) {
   return targetList;
 }
 
-export function formatHeaderOptions(optionList) {
+export function formatHeaderSelectorOptionList(optionList, headerID) {
   let formatedOptions;
-  if(Array.isArray(optionList)) {
-    formatedOptions = [];
-    for (let i = 0; i < optionList.length; i++) {
-      const { value, text } = optionList[i];
-      if (!value) return null;
-      formatedOptions.push({ value, text: text ?? value });
-    }
-  } else if(optionList && typeof optionList === 'object') {
+  if (Array.isArray(optionList)) {
+    formatedOptions = optionList
+      .filter(({ value }) => Boolean(value))
+      .map((item) => (item.text ? item : { ...item, text: item.value }));
+  } else if (optionList && typeof optionList === 'object') {
     formatedOptions = {};
 
-    for(let key in optionList) {
-      if(Array.isArray(optionList[key])) {
-        formatedOptions[key] = formatHeaderOptions(optionList[key]);
+    for (let key in optionList) {
+      if (Array.isArray(optionList[key])) {
+        formatedOptions[key] = formatHeaderSelectorOptionList(optionList[key]);
       } else {
-        return null;
+        createInvalidOptionListError(headerID);
       }
     }
-  } 
+  } else {
+    createInvalidOptionListError(headerID);
+  }
+
   return formatedOptions;
+}
+
+export function filterValuesByOptions(value, options) {
+  const getValuesProps = (list) => list.map(({ value }) => value);
+
+  const optionValues = Array.isArray(options)
+    ? getValuesProps(options)
+    : Object.values(options).reduce(
+        (acc, value) => acc.concat(getValuesProps(value)),
+        []
+      );
+
+  if (typeof value === 'string') {
+    return optionValues.includes(value) ? value : null;
+  } else if (Array.isArray(value)) {
+    return value.filter((item) => optionValues.includes(item));
+  }
+  return null;
 }
 
 export function checkIsValueEmpty(value) {
@@ -127,51 +147,6 @@ export function getMultipleRowSorter(sortList) {
       if (first > second) return direction === 'inc' ? 1 : -1;
     }
   };
-}
-
-export function checkRowIsPassedFiltering(rowObject, filteres, headers) {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
-  const [_, row] = rowObject;
-  for (let i = 0; i < headers.length; i++) {
-    const { headerID, type } = headers[i];
-
-    const filterValue = filteres[headerID];
-    const currentValue = row[headerID];
-
-    if (checkIsValueEmpty(filterValue)) {
-      continue;
-    }
-
-    if (checkIsValueEmpty(currentValue)) {
-      return false;
-    }
-
-    let isPassed;
-    switch (type) {
-      case 'text':
-        isPassed = currentValue
-          .toLowerCase()
-          .includes(filterValue.toLowerCase());
-        break;
-      case 'select':
-        isPassed = filterValue === currentValue;
-        break;
-      case 'multiple-select':
-        isPassed = filterValue.every((current) =>
-          currentValue.includes(current)
-        );
-        break;
-      case 'checkbox':
-        isPassed = filterValue === String(currentValue);
-        break;
-    }
-
-    if (!isPassed) {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 export function getStylesToApply(value, styles) {
@@ -237,6 +212,72 @@ function parseRegExp(str) {
   const [pattern, flags] = str.split('/').slice(1);
   return new RegExp(pattern, flags);
 }
+
 function checkByRegExp(value, regExp) {
   return value.match(parseRegExp(regExp)) !== null;
 }
+
+export const getFilteredTableData = (items, filters, headers) => {
+  // eslint-disable-next-line no-unused-vars
+  return items.filter(([_rowID, row]) => {
+    for (let i = 0; i < headers.length; i++) {
+      const { headerID, type } = headers[i];
+
+      const filterValue = filters[headerID];
+      const currentValue = row[headerID];
+
+      if (checkIsValueEmpty(filterValue)) {
+        continue;
+      }
+
+      if (checkIsValueEmpty(currentValue)) {
+        return false;
+      }
+
+      let isPassed;
+      if (type === 'select') {
+        isPassed = filterValue === currentValue;
+      } else if (type === 'multiple-select') {
+        isPassed = filterValue.every((current) =>
+          currentValue.includes(current)
+        );
+      } else if (type === 'checkbox') {
+        isPassed = filterValue === currentValue;
+      } else if (type === 'link') {
+        const valueList = currentValue.map(({ text, href }) => text ?? href);
+        isPassed = valueList.some((valueItem) =>
+          checkString(valueItem, filterValue)
+        );
+      } else if (
+        checkIsStringOrNumber(currentValue) &&
+        checkIsStringOrNumber(filterValue)
+      ) {
+        isPassed = checkString(currentValue, filterValue);
+      }
+
+      if (!isPassed) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+};
+
+const checkString = (currentValue, filterValue) => {
+  const lowerCaseValue =
+    typeof currentValue === 'string'
+      ? currentValue.toLowerCase()
+      : String(currentValue);
+
+  const lowerCaseFilterValue =
+    typeof filterValue === 'string'
+      ? filterValue.toLowerCase()
+      : String(filterValue);
+
+  return lowerCaseValue.includes(lowerCaseFilterValue);
+};
+
+const checkIsStringOrNumber = (value) => {
+  return typeof value === 'string' || typeof value === 'number';
+};

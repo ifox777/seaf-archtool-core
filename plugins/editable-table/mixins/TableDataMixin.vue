@@ -1,0 +1,239 @@
+<!--
+  Copyright (C) 2023 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
+
+  Contributors:
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+-->
+
+<script>
+  import { DEFAULT_HEADER_ITEM_OPTIONS } from '../lib/const';
+  import { filterValuesByOptions, formatHeaderSelectorOptionList, mergeHeaders } from '../lib/helpers';
+  import {
+    checkEditableHeaderIncludePathProp,
+    checkHasSourceInFnHeader,
+    checkHeadersFormat,
+    checkHeaderType,
+    checkIsHeadersIncludeValueProp,
+    checkIsValidOptionIDPropsInSelectHeaders,
+    checkMultipleSelectValueFormat,
+    checkSelectValueFormat,
+    checkSourceDataFormat,
+    TableError
+  } from '../lib/tableDataValidate';
+
+  export default {
+    props: {
+      profile: {
+        type: Object,
+        required: true
+      },
+      getContent: {
+        type: Function,
+        required: true
+      },
+      putContent: {
+        type: Function,
+        default: null,
+        required: false
+      },
+      pullData: {
+        type: Function,
+        required: true
+      }
+    },
+
+    data() {
+      return {
+        loading: true,
+
+        tableData: {},
+        tableHeaders: [],
+
+        selectedRows: [],
+
+        activeDialog: null,
+
+        tableOptions: {
+          selection: this.profile.selection === true,
+          filtration: this.profile.filtration ?? true,
+          direction: this.profile.direction ?? 'ltr',
+          editable: null,
+          pinned: null,
+          pageSize: this.profile.page_size ?? 20,
+          hasExcelExport: this.profile?.excel_export === undefined ? true : Boolean(this.profile.excel_export)
+        },
+
+        tableLength: null,
+        error: null
+      };
+    },
+
+    methods: {
+      pullProfileData(expression, extraData) {
+        if (!expression) return;
+
+        const requestProfile = { source: expression };
+        let profileOrigin = this.profile.origin;
+
+        if (profileOrigin && extraData) {
+          if (typeof profileOrigin === 'string') {
+            profileOrigin = { [profileOrigin]: profileOrigin };
+          }
+          requestProfile.origin = Object.assign({}, profileOrigin, extraData);
+        } else if (profileOrigin && !extraData) {
+          requestProfile.origin = profileOrigin;
+        } else if (!profileOrigin && extraData) {
+          requestProfile.origin = extraData;
+        }
+
+        return this.pullData(requestProfile, null, this.$attrs.params);
+      },
+
+      async init() {
+        const sourceData = await this.pullData()
+          .catch(({ message }) => {
+            const description = `
+              Произошла ошибка при расчете "source" или "origin":
+              (для отладки воспользуйтесь логом "JSONata error")
+            `;
+            throw new TableError(description, message);
+          });
+
+        checkSourceDataFormat(sourceData);
+
+        const { body: rawTableData, headers: sourceHeaders } = sourceData;
+
+        const mergedHeaders = mergeHeaders(this.profile.headers, sourceHeaders);
+
+        this.tableHeaders = await this.formatTableHeaders(mergedHeaders);
+        this.tableData = this.formatTableData(rawTableData, this.tableHeaders);
+      },
+
+      async formatTableHeaders(rawHeaders) {
+        const queue = [];
+        const formatedHeaders = {};
+
+        checkHeadersFormat(rawHeaders);
+        checkIsHeadersIncludeValueProp(rawHeaders);
+
+        for (let i = 0; i < rawHeaders.length; i++) {
+          const header = rawHeaders[i];
+
+          const formatedHeaderItem = {
+            headerID: header.value,
+            text: header.text ?? header.value,
+            type: header.type ?? DEFAULT_HEADER_ITEM_OPTIONS.type,
+            
+            editable: header.type === 'fn' || header.type === 'upload' || header.type === 'link'
+              ? false
+              : header.editable === true,
+            save: header.save,
+
+            options: header.options,
+            optionID: header.option_id,
+            fn: header.fn,
+
+            styles: {
+              _default: header.style ?? {},
+              ...(header.styles ?? {})
+            },
+            width: Number.parseInt(header.width) ? Number.parseInt(header.width) + 'px' : DEFAULT_HEADER_ITEM_OPTIONS.width,
+            pinned: this.tableOptions.direction === 'ltr' && header.pinned === true,
+
+            sortable: header.sortable === false ? false : true,
+            filterable: this.profile.filtration === false ? false : true
+          };
+
+          if (formatedHeaderItem.filterable && !this.tableOptions.filtration) this.tableOptions.filtration = true;
+          if (formatedHeaderItem.editable && !this.tableOptions.editable) this.tableOptions.editable = true;
+          if (formatedHeaderItem.pinned && !this.tableOptions.pinned) this.tableOptions.pinned = true;
+
+          checkEditableHeaderIncludePathProp(formatedHeaderItem);
+          checkHeaderType(formatedHeaderItem.type, formatedHeaderItem.headerID);
+
+          if (formatedHeaderItem.type === 'select' || formatedHeaderItem.type === 'multiple-select') {
+            if (typeof formatedHeaderItem?.options === 'string') {
+              formatedHeaderItem.options = await this.pullProfileData(formatedHeaderItem.options)
+                .catch(({ message }) => {
+                  throw new TableError(`Ошибка вычислении "options" для колонки ${formatedHeaderItem.headerID}:`, message);
+                });
+            }
+
+            formatedHeaderItem.options = formatHeaderSelectorOptionList(formatedHeaderItem.options, formatedHeaderItem.headerID);
+
+            if (!Array.isArray(formatedHeaderItem.options)) {
+              checkIsValidOptionIDPropsInSelectHeaders(formatedHeaderItem.optionID, formatedHeaderItem.headerID, rawHeaders);
+            }
+
+          } else if (formatedHeaderItem.type === 'fn') {
+            checkHasSourceInFnHeader(formatedHeaderItem);
+          }
+
+          queue.push(formatedHeaderItem.headerID);
+          formatedHeaders[formatedHeaderItem.headerID] = formatedHeaderItem;
+        }
+
+        return { queue, headers: formatedHeaders };
+      },
+
+      formatTableData(rawTableData, tableHeaders) {
+        const { headers } = tableHeaders;
+        const dataTable = {};
+
+        for (let rowID in rawTableData) {
+          const row = rawTableData[rowID];
+
+          if (dataTable[rowID] === undefined) {
+            dataTable[rowID] = {};
+          }
+
+          for (let headerID in headers) {
+            const { type } = headers[headerID];
+
+            if (type === 'checkbox') {
+              dataTable[rowID][headerID] = !!row[headerID];
+              continue;
+            } else if (type === 'link' && row[headerID]) {
+              let formatedLink;
+              if (typeof row[headerID] === 'string') {
+                formatedLink = [{ href: row[headerID], text: row[headerID] }];
+              } else if (Array.isArray(row[headerID])) {
+                formatedLink = row[headerID];
+              } else if (typeof row[headerID] === 'object') {
+                formatedLink = [row[headerID]];
+              }
+              dataTable[rowID][headerID] = formatedLink;
+              continue;
+            } else if (type === 'select' || type === 'multiple-select') {
+              type === 'select'
+                ? checkSelectValueFormat(row[headerID], rowID, headerID)
+                : checkMultipleSelectValueFormat(row[headerID], rowID, headerID);
+
+              const options = headers[headerID].options;
+              row[headerID] = filterValuesByOptions(row[headerID], options);
+            }
+
+            dataTable[rowID][headerID] = row[headerID] ?? null;
+          }
+        }
+        return dataTable;
+      }
+
+    }
+  };
+</script>

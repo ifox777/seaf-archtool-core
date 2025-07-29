@@ -17,7 +17,7 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
 
   Contributors:
-      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 -->
 
 <template>
@@ -55,9 +55,9 @@
     },
     computed: {
       hasError() {
-        for(let i = 0; i < this.rules.length; i++) {
+        for (let i = 0; i < this.rules.length; i++) {
           const rule = this.rules[i];
-          if(!(rule(this.value) === true)) {
+          if (!(rule(this.value) === true)) {
             return true;
           }
         }
@@ -84,7 +84,7 @@
   gap: 8px;
 }
 
-.card__input {
+.input {
   min-height: 72px;
   max-height: 600px;
 }

@@ -20,7 +20,19 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
 */
 
-export const SELECT_CHECKBOX_OPTIONS = [
-  { value: true, text: 'Да' },
-  { value: false, text: 'Нет' }
+export const SELECT_ROW_WIDTH = '45px';
+
+export const HEADER_TYPES = [
+  'text',
+  'select',
+  'multiple-select',
+  'checkbox',
+  'link',
+  'fn'
 ];
+
+export const DEFAULT_HEADER_ITEM_OPTIONS = {
+  optionsListSize: 16,
+  type: 'text',
+  width: 'auto'
+};

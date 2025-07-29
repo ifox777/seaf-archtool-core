@@ -17,28 +17,28 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
 
   Contributors:
-      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 -->
 
 <template>
-  <div class="content-container" v-bind:style="stylesToApply">
+  <div>
     <template v-if="typeof value === 'string'">
-      <d-c-link v-bind:href="value"> {{ value }} </d-c-link>
+      <d-c-link v-bind:href="value" v-bind:style="stylesToApply"> {{ value }} </d-c-link>
     </template>
-    <div v-for="(link, ind) in value" v-else-if="Array.isArray(value)" v-bind:key="ind">
-      <d-c-link v-bind:href="link.href">
+    <div v-else-if="Array.isArray(value)" class="link-list">
+      <d-c-link v-for="(link, ind) in value" v-bind:key="ind" v-bind:href="link.href" v-bind:style="stylesToApply[ind]">
         {{ link.text || link.href }}
       </d-c-link>
     </div>
     <template v-else-if="Boolean(value) && typeof value === 'object'">
-      <d-c-link v-bind:href="value.href"> {{ value.text || value.href }} </d-c-link>
+      <d-c-link v-bind:href="value.href" v-bind:style="stylesToApply"> {{ value.text || value.href }} </d-c-link>
     </template>
   </div>
 </template>
 
 <script>
   import DCLink from '@front/components/Controls/DCLink.vue';
-  import { getStylesToApply } from '../../lib/helpers';
+  import { getStylesToApply } from '../../../lib/helpers';
 
   export default {
     components: {
@@ -48,7 +48,7 @@
       value: {
         type: [String, Array, Object],
         required: false,
-        default: () => ''
+        default: ''
       },
       styles: {
         type: Object,
@@ -58,9 +58,26 @@
 
     computed: {
       stylesToApply() {
-        const styles = getStylesToApply(this.value, this.styles);
-        return styles;
+        if (Array.isArray(this.value)) {
+          return this.value.map(({ href }) => getStylesToApply(href, this.styles));
+        } else if (this.value && typeof this.value === 'object') {
+          return getStylesToApply(this.value?.href, this.styles);
+        } else {
+          return getStylesToApply(this.value, this.styles);
+        }
       }
     }
   };
 </script>
+
+<style scoped>
+.link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.link-list :nth-child(n) {
+  width: fit-content;
+} 
+</style>

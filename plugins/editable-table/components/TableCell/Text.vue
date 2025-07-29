@@ -22,8 +22,8 @@
 
 <template>
   <div
-    class="content-container"
-    v-bind:style="stylesToApply">
+    v-bind:style="stylesToApply"
+    class="text-cell">
     {{ value }}
   </div>
 </template>
@@ -46,8 +46,7 @@
 
     computed: {
       stylesToApply() {
-        const styles = getStylesToApply(this.value, this.styles);
-        return styles;
+        return getStylesToApply(this.value, this.styles);
       }
     }
 
@@ -55,5 +54,7 @@
 </script>
 
 <style scoped>
-
+.text-cell {
+  white-space: pre-wrap;
+}
 </style>
