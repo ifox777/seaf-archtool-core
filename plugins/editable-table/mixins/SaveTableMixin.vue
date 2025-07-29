@@ -125,7 +125,6 @@
               const FILE_DATA_NAME = 'file';
               const TABLE_DATA_NAME = 'table';
               const FULL_TABLE_DATA_NAME = 'full_table';
-              const SOURCE_TABLE_DATA_NAME = 'source';
 
               const slicedTableData = Object.assign({}, ...this.mergeDataTable(pathList.map((path) => ({ [path]: undefined }))));
               this.mergeDataTable(slicedTableData);
@@ -134,8 +133,7 @@
 
                 const extraData = {
                   [TABLE_DATA_NAME]: slicedTableData[path],
-                  [FULL_TABLE_DATA_NAME]: this.tableData,
-                  [SOURCE_TABLE_DATA_NAME]: this.sourceData
+                  [FULL_TABLE_DATA_NAME]: this.tableData
                 };
 
                 if (slicedData[path]) {
