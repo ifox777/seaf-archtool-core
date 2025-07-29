@@ -19,7 +19,7 @@
 #    Vladislav Markin, Sber - 2023
 
 docs:
-  dochub.charts.examples.bar:
+  archtool.charts.examples.bar:
     description: Пример использования Столбиковой диаграммы
     author: V.Markin
     type: chart-bar
@@ -37,11 +37,11 @@ docs:
       - ноябрь
       - декабрь
     height: 800
-    origin: dochub.charts.examples.bar
+    origin: archtool.charts.examples.bar
     source: ($)
 
 datasets:
-  dochub.charts.examples.bar:
+  archtool.charts.examples.bar:
     source: >
       (
         {

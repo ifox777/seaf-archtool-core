@@ -29,7 +29,7 @@ imports:
   - charts-scatter.yaml
 
 docs:
-  dochub.charts.examples.common:
+  archtool.charts.examples.common:
     description: Общий подход настройки диаграммы
     author: V.Markin
     # тип диаграммы
