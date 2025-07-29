@@ -26,6 +26,7 @@
       v-if="tableOptions.editable"
       tooltip="Сохранить"
       icon-type="save"
+      v-bind:focused="tableOptions.hasChange"
       v-on:click="handleClick(actions.saveTable)" />
 
     <action-button

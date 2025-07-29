@@ -109,8 +109,8 @@
       },
 
       async saveTableToFiles() {
-        // this.stopCaching(); // todo
-        // this.clearCache();  // todo
+        this.stopCaching();
+        this.clearCache();
 
         this.isDialogOpen = true;
 

@@ -65,7 +65,7 @@
   import SaveTableMixin from './mixins/SaveTableMixin.vue';
   import Dialog from './components/Dialog/Dialog.vue';
   import Loader from './components/Loader/Loader.vue';
-  // import CacheMixin from './mixins/CacheMixin.vue';
+  import CacheMixin from './mixins/CacheMixin.vue';
 
   import exportToExcel from '@front/helpers/exportToExcel';
 
@@ -80,22 +80,23 @@
     },
     mixins: [
       TableDataMixin,
-      SaveTableMixin
-    //  CacheMixin
+      SaveTableMixin,
+      CacheMixin
     ],
 
     mounted() {
-      // this.tableOptions.editable && this.startCaching();
-
       this.loading = true;
       this.init()
-        .then(() => this.tableHeaders = this.tableHeaders.headers)
+        .then(() => {
+          this.tableHeaders = this.tableHeaders.headers;
+          this.tableOptions.editable && this.startCaching();
+        })
         .catch((err) => this.error = err)
         .finally(() => this.loading = false);
     },
 
     beforeDestroy() {
-    // this.stopCaching();
+      this.stopCaching();
     },
 
     methods: {
@@ -202,6 +203,7 @@
   --color-gray: rgba(134, 134, 134);
   --color-gray-dark: rgb(205, 205, 205);
   --color-red: red;
+  --color-red-light: rgb(255, 115, 115);
 
   --color-primary: var(--color-green-dark);
   --color-bg-header: var(--color-green-dark);
@@ -216,6 +218,7 @@
   --color-border: var(--color-gray-dark);
   --color-warning: var(--color-red);
   --color-notification: var(--color-white-dark);
+  --color-focus-animation: var(--color-red-light);
 
   font-size: 14px;
 }

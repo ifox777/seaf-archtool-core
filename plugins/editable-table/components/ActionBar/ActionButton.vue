@@ -23,7 +23,7 @@
 <template>
   <v-tooltip bottom v-bind="$attrs" class="wrapper">
     <template #activator="{ on, attrs }">
-      <button class="button" v-bind="attrs" v-bind:disabled="disabled" v-on="on" v-on:click="$emit('click')">
+      <button class="button" v-bind:class="{'focused': focused}" v-bind="attrs" v-bind:disabled="disabled" v-on="on" v-on:click="$emit('click')">
         <icon class="icon" v-bind:type="iconType" size="24" />
       </button>
     </template>
@@ -49,6 +49,11 @@
       iconType: {
         type: String,
         required: true
+      },
+      focused: {
+        type: Boolean,
+        required: false,
+        default: false
       }
     }
   };
@@ -75,5 +80,4 @@
 .icon {
   color: inherit;
 }
-
 </style>

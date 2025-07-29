@@ -61,7 +61,7 @@
       return {
         loading: true,
 
-        tableData: {},
+        tableData: null,
         tableHeaders: [],
 
         selectedRows: [],
@@ -75,12 +75,24 @@
           editable: null,
           pinned: null,
           pageSize: this.profile.page_size ?? 20,
-          hasExcelExport: this.profile?.excel_export === undefined ? true : Boolean(this.profile.excel_export)
+          hasExcelExport: this.profile?.excel_export === undefined ? true : Boolean(this.profile.excel_export),
+          hasChange: false
         },
 
         tableLength: null,
         error: null
       };
+    },
+
+    watch: {
+      tableData: {
+        handler(newValue, oldValue) {
+          if(oldValue && !this.tableOptions.hasChange) {
+            this.tableOptions.hasChange = true;
+          }
+        },
+        deep: true
+      }
     },
 
     methods: {
@@ -121,7 +133,11 @@
         const mergedHeaders = mergeHeaders(this.profile.headers, sourceHeaders);
 
         this.tableHeaders = await this.formatTableHeaders(mergedHeaders);
-        this.tableData = this.formatTableData(rawTableData, this.tableHeaders);
+
+        const cache = this.getFromCache();
+        this.tableData = cache 
+          ? cache 
+          : this.formatTableData(rawTableData, this.tableHeaders);
       },
 
       async formatTableHeaders(rawHeaders) {

@@ -371,6 +371,7 @@ export default {
 
             const reloadSourceAll = (data) => {
                 if (data) {
+                  sessionStorage.clear();
 
                   if (env.isPlugin()) {
                     window.$PAPI.invalidateCache();
