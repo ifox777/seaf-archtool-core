@@ -55,7 +55,7 @@ function onLoad(ctx) {
     );
   } else {
     const link = document.createElement('a');
-    link.download = `${this.document}.xls`;
+    link.download = `${ctx.worksheet}.xls`;
     link.href =
       'data:application/vnd.ms-excel;base64,' + base64(format(template, ctx));
     link.click();

@@ -149,7 +149,7 @@
         this.sourceRefresh().finally(() => this.isReady = true);
       },
       handleExportToExcel() {
-        exportToExcel(this.headers, this.source.dataset, this.document);
+        exportToExcel(this.headers, this.source.dataset, this.document || this.id);
       },
       rowFields(row) {
         const result = this.headers.map((column) => {
