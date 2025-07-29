@@ -20,7 +20,7 @@
 
 
 docs:
-  dochub.charts.examples.doughnut:
+  archtool.charts.examples.doughnut:
     description: Пример использования Кольцевой диаграммы
     author: V.Markin
     type: chart-doughnut

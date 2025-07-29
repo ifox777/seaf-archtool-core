@@ -19,7 +19,7 @@
 #    Vladislav Markin, Sber - 2023
 
 docs:
-  dochub.charts.examples.line:
+  archtool.charts.examples.line:
     description: Пример использования Линейной диаграммы
     author: V.Markin
     type: chart-line

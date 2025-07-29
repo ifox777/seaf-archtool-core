@@ -19,7 +19,7 @@
 #    Vladislav Markin, Sber - 2023
 
 docs:
-  dochub.charts.examples.pie:
+  archtool.charts.examples.pie:
     description: Пример использования Круговой диаграммы
     author: V.Markin
     type: chart-pie
