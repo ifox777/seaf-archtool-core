@@ -191,7 +191,7 @@ export default (app) => {
         let storageManifest = app.storage.manifest;
 
         if (isRolesMode()) {
-            key.roleId = req.userProfile.roleId
+            key.roleId = req.userProfile?.roleId;
             storageManifest = app.storage.manifests[key.roleId];
         }
 
