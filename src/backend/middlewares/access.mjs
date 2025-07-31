@@ -58,6 +58,11 @@ export default (app) => {
                     logger.log(`User info retrieve error: ${e.message}`, LOG_TAG, 'warn');
                 }
 
+            } else {
+                req.userProfile = {
+                    userName: 'default',
+                    roleId: 'default'
+                };
             }
         }
         next();
