@@ -29,7 +29,8 @@ import {
   getImportsDifferences,
   getStorePath
 } from './helpers.mjs';
-import {extractFrontmatter} from "@global/manifest/tools/yamlHeader.mjs";
+import {extractFrontmatter} from '@global/manifest/tools/yamlHeader.mjs';
+import { validateManifestData } from './manifestValidator.mjs';
 
 class PackageError extends Error {
   constructor(uri, message) {
@@ -143,6 +144,7 @@ export class Parser {
           }
 
           if (data) {
+            validateManifestData(data);
             res(data);
           } else {
             throw new SyntaxError('Файл пустой или содержит ошибку в манифесте');
