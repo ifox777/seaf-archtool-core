@@ -107,12 +107,18 @@
             .then( () => this.getContent(this.profile.template) )
             // Если все хорошо, рендерим HTML "как есть"
             .then((response) => {
+              let responseData = response.data;
+              // Если была применена PAPI мидлвара, то мы получим буфер вместо svg разметки.
+              // Преобразуем его обратно в строку.
+              if (response.data instanceof Uint8Array) {
+                responseData = new TextDecoder().decode(response.data);
+              }
               if (this.params.check) {
                 this.showData = false;
-                this.checkTemplate(response.data, this.data);
+                this.checkTemplate(responseData, this.data);
               } else {
                 this.showData = true;
-                this.content = mustache.render(response.data, this.data);
+                this.content = mustache.render(responseData, this.data);
               }
             })
             // Если что-то пошло не так, генерируем HTML с ошибкой
