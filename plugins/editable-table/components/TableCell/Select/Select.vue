@@ -205,9 +205,8 @@
 }
 
 .dropdown {
-  position: absolute;
-  top: 14px;
-  right: 4px;
+  margin-top: 12px;
+  position: fixed;
   z-index: 10;
   max-width: 600px;
 }
