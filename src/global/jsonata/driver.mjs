@@ -106,8 +106,16 @@ function jsonSchema(schema) {
         return validator.errors
             .map((err) => {
                 // убираем из ответа verbose инфу, т.к. она не нужна
+                let attrInfo = {};
+                try {
+                    attrInfo = __getAttrInfoByError(err, schema);
+                } catch (e) {
+                    // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219,
+                    //      пока игнорируем, отработает jsonata функция поиска
+                    // console.error(e);
+                }
                 return {
-                    attrInfo: __getAttrInfoByError(err, schema),
+                    attrInfo: attrInfo,
                     instancePath: err.instancePath,
                     schemaPath: err.schemaPath,
                     keyword: err.keyword,
