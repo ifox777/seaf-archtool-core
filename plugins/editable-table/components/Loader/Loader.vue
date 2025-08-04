@@ -22,23 +22,49 @@
 
 <template>
   <div class="loader">
-    <spinner />
+    <v-progress-circular v-bind:value="65" color="teal" class="spinner" />
+    <h3 class="title">
+      Загрузка:
+      {{ tableName }}
+    </h3>
   </div>
 </template>
 
 <script>
-  import Spinner from '@front/components/Controls/Spinner.vue';
   export default {
-    components: { Spinner }
+    props: {
+      tableName: {
+        type: String,
+        required: true
+      }
+    }
   };
 </script>
 
 <style scoped>
 .loader {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-height: 80px;
   position: relative;
+}
+
+.title {
+  color: var(--color-primary);
+}
+
+@keyframes loading {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  animation-name: loading;
+  animation-iteration-count: infinite;
+  animation-duration: 1.3s;
+  animation-timing-function: ease-in-out;
 }
 </style>

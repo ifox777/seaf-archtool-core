@@ -22,7 +22,7 @@
 
 <template>
   <div class="plugin">
-    <loader v-if="loading" />
+    <loader v-if="loading" v-bind:table-name="tableName" />
 
     <error-block v-else-if="error" v-bind:error="error" />
     
@@ -86,13 +86,15 @@
 
     mounted() {
       this.loading = true;
-      this.init()
-        .then(() => {
-          this.tableHeaders = this.tableHeaders.headers;
-          this.tableOptions.editable && this.startCaching();
-        })
-        .catch((err) => this.error = err)
-        .finally(() => this.loading = false);
+      setTimeout(() => {
+        this.init()
+          .then(() => {
+            this.tableHeaders = this.tableHeaders.headers;
+            this.tableOptions.editable && this.startCaching();
+          })
+          .catch((err) => this.error = err)
+          .finally(() => this.loading = false);
+      }, 100);
     },
 
     beforeDestroy() {

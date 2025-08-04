@@ -84,6 +84,17 @@
       };
     },
 
+    computed: {
+      tableName() {
+        try {
+          const path = this.profile.$base.split('/');
+          return path.at(-1);
+        } catch {
+          return 'editable-table';
+        }
+      }
+    },
+
     watch: {
       tableData: {
         handler(newValue, oldValue) {
