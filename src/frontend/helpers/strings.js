@@ -18,10 +18,11 @@
 
   Contributors:
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 */
 
 export function Base64ToUTF8(base64) {
-  return decodeURIComponent(global.atob(base64).split('').map(function(c) {
+  return decodeURIComponent(atob(base64).split('').map(function(c) {
     return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
   }).join(''));
 }
@@ -39,7 +40,7 @@ export function Base64URLToUTF8(base64url) {
     default: throw new Error(`Illegal base64 safe url string: ${base64url}`);
   }
 
-  return decodeURIComponent(global.atob(base64).split('').map(function(c) {
+  return decodeURIComponent(atob(base64).split('').map(function(c) {
     return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
   }).join(''));
 }
