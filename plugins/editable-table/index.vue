@@ -21,7 +21,7 @@
 -->
 
 <template>
-  <div class="plugin">
+  <div class="editable-table-plugin">
     <loader v-if="loading" v-bind:table-name="tableName" />
 
     <error-block v-else-if="error" v-bind:error="error" />
@@ -197,7 +197,7 @@
 </script>
 
 <style scoped>
-.plugin {
+.editable-table-plugin {
   --color-green-dark: rgb(0, 117, 93);
   --color-white: white;
   --color-white-dark: #eee;
