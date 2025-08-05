@@ -13,10 +13,6 @@
     * ./tsconfig.json - 2023 - contributor
     * ./.eslintrc.json - 2023 - contributor
     * ./eslintignore - 2022, 2023 - maintainer, contributor
-* project building
-    * ./uppml.sh - 2022 - maintainer, contributor
-    * ./Dockerfile - 2022, 2023 - contributor
-    * ./docker-compose.yaml - 2022 - contributor
 * assets
     * ./src/assets/c4model_dsl.txt - 2021, 2022 - contributor
     * ./src/assets/plantuml_dsl.txt - 2021, 2022 - maintainer, contributor
@@ -139,18 +135,6 @@
 * project configuration
     * ./.gitignore - 2022 - contributor
     * ./CONTRIBUTING.md - 2022 - maintainer, contributor
-* project building
-    * ./Dockerfile - 2021, 2022 - maintainer, contributor
-    * ./docker-compose.yaml - 2021, 2022 - maintainer, contributor
-    * ./.dockerignore - 2021, 2022 - maintainer, contributor
-    * ./.github/workflows/build.yml - 2021 - maintainer, contributor
-
-#### Nikolaj Benner, Sber
-* project building
-    * ./Dockerfile - 2023 - contributor
-    * ./docker-compose.yaml - 2023 - contributor
-    * ./.dockerignore - 2023 - contributor
-    * ./.github/workflows/build.yml - 2023 - contributor
 
 #### Vladislav Nefedov, Sber
 * core modules

@@ -11,6 +11,7 @@ declare var DochubVsCodeExt: {
   settings: {
     isEnterprise: boolean,    // Признак использования фронта в плагине как Enterprise портала
     enterpriseServer?: string,
+    pluginVersion?: string,
     render: {
       external: boolean,
       mode: string,
@@ -24,6 +25,9 @@ declare var DochubVsCodeExt: {
     };
     gigachatCredential: string;
     gigachatScope: string;
+    gigachatDefaultModel: string;
+    gigachatTimeout: number;
+    additionalEnv: string;
   }
 };
 
@@ -34,6 +38,7 @@ declare var DocHubIDEACodeExt: {
     [x: string]: {};
     isEnterprise: boolean,    // Признак использования фронта в плагине как Enterprise портала
     enterpriseServer?: string,
+    pluginVersion?: string,
     render: {
       external: boolean,      // Признак рендера на внешнем сервере
       mode: string,           // Режим рендера ELK / Smetana / GraphVis
@@ -47,8 +52,17 @@ declare var DocHubIDEACodeExt: {
     };
     gigachatCredential: string;
     gigachatScope: string;
+    gigachatDefaultModel: string;
+    gigachatTimeout: number;
+    additionalEnv: string; // Строка с любыми env для переопределения, когда не делаем отдельную настройку, но оставляем возможность поменять значение
   }
 };
+
+// В additionalEnv храним переопределение env переменных, такое временное хранилище для любых переменных,
+// пока им не выделено отдельная переменная в DocHubIDEACodeExt или DochubVsCodeExt.
+// Тут хранятся ключ-значение переданные из настроек IDE
+// eslint-disable-next-line no-var
+declare var additionalIdeEnv: Record<string, string>;
 
 declare const vscode: {
   postMessage: ({
@@ -61,3 +75,8 @@ declare const vscode: {
 };
 
 interface Window { $PAPI: any; }
+
+/**
+ * Версия приложения взятая из package.json
+ */
+declare const __APP_VERSION__: string;

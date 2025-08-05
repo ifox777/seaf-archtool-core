@@ -32,6 +32,7 @@
       R.Piontik <r.piontik@mail.ru> - 2023
       R.Piontik <r.piontik@mail.ru> - 2022
       R.Piontik <r.piontik@mail.ru> - 2021
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 -->
 
 <template>
@@ -114,15 +115,17 @@
 
         // Определяем форматирование объекта
         const alt = this.alt || '';
-        switch(alt.substr(0,1)) {
+        switch(alt.substring(0,1)) {
           case '<':
             result.float = 'left';
-            result.alt = alt.substr(1);
+            result.alt = alt.substring(1);
             break;
           case '>':
             result.float = 'right';
-            result.alt = alt.substr(1);
+            result.alt = alt.substring(1);
             break;
+          default:
+            result.alt = alt;
         }
         return result;
       },

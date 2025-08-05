@@ -22,9 +22,9 @@ export default class ChatServiceProxy implements ChatService {
       sessionId
     };
     const response = await fetch(env.backendURL + '/new/chat/start', {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify(data)
     });
@@ -40,9 +40,9 @@ export default class ChatServiceProxy implements ChatService {
       sessionId
     };
     const response = await fetch(env.backendURL + '/new/chat/message', {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify(data)
     });
@@ -64,9 +64,9 @@ export default class ChatServiceProxy implements ChatService {
       sessionId
     };
     const response = await fetch(env.backendURL + '/new/chat/end', {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify(data)
     });

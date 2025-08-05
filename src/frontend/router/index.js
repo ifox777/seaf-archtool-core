@@ -34,7 +34,7 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
 */
-
+import { v4 as uuidv4 } from 'uuid';
 import Vue from 'vue';
 import Router from 'vue-router';
 import cookie from 'vue-cookie';
@@ -43,6 +43,12 @@ import gateway from '@idea/gateway';
 import env from '@front/helpers/env';
 
 import appRoutes from './routes';
+
+import {
+  PAGE_FROM_PATH_SESSION_STORE_KEY,
+  PAGE_TO_PATH_SESSION_STORE_KEY,
+  PAGE_LOAD_START_SESSION_STORE_KEY, ROUTE_UID_SESSION_STORE_KEY
+} from '@front/clickstream/clickstream';
 
 Vue.use(Router);
 
@@ -102,6 +108,14 @@ if (!env.isPlugin()) {
 }
 
 const router = new Router(rConfig);
+
+router.beforeEach((to, from, next) => {
+  sessionStorage.setItem(PAGE_LOAD_START_SESSION_STORE_KEY, Date.now().toString());
+  sessionStorage.setItem(PAGE_FROM_PATH_SESSION_STORE_KEY, from.fullPath || 'direct'); // если прямой заход
+  sessionStorage.setItem(PAGE_TO_PATH_SESSION_STORE_KEY, to.fullPath);
+  sessionStorage.setItem(ROUTE_UID_SESSION_STORE_KEY, uuidv4());
+  next();
+});
 
 gateway.appendListener('navigate/component', (data) => {
 	router.push({ path: `/architect/components/${Object.keys(data)[0]}`});

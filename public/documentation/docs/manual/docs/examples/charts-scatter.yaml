@@ -20,15 +20,15 @@
 
 
 docs:
-  dochub.charts.examples.scatter:
+  archtool.charts.examples.scatter:
     description: Пример использования Точечной диаграммы
     author: V.Markin
     type: chart-scatter
-    origin: dochub.charts.examples.scatter
+    origin: archtool.charts.examples.scatter
     source: ($)
 
 datasets:
-  dochub.charts.examples.scatter:
+  archtool.charts.examples.scatter:
     source: >
       (
         {

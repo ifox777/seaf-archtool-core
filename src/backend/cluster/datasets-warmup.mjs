@@ -23,7 +23,8 @@
 
 import datasets from '../helpers/datasets.mjs';
 import { logger } from '../utils/logger/index.mjs';
-import recalculateDatasets from '../../global/datasets/recalculate-datasets.mjs';
+import recalculateDatasets from '@global/datasets/recalculate-datasets.mjs';
+import {isRolesMode} from '@back/utils/roles.mjs';
 
 const LOG_TAG = 'datasets-warmup';
 
@@ -32,7 +33,7 @@ export default async function(app) {
     logger.log('Datasets cache warm up started', LOG_TAG, 'info');
 
     const datasetsForApp = datasets(app);
-    const problems = await recalculateDatasets(app.storage.manifest, datasetsForApp, logger);
+    const problems = await recalculateDatasets(isRolesMode() ? app.storage.manifests.origin : app.storage.manifest, datasetsForApp, logger);
     if (problems.items.length > 0) app.storage.problems.push(problems);
 
     logger.log('Datasets cache warm up finished', LOG_TAG, 'info');

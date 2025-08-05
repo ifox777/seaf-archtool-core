@@ -32,6 +32,7 @@
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2024
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 -->
 
 <template>
@@ -74,6 +75,9 @@
   import Spinner from '@front/components/Controls/Spinner.vue';
   import env from '@front/helpers/env';
   import sanitizeUrl from '@global/helpers/sanitizeUrl.mjs';
+  import {extractFrontmatter} from "@global/manifest/tools/yamlHeader.mjs";
+  import {pageEventRegDoc, waitNextDoc} from '@front/clickstream/pageEvent.ts';
+  import consts from "@front/consts.js";
 
   export default {
     name: 'DocMarkdown',
@@ -166,10 +170,16 @@
         return false;
       },
       rendered(outHtml) {
+        let docCount = 0; // счетчик количества сработавших replace, нужен ниже
         // Парсим ссылки на объекты DocHub
-        const result = outHtml.replace(/<img /g, '<dochub-object :baseURI="baseURI" :inline="true" ')
+        const result = outHtml.replace(/<img /g, () => { docCount++; return '<dochub-object :baseURI="baseURI" :inline="true" ';})
           .replace(/\{\{/g, '<span v-pre>{{</span>')
           .replace(/\}\}/g, '<span v-pre>}}</span>');
+        // если replace сработал хоть 1 раз, значит будет подгрузка вложенных документов
+        // и надо подождать их перед отправкой события загрузки страница
+        if (docCount > 0) {
+          waitNextDoc(consts.clickstream.MARKDOWN_WAIT_SUBDOC_RENDER_MS);
+        }
         if (this.outHTML != result) {
           this.showDocument = false;
           this.outHTML = result;
@@ -211,6 +221,7 @@
         this.outHTML = null;
         this.showDocument = false;
         this.toc = '';
+        pageEventRegDoc();
         this.sourceRefresh().then(() => {
           requests.request(this.currentURL).then(({ data }) => {
             let content = null;
@@ -219,8 +230,11 @@
               content = 'Здесь пусто :(';
             else if (this.isTemplate) {
               content = mustache.render(data, this.source.dataset);
-            } else
+            } else {
               content = data;
+            }
+            // Извлекаем документ отделяя от метаданных если они есть
+            content = extractFrontmatter(content).content;
             this.markdown = this.prepareMarkdown(content);
           }).catch((e) => {
             this.error = e;
@@ -243,7 +257,7 @@
 }
 
 .dochub-object {
-  margin-top: 12px 24px;
+  margin-top: 12px;
   margin-bottom: 24px;
 }
 .space {

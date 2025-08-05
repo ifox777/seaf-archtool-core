@@ -30,8 +30,42 @@
       R.Piontik <r.piontik@mail.ru> - 2023
 */
 
-import cors from 'cors';
+import {getCurrentRoleId, isRolesMode} from '@back/utils/roles.mjs';
+import {logger} from '@back/utils/logger/index.mjs';
+import {KJUR} from 'jsrsasign';
+
+const LOG_TAG = 'role-access';
 
 export default (app) => {
-    app.use(cors());
+    app.use(async(req, res, next) => {
+        logger.log(`Headers: ${JSON.stringify(req.headers, null, 2)}`, LOG_TAG, 'debug');
+
+        if (isRolesMode()) {
+            const jwt = req.headers?.authorization?.slice('Bearer '.length);
+            if (!!jwt && typeof jwt === 'string' && !jwt.includes('undefined')) {
+                try {
+                    if (KJUR.jws.JWS.verifyJWT(jwt, process.env.VUE_APP_DOCHUB_AUTH_PUBLIC_KEY, {alg: ['RS256']})) {
+                        const parsedJWT = KJUR.jws.JWS.parse(jwt);
+                        logger.log(`Parsed JWT: ${JSON.stringify(parsedJWT, null, 2)}`, LOG_TAG, 'debug');
+                        req.userProfile = {
+                            userName: parsedJWT?.payloadObj.preferred_username,
+                            roleId: await getCurrentRoleId(parsedJWT?.payloadObj?.realm_access?.roles || [])
+                        };
+                    } else {
+                        logger.log(`JWT signature is not verified. JWT: ${JSON.stringify(jwt)}`, LOG_TAG, 'warn');
+                    }
+                } catch (e) {
+                    logger.log(`User info retrieve error: ${e.message}`, LOG_TAG, 'warn');
+                }
+            }
+
+            if (!req.userProfile){
+                req.userProfile = {
+                    userName: 'default',
+                    roleId: 'default'
+                };
+            }
+        }
+        next();
+    });
 };

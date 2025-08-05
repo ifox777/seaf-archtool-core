@@ -32,6 +32,7 @@
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2024
       Nikolay Temnyakov <temnjakovn@gmail.com>, Sber - 2025
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 -->
 
 <template>
@@ -53,12 +54,13 @@
               hide-details
               clearable
               v-bind:items="origins"
-              label="origin"
+              v-bind:label="originLabel"
               title="Базовый источник данных"
               item-text="id"
               item-value="id"
               prepend-icon="mdi-semantic-web"
-              single-line>
+              single-line
+              v-on:change="clearOriginMap">
               <template #selection="data">
                 <v-chip
                   close
@@ -122,6 +124,7 @@
 <script>
   import cookie from 'vue-cookie';
   import env from '@front/helpers/env';
+  import yaml from 'yaml';
 
   import query from '@front/manifest/query';
   import datasets from '@front/helpers/datasets';
@@ -156,6 +159,8 @@
         selectedLog: 0,
         autoExec: cookie.get(COOKIE_NAME_AUTOEXEC) === 'false' ? false : true,
         origin: null,   // Выбранный базовый источник
+        //TODO: нужно в целом уйти от выборки массива к мапе в ориджинах
+        originMap: null,
         origins: [],    // Список доступных источников данных
         logHeaders: [
           {
@@ -187,6 +192,9 @@
       },
       isLoading() {
         return this.$store.state.isReloading;
+      },
+      originLabel() {
+        return this.originMap ? 'Origin вычислен в IDE' : 'origin';
       }
     },
     watch: {
@@ -227,10 +235,15 @@
     methods: {
       deleteOrigin(originId) {
         this.origin = this.origin.filter(id => id !== originId);
+        this.originMap = null;
       },
       clearOrigin() {
         this.origin = null;
+        this.originMap = null;
         this.doAutoExecute();
+      },
+      clearOriginMap() {
+        this.originMap = null;
       },
       refreshOrigins() {
         const pipe = query.expression(`([(datasets.$spread().{
@@ -247,19 +260,30 @@
         if (!src) return;
 
         const srcSplitPos = src.search(':');
+        const sourceSplitPos = src.indexOf(':', srcSplitPos + 1);
         const jType = src.substring(0, srcSplitPos);
-        const jSource = src.substring(srcSplitPos + 1);
+        const jSource = sourceSplitPos !== -1 ? src.substring(sourceSplitPos + 1) : '';
 
         if (jType === 'file' || jType === 'selection' || jType === 'element') {
           this.query = Base64URLToUTF8(jSource);
-          this.origin = null;
           this.$refs.editor.model.setValue(this.query);
         } else if (jType === 'source') {
-          this.query = `$eval(${jSource}.source)`;
-          query.expression(jSource).evaluate().then((data) => {
-            this.origin = data.origin;
-          });
-          this.$refs.editor.model.setValue(this.query);
+          try {
+            const data = Object.values(yaml.parse(Base64URLToUTF8(jSource)))[0];
+            this.originMap = data.origin;
+            if (!this.originMap) {
+              this.origin = [];
+            } else if (typeof this.originMap === 'string') {
+              this.origin = [this.originMap];
+            } else if (typeof this.originMap === 'object' && !Array.isArray(this.originMap)) {
+              this.origin = [];
+            }
+            this.query = data.source;
+            this.$refs.editor.model.setValue(this.query);
+          } catch (e) {
+            // eslint-disable-next-line no-console
+            console.error(`Error of parsing data from IDE (source request) ${e}`);
+          }
         }
       },
       logOnClick(item) {
@@ -267,6 +291,7 @@
       },
       log(value, tag) {
         if (!this.jsonata) {
+          // eslint-disable-next-line no-console
           console.error(`this.log has been invoked but this.jsonata is ${this.jsonata}`);
           return value;
         }
@@ -311,19 +336,55 @@
       onExecute(force) {
         this.observer && clearTimeout(this.observer);
         if (this.autoExec || force) {
-          this.observer = setTimeout(async() => {
+
+          const request = async() => {
             this.observer = null;
+
+            const getData = async(origin) => {
+              if (origin.startsWith('(')) {
+                return query.expression(origin).evaluate();
+              } else {
+                const path = `/datasets/${origin}`;
+                const meta = await datasets().pathResolver(path);
+                const subject = Object.assign({ _id: path.split('/').pop() }, meta.subject || {});
+                const baseURI = meta.baseURI || '/';
+                return datasets().parseSource(
+                  meta.context,
+                  origin,
+                  subject,
+                  undefined,
+                  baseURI
+                );
+              }
+            };
+
             if (this.origin && !env.isBackendMode) {
-              this.origin.length > 1 ?
-                Promise.all(this.origin.map(async(origin) => {
-                  return {[ origin ]: await datasets().releaseData(`/datasets/${origin}`) };
-                })).then((data) => this.doExecute(data))
-                  .catch((e) => this.error = e)
-                : datasets().releaseData(`/datasets/${this.origin[0]}`)
-                  .then((data) => this.doExecute(data))
-                  .catch((e) => this.error = e);
-            } else this.doExecute();
-          }, force ? 10 : 500);
+              let originData = null;
+              if (this.originMap) {
+                if (typeof this.originMap === 'string') {
+                  originData = Promise.resolve(getData(this.originMap));
+                } else if (typeof this.originMap === 'object' && !Array.isArray(this.originMap)) {
+                  originData = Promise.all(Object.entries(this.originMap).map(async([key, value]) => [key, await getData(value)]))
+                    .then(entries => Object.fromEntries(entries));
+                } else {
+                  // eslint-disable-next-line no-console
+                  console.error(`origin is not string or object: ${JSON.stringify(this.originMap)}`);
+                  return;
+                }
+              } else {
+                originData = Promise.all(this.origin.map(async(origin) => ({ [origin]: await getData(origin) })))
+                  .then((data) => this.origin.length > 1 ? data : data[0]);
+
+              }
+
+              originData.then((data) => this.doExecute(data))
+                .catch((e) => this.error = e);
+            } else {
+              this.doExecute();
+            }
+          };
+
+          this.observer = setTimeout(request, force ? 10 : 500);
         }
       }
     }

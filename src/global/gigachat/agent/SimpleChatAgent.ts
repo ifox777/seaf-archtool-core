@@ -26,87 +26,80 @@ import {GigaChat} from 'gigachat';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import logger from '@global/logger/logger.mjs';
 import {Message} from 'gigachat/interfaces/message';
-import {PullDataFn} from '@global/gigachat/agent/type/PullDataFn';
+import {PullDataToolFn} from '@global/gigachat/agent/type/PullDataToolFn';
 import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
 import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 import {SessionMessage} from '@global/gigachat/session/type/SessionMessage';
+import {Chat} from 'gigachat/interfaces';
+import {SimpleAgentConfig} from '@global/gigachat/agent/type/SimpleAgentConfig';
 
 const LOGGER_NAME = 'SimpleChatAgent';
 
 export class SimpleChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
   gigachat: GigaChat;
-  pullData: PullDataFn;
   gigachatOptions: GigachatOptionsFn;
 
-  constructor(sessionManager: SessionStorageRepository, pullData: PullDataFn, gigachatOptions: GigachatOptionsFn) {
+  constructor(sessionManager: SessionStorageRepository, gigachatOptions: GigachatOptionsFn) {
     this.sessionManager = sessionManager;
-    this.pullData = pullData;
     this.gigachatOptions = gigachatOptions;
   }
 
   type: AgentType = 'simple';
-  description: string = 'Простой RAG на GigaChat';
+  description = 'Простой RAG на GigaChat';
 
   async startNewChat(systemPrompt: string, config: AgentConfig, sessionId?: string): Promise<string> {
     if (!this.gigachat) {
-      this.gigachat = new GigaChat(await this.gigachatOptions({
-        timeout: 600,
-        model: 'GigaChat'
-      }));
+      this.gigachat = new GigaChat(await this.gigachatOptions());
     }
     if (sessionId) {
-      this.sessionManager.touch(sessionId);
+      await this.sessionManager.touch(sessionId);
       return sessionId;
     }
     if (config.jsonataQuery) {
       logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
-      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery);
+      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool);
       logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, 'debug');
     }
-    return this.sessionManager.create({
+    const sessionSerializable = await this.sessionManager.create({
       systemPrompt,
       type: this.type,
       agentConfig: config
-    }).id;
+    });
+    return sessionSerializable.id;
   }
 
-  handleMessage(message: string, sessionId: string): AsyncIterable<ContentChunk> {
-    return {
-      [Symbol.asyncIterator]: () => {
-        const session = this.sessionManager.get(sessionId);
-        session.messages.push({type: 'human', content: message});
-        this.sessionManager.update(session);
-        const gigachatMessages = mapMessagesForModel(session.messages);
-        const streamConfig = {
-          messages: gigachatMessages,
-          temperature: 0.7,
-          max_tokens: 2000
-        };
-        const delegateIterator = this.gigachat.stream(streamConfig)[Symbol.asyncIterator]();
-        return {
-          next: async() => {
-            const chunkPromise = delegateIterator.next();
-            return chunkPromise.then((iteratorResult) => {
-              const chunk = iteratorResult.value;
-              const content = chunk?.choices[0].delta.content;
-              session.messages.push({type: 'ai', content});
-              return {
-                ...iteratorResult,
-                value: {content}
-              };
-            });
-          }
-        };
-      }
+  async* handleMessage(message: string, sessionId: string): AsyncIterable<ContentChunk> {
+    if (!this.gigachat) {
+      this.gigachat = new GigaChat(await this.gigachatOptions());
+    }
+    const session = await this.sessionManager.get(sessionId);
+    session.messages.push({type: 'human', content: message});
+    await this.sessionManager.update(session);
+    const gigachatMessages = mapMessagesForModel(session.messages);
+    const agentConfig = session.config as SimpleAgentConfig;
+    const streamConfig: Chat = {
+      messages: gigachatMessages,
+      model: agentConfig.model,
+      profanity_check: agentConfig.profanityCheck,
+      temperature: agentConfig.temperature,
+      top_p: agentConfig.topP,
+      max_tokens: agentConfig.maxTokens,
+      n: agentConfig.n,
+      repetition_penalty: agentConfig.repetitionPenalty
     };
+    for await (const chunk of this.gigachat.stream(streamConfig)) {
+      const content = chunk?.choices[0].delta.content;
+      session.messages.push({type: 'ai', content});
+      yield {content};
+    }
   }
 
-  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string): Promise<string> {
+  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string, pullDataTool: PullDataToolFn): Promise<string> {
     if (!jsonataQuery) return systemPrompt;
     try {
-      const queryResult = await this.pullData(jsonataQuery);
+      const queryResult = await pullDataTool(jsonataQuery);
       return formatContextPrompt(systemPrompt, queryResult);
     } catch (error) {
       logger.error(`Error executing JSONata query: ${error}`, LOGGER_NAME);
@@ -115,15 +108,12 @@ export class SimpleChatAgent implements AiAgent {
   }
 
   async endChat(sessionId: string): Promise<void> {
-    this.sessionManager.invalidate(sessionId);
+    await this.sessionManager.invalidate(sessionId);
   }
 }
 
 const formatContextPrompt = (systemPrompt, queryResult): string => {
-  logger.log(`Formatting context prompt:\nsystemPrompt:\n${systemPrompt}\nqueryResult:\n${queryResult}`, LOGGER_NAME, 'debug');
-  const formattedPrompt = `${systemPrompt}\n\nКонтекст, полученный из базы знаний:\n${JSON.stringify(queryResult, null, 2)}`;
-  logger.log(`Formatted prompt:\n${formattedPrompt}`, LOGGER_NAME, 'debug');
-  return formattedPrompt;
+  return `${systemPrompt}\n\nКонтекст, полученный из базы знаний:\n${JSON.stringify(queryResult, null, 2)}`;
 };
 
 const mapMessagesForModel = (messages: SessionMessage[]): Message[] => {

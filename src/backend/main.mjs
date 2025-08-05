@@ -35,7 +35,7 @@
 */
 
 import './helpers/env.mjs';
-import { logger } from './utils/logger/index.mjs';
+import {logger} from './utils/logger/index.mjs';
 import storeManager from './storage/manager.mjs';
 import express from 'express';
 import middlewareCompression from './middlewares/compression.mjs';
@@ -56,7 +56,6 @@ const LOG_TAG = 'server';
 
 if (global.$logger.profileEnable) recorder.start();
 
-//const express = require('express');
 const app = express();
 const serverPort = process.env.VUE_APP_DOCHUB_BACKEND_PORT || 3030;
 const loggerEnabled = process.env.VUE_APP_DOCHUB_LOGGER_ENABLE?.toLowerCase() === 'on';
@@ -64,64 +63,64 @@ const loggerEnabled = process.env.VUE_APP_DOCHUB_LOGGER_ENABLE?.toLowerCase() ==
 // Актуальный манифест
 app.storage = null;
 
-// Подключаем контроль доступа
-middlewareAccess(app);
-
 // Подключаем контролер доступности
 controllerProbes(app);
 
 // Управляем заголовками
 middlewareHeaders(app);
 
+// Подключаем контроль доступа
+middlewareAccess(app);
+
 // Основной цикл приложения
 const mainLoop = async function() {
     // Загружаем манифест
-    const server = app.listen(serverPort, function(){
+    const server = app.listen(serverPort, function() {
         logger.log(`DocHub server running on ${serverPort}`, LOG_TAG, 'info');
     });
 
     server.setTimeout(500000);
 
-     storeManager.reloadManifest(app)
-         .then(async(storage) => {
-             await storeManager.applyManifest(app, storage);
+    await storeManager.reloadManifest(app)
+        .then(async(storage) => {
+            await storeManager.applyManifest(app, storage);
 
-             // Подключаем сжатие контента
-             middlewareCompression(app);
+            // Подключаем сжатие контента
+            middlewareCompression(app);
 
-             // API ядра
-             controllerCore(app);
+            // API ядра
+            controllerCore(app);
 
-             // API сущностей
-             controllerEntity(app);
+            // API сущностей
+            controllerEntity(app);
 
-             // Smartants
-             controllerSmartants(app);
+            // Smartants
+            controllerSmartants(app);
 
-             // Контроллер доступа к файлам в хранилище
-             controllerStorage(app);
+            // Контроллер доступа к файлам в хранилище
+            controllerStorage(app);
 
-             // Контроллер логирования
-             if (loggerEnabled) {
-                 controllerLogger(app);
-             }
+            // Контроллер логирования
+            if (loggerEnabled) {
+                controllerLogger(app);
+            }
 
-             // Мутатор манифеста
-             if (process.env.MANIFEST_MUTATION === 'y') {
+            // Мутатор манифеста
+            if (process.env.MANIFEST_MUTATION === 'y') {
                 manifestMutator(app);
-             }
+            }
 
-             // Gigachat API
-             controllerGigachat(app);
+            // Gigachat API
+            controllerGigachat(app);
 
-             // Статические ресурсы
-             controllerStatic(app);
+            // Статические ресурсы
+            controllerStatic(app);
 
-             app.isReady = true;
-         }).catch(err => {
-             app.isReady = false;
-             app.errorMessage = err.message;
-         });
+            app.isReady = true;
+        }).catch(err => {
+            app.isReady = false;
+            app.errorMessage = err.message;
+        });
 };
 
-mainLoop();
+await mainLoop();

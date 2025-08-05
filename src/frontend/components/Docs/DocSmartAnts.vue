@@ -31,6 +31,7 @@
       R.Piontik <r.piontik@mail.ru> - 2024
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2024
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2024
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 -->
 
 <template>
@@ -401,6 +402,10 @@
 </style>
 
 <style scoped>
+.smart-ants:fullscreen {
+  overflow: auto;
+}
+
 .schema {
   /* border: solid 2px #ff0000; */
   aspect-ratio : 1 / 0.6;

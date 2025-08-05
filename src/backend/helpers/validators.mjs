@@ -36,7 +36,6 @@
 import validators from '../../global/rules/validators.mjs';
 import datasets from './datasets.mjs';
 import { logger } from '../utils/logger/index.mjs';
-import {isRolesMode} from '../utils/rules.mjs';
 
 const LOG_TAG = 'validators';
 
@@ -57,9 +56,6 @@ export default async function(app) {
 		app.storage.problems.push(validator);
 	};
 	let storageManifest = app.storage.manifest;
-	if(isRolesMode()) {
-		storageManifest = app.storage.manifests[app.storage.roleId];
-	}
 	logger.log('Executing validators...', LOG_TAG, 'info');
 	const context = validators(datasets(app), storageManifest, pushValidator, pushValidator);
 

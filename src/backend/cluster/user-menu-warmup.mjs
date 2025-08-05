@@ -21,10 +21,10 @@
 */
 
 import queries from '../../global/jsonata/queries.mjs';
-import { buildUserMenu } from '../../global/manifest/services/menu-builder.mjs';
+import { buildUserMenu } from '@global/manifest/services/menu-builder.mjs';
 import datasets from '../helpers/datasets.mjs';
 import logger from '../utils/logger/logger.mjs';
-import { isRolesMode, retrieveRolesManifest } from '../utils/rules.mjs';
+import { isRolesMode, retrieveRolesManifest } from '../utils/roles.mjs';
 
 const LOG_TAG =  'menu-warmup';
 

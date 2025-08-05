@@ -21,6 +21,8 @@
 */
 
 import ExcelJS from 'exceljs';
+
+import env from '@front/helpers/env';
 import { STYLES } from './const';
 
 const OPTION_LIST_NAME = 'LOOKUPS';
@@ -38,19 +40,26 @@ export class Book {
     return new List(this.workbook, this.options, data);
   }
 
-  download() {
+  download(fileName) {
     this.workbook.xlsx.writeBuffer().then(async function(buffer) {
       const blob = new Blob([buffer], { type: 'application/vnd.ms-excel' });
       const reader = new FileReader();
       reader.readAsDataURL(blob);
 
       reader.onloadend = function() {
-        window.$PAPI.download(
-          reader.result,
-          'Экспорт в Excel',
-          'Выберите файл для сохранения выгрузки',
-          'xlsx'
-        );
+        if (env.isPlugin()) {
+          window.$PAPI.download(
+            reader.result,
+            'Экспорт в Excel',
+            'Выберите файл для сохранения выгрузки',
+            'xlsx'
+          );
+        } else {
+          const link = document.createElement('a');
+          link.download = `${fileName}.xls`;
+          link.href = reader.result;
+          link.click();
+        }
       };
     });
   }

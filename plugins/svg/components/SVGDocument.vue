@@ -1,25 +1,3 @@
-<!--
-  Copyright (C) 2023 Sber
-
-  Licensed under the Apache License, Version 2.0 (the "License");
-  you may not use this file except in compliance with the License.
-  You may obtain a copy of the License at
-
-          http://www.apache.org/licenses/LICENSE-2.0
-
-  Unless required by applicable law or agreed to in writing, software
-  distributed under the License is distributed on an "AS IS" BASIS,
-  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-  See the License for the specific language governing permissions and
-  limitations under the License.
-
-  Maintainers:
-      ilya.ermolin <ilya.ermolin@rtlabs.ru>
-
-  Contributors:
-      ilya.ermolin <ilya.ermolin@rtlabs.ru> - 2024
--->
-
 <template>
   <div v-if="showData" class="svg-image" v-html="content" />
   <div v-else>
@@ -107,12 +85,18 @@
             .then( () => this.getContent(this.profile.template) )
             // Если все хорошо, рендерим HTML "как есть"
             .then((response) => {
+              let responseData = response.data;
+              // Если была применена PAPI мидлвара, то мы получим буфер вместо svg разметки.
+              // Преобразуем его обратно в строку.
+              if (response.data instanceof Uint8Array) {
+                responseData = new TextDecoder().decode(response.data);
+              }
               if (this.params.check) {
                 this.showData = false;
-                this.checkTemplate(response.data, this.data);
+                this.checkTemplate(responseData, this.data);
               } else {
                 this.showData = true;
-                this.content = mustache.render(response.data, this.data);
+                this.content = mustache.render(responseData, this.data);
               }
             })
             // Если что-то пошло не так, генерируем HTML с ошибкой

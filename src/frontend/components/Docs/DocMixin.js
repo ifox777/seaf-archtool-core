@@ -32,12 +32,15 @@
       R.Piontik <r.piontik@mail.ru> - 2023
       R.Piontik <r.piontik@mail.ru> - 2022
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import datasets from '@front/helpers/datasets';
 import gateway from '@idea/gateway';
 import uriTool from '@front/helpers/uri';
 import requests from '@front/helpers/requests';
+import {pageEventDocOnLoad, pageEventRegDoc} from '@front/clickstream/pageEvent.ts';
+import {logComponentTree} from '@front/helpers/logger.ts';
 
 const SOURCE_PENDING = 'pending';
 const SOURCE_READY = 'ready';
@@ -97,7 +100,9 @@ export default {
         },
         // Восстанавливает состояние отображение
         loadState() {
-
+            logComponentTree('Mixin loadState', this);
+            //loadState вызывается после отрисовки компонента документа, так что фиксируем отрисовку тут
+            pageEventDocOnLoad();
             if (this.state.scrollY !== null) {
                 window.scroll(this.state.scrollX, this.state.scrollY);
             }
@@ -135,6 +140,8 @@ export default {
                         });
                 } else {
                     success(this.source.dataset = null);
+                    // регистрируем что компонент документа отрисован (один из вариантов, если не попали в ветку if)
+                    pageEventDocOnLoad();
                 }
             });
         },
@@ -175,11 +182,17 @@ export default {
         },
         url() {
             let uri = this.profile.template || this.profile.source;
+            //признак, что ссылка на source указывает на вложенность (что метаданные и контент в одном файле)
+            let inlineContent = false;
+            if (uri === '.') {
+              inlineContent = true;
+              uri = this.contentBasePath;
+            }
             uri?.startsWith('res://') && (uri = requests.expandResourceURI(uri));
             let result = this.profile ? uriTool.makeURIByBaseURI(uri, this.contentBasePath).toString() : null;
             if (!result) return null;
             result += result.indexOf('?') > 0 ? '&' : '?';
-            result += `id=${this.id}&path=${encodeURI(this.path)}`;
+            result += `id=${this.id}&path=${encodeURI(this.path)}&inlineContent=${inlineContent}`;
             return result;
         },
         isPrintVersion() {
@@ -259,12 +272,16 @@ export default {
     },
     created() {
         // Следим за обновлением документа
+        logComponentTree('Mixin created', this);
+        //Когда документ создается, регистрируем его в событии загрузки страницы clickstream
+        pageEventRegDoc();
         gateway.appendListener('source/changed', this.onChangeSource);
     },
     destroyed() {
         gateway.removeListener('source/changed', this.onChangeSource);
     },
     mounted() {
+        logComponentTree('Mixin mounted', this);
         this.$on('showContextMenu', this.showContextMenu);
         this.doRefresh();
     }

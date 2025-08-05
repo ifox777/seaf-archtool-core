@@ -10,7 +10,7 @@
 
 ```yaml
 ...
-  dochub.charts.examples.common:
+  archtool.charts.examples.common:
     description: Общий подход настройки диаграммы
     author: V.Markin
     # тип диаграммы
@@ -73,22 +73,22 @@
 ...
 ```
 
-![Общий подход настройки диаграммы на примере Радара](@document/dochub.charts.examples.common)
+![Общий подход настройки диаграммы на примере Радара](@document/archtool.charts.examples.common)
 
 
 ## Радар
 ```yaml
 ...
-  dochub.charts.examples.radar:
+  archtool.charts.examples.radar:
     description: Пример использования диаграммы Радар
     author: V.Markin
     type: chart-radar
     size: 400
-    origin: dochub.charts.examples.radar
+    origin: archtool.charts.examples.radar
     source: ($)
 ...
 datasets:
-  dochub.charts.examples.radar:
+  archtool.charts.examples.radar:
     source: >
       (
         {
@@ -111,12 +111,12 @@ datasets:
 ...
 ```
 
-![Радар](@document/dochub.charts.examples.radar)
+![Радар](@document/archtool.charts.examples.radar)
 
 ## Столбиковая диаграмма
 ```yaml
 ...
-  dochub.charts.examples.bar:
+  archtool.charts.examples.bar:
     description: Пример использования Столбиковой диаграммы
     author: V.Markin
     type: chart-bar
@@ -134,11 +134,11 @@ datasets:
       - ноябрь
       - декабрь
     height: 800
-    origin: dochub.charts.examples.bar
+    origin: archtool.charts.examples.bar
     source: ($)
 ...
 datasets:
-  dochub.charts.examples.bar:
+  archtool.charts.examples.bar:
     source: >
       (
         {
@@ -159,21 +159,21 @@ datasets:
 ...
 ```
 
-![Столбиковая диаграмма](@document/dochub.charts.examples.bar)
+![Столбиковая диаграмма](@document/archtool.charts.examples.bar)
 
 ## Пузырьковая диаграмма
 
 ```yaml
 ...
-    dochub.charts.examples.bubble:
+    archtool.charts.examples.bubble:
       description: Пример использования Пузырьковой диаграммы
       author: V.Markin
       type: chart-bubble
-      origin: dochub.charts.examples.bubble
+      origin: archtool.charts.examples.bubble
       source: ($)
 ...
 datasets:
-  dochub.charts.examples.bubble:
+  archtool.charts.examples.bubble:
     source: >
       (
         {
@@ -194,13 +194,13 @@ datasets:
 ...
 ```
 
-![Пузырьковая диаграмма](@document/dochub.charts.examples.bubble)
+![Пузырьковая диаграмма](@document/archtool.charts.examples.bubble)
 
 ## Кольцевая диаграмма
 
 ```yaml
 ...
-    dochub.charts.examples.doughnut:
+    archtool.charts.examples.doughnut:
       description: Пример использования Кольцевой диаграммы
       author: V.Markin
       type: chart-doughnut
@@ -223,13 +223,13 @@ datasets:
 ...
 ```
 
-![Кольцевая диаграмма](@document/dochub.charts.examples.doughnut)
+![Кольцевая диаграмма](@document/archtool.charts.examples.doughnut)
 
 ## Линейная диаграмма
 
 ```yaml
 ...
-  dochub.charts.examples.line:
+  archtool.charts.examples.line:
     description: Пример использования Линейной диаграммы
     author: V.Markin
     type: chart-line
@@ -266,13 +266,13 @@ datasets:
 ...
 ```
 
-![Линейная диаграмма](@document/dochub.charts.examples.line)
+![Линейная диаграмма](@document/archtool.charts.examples.line)
 
 ## Круговая диаграмма
 
 ```yaml
 ...
-    dochub.charts.examples.pie:
+    archtool.charts.examples.pie:
       description: Пример использования Круговой диаграммы
       author: V.Markin
       type: chart-pie
@@ -291,13 +291,13 @@ datasets:
 ...
 ```
 
-![Круговая диаграмма](@document/dochub.charts.examples.pie)
+![Круговая диаграмма](@document/archtool.charts.examples.pie)
 
 ## Полярная диаграмма
 
 ```yaml
 ...
-    dochub.charts.examples.polararea:
+    archtool.charts.examples.polararea:
       description: Пример использования Полярной диаграммы
       author: V.Markin
       type: chart-polararea
@@ -308,11 +308,11 @@ datasets:
         - сопровождаемость
         - обслуживаемость
         - безопасность
-      origin: dochub.charts.examples.polararea
+      origin: archtool.charts.examples.polararea
       source: ($)
 ...
 datasets:
-  dochub.charts.examples.polararea:
+  archtool.charts.examples.polararea:
     source: >
       (
         {
@@ -333,21 +333,21 @@ datasets:
 ...
 ```
 
-![Полярная диаграмма](@document/dochub.charts.examples.polararea)
+![Полярная диаграмма](@document/archtool.charts.examples.polararea)
 
 ## Точечная диаграмма
 
 ```yaml
 ...
-    dochub.charts.examples.scatter:
+    archtool.charts.examples.scatter:
       description: Пример использования Точечной диаграммы
       author: V.Markin
       type: chart-scatter
-      origin: dochub.charts.examples.scatter
+      origin: archtool.charts.examples.scatter
       source: ($)
 ...
 datasets:
-  dochub.charts.examples.scatter:
+  archtool.charts.examples.scatter:
     source: >
       (
         {
@@ -368,4 +368,4 @@ datasets:
 ...
 ```
 
-![Точечная диаграмма](@document/dochub.charts.examples.scatter)
+![Точечная диаграмма](@document/archtool.charts.examples.scatter)

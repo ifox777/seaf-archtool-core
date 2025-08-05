@@ -20,13 +20,13 @@
       Alexander Romashin, Sber - 2025
 */
 
-import {PullDataFn} from "@global/gigachat/agent/type/PullDataFn";
-import {ChatService} from "@global/gigachat/ChatService";
-import {gigachatOptions} from "./GigachatOptionsHelper";
-import {ChatServiceImpl} from "@global/gigachat/ChatServiceImpl";
-import {LocalSessionStorageImpl} from "@global/gigachat/session/LocalSessionStorageImpl";
+import {ChatService} from '@global/gigachat/ChatService';
+import {gigachatOptions} from './GigachatOptionsHelper';
+import {ChatServiceImpl} from '@global/gigachat/ChatServiceImpl';
+import {LocalSessionStorageImpl} from '@global/gigachat/session/LocalSessionStorageImpl';
+import {RedisSessionStorageImpl} from '@global/gigachat/session/RedisSessionStorageImpl';
 
-export const chatService = (pullData: PullDataFn): ChatService => {
-  const sessionManager = new LocalSessionStorageImpl();
-  return new ChatServiceImpl(sessionManager, pullData, gigachatOptions);
-}
+export const chatService = (isCluster: boolean): ChatService => {
+  const sessionManager = isCluster ? new RedisSessionStorageImpl() : new LocalSessionStorageImpl();
+  return new ChatServiceImpl(sessionManager, gigachatOptions);
+};

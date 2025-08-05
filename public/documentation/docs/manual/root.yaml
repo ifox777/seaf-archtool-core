@@ -126,6 +126,16 @@ docs:
         - archtool.front.spa
         - archtool.front.spa.dataset
       source: jsonata.md
+  archtool.ai:
+      location: SEAF.ArchTool/Руководство/Параметризуемые ИИ чаты
+      description: Параметризуемые ИИ чаты
+      type: markdown
+      source: AI_plugin.md
+  clickstream:
+    location: SEAF.ArchTool/Руководство/Продуктовая аналитика с ClickStream
+    description: Продуктовая аналитика с ClickStream
+    type: markdown
+    source: clickstream-setup.md
 #**************************************************************
 #                       Сущности
 #**************************************************************

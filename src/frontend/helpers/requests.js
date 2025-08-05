@@ -239,10 +239,18 @@ export default {
 			params.url = uriTool.makeURL(strURI).url;
 		}
 
-		if (
-			env.isPlugin(Plugins.idea) && params.url.toString().startsWith('plugin:') ||
-			env.isPlugin(Plugins.vscode) && params.url.toString().startsWith('https://file+.vscode-resource.vscode-cdn.net') && !params.responseHook
-		) {
+    let paramsUrl = params.url.toString();
+    if (env.isPlugin(Plugins.idea) &&
+      ( strURI?.startsWith('bitbucket:') || baseURI?.startsWith('bitbucket:') )
+    ) {
+      injectPAPIMiddleware();
+      return window.$PAPI.downloadBitBucket(paramsUrl);
+    }
+
+    if (
+      env.isPlugin(Plugins.idea) && paramsUrl.startsWith('plugin:') ||
+      env.isPlugin(Plugins.vscode) && paramsUrl.startsWith('https://file+.vscode-resource.vscode-cdn.net') && !params.responseHook
+    ) {
 			injectPAPIMiddleware();
 			this.trace(params.url);
 			params.raw = !!axios_params?.raw;

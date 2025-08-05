@@ -327,7 +327,7 @@ export default {
 
                         item.correction = validatorErrors.correction.missing_files;
                         item.description = `${validatorErrors.description.missing_files}:\n\n`
-                            + `${url.split('/').splice(3).join(' -> ')}\n`;
+                            + `${url.toString().split('/').splice(3).join(' -> ')}\n`;
                         errors.missing_files.items.push(item);
                     } else {
                         if (!errors.net) {
@@ -339,8 +339,13 @@ export default {
                         }
 
                         item.correction = validatorErrors.correction.net;
-                        item.description = `${validatorErrors.description.net}:\n\n`
+                        if (typeof error.response?.data === 'string') { // если в ответе текст, то так его и выводим
+                          item.description = `${validatorErrors.description.net}:\n\n`
+                            + `${error.response?.data}\n`;
+                        } else { // иначе toString
+                          item.description = `${validatorErrors.description.net}:\n\n`
                             + `${error.toString()}\n`;
+                        }
                         errors.net.items.push(item);
                     }
 

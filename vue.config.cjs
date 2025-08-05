@@ -36,13 +36,19 @@
 const WebpackPwaManifest = require('webpack-pwa-manifest');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const HtmlWebpackInlineSourcePlugin = require('@effortlessmotion/html-webpack-inline-source-plugin');
+const MonacoWebpackPlugin = require('monaco-editor-webpack-plugin');
 // const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const pluginsConf = require('./plugins.json');
 const PluginMaker = require('./src/building/plugin-maker.cjs');
 const path = require('path');
 const packageJson = require('./package.json');
+const webpack = require('webpack');
 
-const plugins = [];
+const plugins = [
+	new webpack.DefinePlugin({
+		__APP_VERSION__: JSON.stringify(packageJson.version)
+	})
+];
 const entries = {
 	app: './src/frontend/main.js'
 };
@@ -81,6 +87,8 @@ plugins.push(new WebpackPwaManifest(manifest));
 
 // Добавляем собственный плагин-мейкер
 plugins.push(new PluginMaker());
+
+plugins.push(new MonacoWebpackPlugin());
 
 if (process.env.VUE_APP_DOCHUB_MODE === 'plugin') {
 	plugins.push(new HtmlWebpackPlugin({
@@ -146,9 +154,6 @@ let config = {
 			: {
 				type: 'memory'
 			},
-		experiments: {
-			outputModule: true
-		},
 		optimization: {
 			splitChunks: false,
 			runtimeChunk: 'single'

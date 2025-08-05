@@ -9,7 +9,7 @@
 
 ## Введение
 
-Плагины это специально оформленные программные модули на JavaScript, с использованием фреймворка [VUEJS 2](https://ru.vuejs.org/v2/guide/index.html),
+Плагины это специально оформленные программные модули на JavaScript, с использованием фреймворка [VUEJS 2](https://v2.vuejs.org/v2/guide/index.html),
 расширяющие функциональные возможности DocHub.
 
 С их помощью можно создать:
@@ -24,17 +24,17 @@
 Клонируйте репозиторий DocHub.
 
 ```bash
-git clone https://github.com/RabotaRu/DocHub.git
+git clone https://gitverse.ru/seafteam/seaf-archtool-core.git
 ```
 
 Установите все зависимости.
 
 ```bash
-cd DocHub
+cd seaf-archtool-core
 npm install
 ```
 
-Создайте каталог, в котором вы будете разрабатывать свой код в специальной области проекта DocHub - ./plugins.
+Создайте каталог, в котором вы будете разрабатывать свой код в специальной области проекта - ./plugins.
 Например, каталог с именем "html".
 
 ```bash
@@ -236,7 +236,7 @@ docs:
 
 Работу примера можно посмотреть [здесь](http://localhost:8080/docs/dochub.plugins.example).
 
-Полный исходный код примера можно найти [тут](https://github.com/RabotaRu/DocHub/tree/master/plugins/html).
+Полный исходный код примера можно найти [тут](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/plugins/html).
 
 ## Встраивание объектов DocHub в представления плагина
 

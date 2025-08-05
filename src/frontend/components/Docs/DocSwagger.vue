@@ -80,8 +80,10 @@
         let deep = target.pathname.split('$/').length - 1;
         target = '../'.repeat(ROOT_PATH_DEEP - deep) + target.pathname.slice(deep * 2 + 1);
         const response = await requests.request(target, this.url);
-        const data = new Blob([ response.data ], {type: response.headers?.['content-type'] || 'plain/text'});
-        return URL.createObjectURL(data);
+        const data = typeof response.data === 'string' ? response.data : JSON.stringify(response.data);
+        const type = response.headers?.['content-type'] || response?.['content-type'] ||  'plain/text';
+        const blobData = new Blob([data], {type});
+        return URL.createObjectURL(blobData);
       },
 
       async requestInterceptor(request) {

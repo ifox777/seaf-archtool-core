@@ -34,7 +34,9 @@ import './styles/styles';
 import grid from './components/grid/Grid.vue';
 import select from './components/select/Select';
 import tree from './components/tree/Tree';
+import tabs from './components/tabs/Tabs';
 
 DocHub.documents.register('mkr-grid', grid);
 DocHub.documents.register('mkr-select', select);
 DocHub.documents.register('mkr-tree', tree);
+DocHub.documents.register('mkr-tabs', tabs);

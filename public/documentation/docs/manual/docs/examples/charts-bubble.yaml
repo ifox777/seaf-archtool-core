@@ -19,15 +19,15 @@
 #    Vladislav Markin, Sber - 2023
 
 docs:
-  dochub.charts.examples.bubble:
+  archtool.charts.examples.bubble:
     description: Пример использования Пузырьковой диаграммы
     author: V.Markin
     type: chart-bubble
-    origin: dochub.charts.examples.bubble
+    origin: archtool.charts.examples.bubble
     source: ($)
 
 datasets:
-  dochub.charts.examples.bubble:
+  archtool.charts.examples.bubble:
     source: >
       (
         {

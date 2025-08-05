@@ -134,7 +134,7 @@
     },
     async created() {
       console.log('Profile данные:', this.profile);
-      this.chatService = chatService(this.pullData.bind(this));
+      this.chatService = chatService();
 
       if (this.profile?.scenarios) {
         console.log('Scenarios:', this.profile.scenarios);
@@ -156,6 +156,13 @@
               tools: scenario.tools,
               supervisor: scenario.supervisor,
               agents: scenario.agents,
+              model: scenario.model,
+              profanityCheck: scenario.profanity_check,
+              temperature: scenario.temperature,
+              topP: scenario.top_p,
+              maxTokens: scenario.max_tokens,
+              n: scenario.n,
+              repetitionPenalty: scenario.repetition_penalty,
               sessionId: null,
               messagesList: null
             }));
@@ -358,7 +365,15 @@
           activeToggle.messagesList = [];
         }
         const agentConfig = {
-          jsonataQuery: activeToggle.query
+          jsonataQuery: activeToggle.query,
+          pullDataTool: this.pullData.bind(this),
+          model: activeToggle.model,
+          profanityCheck: activeToggle.profanityCheck,
+          temperature: activeToggle.temperature,
+          topP: activeToggle.topP,
+          maxTokens: activeToggle.maxTokens,
+          n: activeToggle.n,
+          repetitionPenalty: activeToggle.repetitionPenalty
         };
         activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig, activeToggle.sessionId);
         this.saveToStorage(activeToggle);

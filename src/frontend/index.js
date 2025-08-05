@@ -30,6 +30,7 @@
       Navasardyan Suren, Sber - 2023
       R.Piontik <r.piontik@mail.ru> - 2023
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 // See icons https://fonts.google.com/icons?selected=Material+Icons
@@ -64,6 +65,8 @@ import Image from '@front/components/Tools/Image.vue';
 import Youtube from '@front/components/Tools/Youtube.vue';
 import Entity from '@front/components/Entities/Entity.vue';
 import DocHubObject from '@front/components/Docs/DocHubObject';
+import { enableClickstream } from '@front/clickstream/clickstream';
+import env from '@front/helpers/env';
 import GlobalMixin from '@front/mixins/global';
 import gitlab from '@front/storage/gitlab';
 
@@ -123,6 +126,12 @@ const vuetify = new Vuetify({
     iconfont: 'mdi'
   }
 });
+
+if (!env.isPlugin()) {
+  void enableClickstream();
+} else {
+  console.log('In plugin: запуск clickstream будет позже, после получения настроек');
+}
 
 export default {
   router,

@@ -19,7 +19,7 @@
 #    Vladislav Markin, Sber - 2023
 
 docs:
-  dochub.charts.examples.polararea:
+  archtool.charts.examples.polararea:
     description: Пример использования Полярной диаграммы
     author: V.Markin
     type: chart-polararea
@@ -30,11 +30,11 @@ docs:
       - сопровождаемость
       - обслуживаемость
       - безопасность
-    origin: dochub.charts.examples.polararea
+    origin: archtool.charts.examples.polararea
     source: ($)
 
 datasets:
-  dochub.charts.examples.polararea:
+  archtool.charts.examples.polararea:
     source: >
       (
         {

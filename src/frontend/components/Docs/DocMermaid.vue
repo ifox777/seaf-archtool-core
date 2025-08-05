@@ -172,7 +172,7 @@
         // Получаем шаблон документа
         this.sourceRefresh().then(() => {
           requests.request(this.url).then(({ data }) => {
-            const id = crc16(data);
+            const id = crc16(data + Date.now());
             let source = this.isTemplate
               ? mustache.render(data, this.source.dataset)
               : data;
@@ -182,7 +182,7 @@
               this.svg = svgGraph.replace(/\!\[([^\]]*)\]\(([^\)]*)\)/g, (match, text, url)=> {
                 return `<a href="${encodeURI(url)}">${text}<a>`;
               })
-                + `<!-- ${Date.now()} -->`; // Без соли не работает ререндеринг тех же данных
+                + `<!-- ${id} -->`; // Без соли не работает ререндеринг тех же данных
 
               this.$nextTick(() => href.elProcessing(this.$el));
             };

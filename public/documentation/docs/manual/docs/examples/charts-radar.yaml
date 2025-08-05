@@ -19,16 +19,16 @@
 #    Vladislav Markin, Sber - 2023
 
 docs:
-  dochub.charts.examples.radar:
+  archtool.charts.examples.radar:
     description: Пример использования диаграммы Радар
     author: V.Markin
     type: chart-radar
     size: 400
-    origin: dochub.charts.examples.radar
+    origin: archtool.charts.examples.radar
     source: ($)
 
 datasets:
-  dochub.charts.examples.radar:
+  archtool.charts.examples.radar:
     source: >
       (
         {

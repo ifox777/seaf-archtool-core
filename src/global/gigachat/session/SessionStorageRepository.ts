@@ -20,13 +20,17 @@
       Alexander Romashin, Sber - 2025
 */
 
-import {SessionSerializable} from "@global/gigachat/session/type/SessionSerializable";
-import {SessionConfig} from "@global/gigachat/session/type/SessionConfig";
+import {SessionSerializable} from '@global/gigachat/session/type/SessionSerializable';
+import {SessionConfig} from '@global/gigachat/session/type/SessionConfig';
 
 export interface SessionStorageRepository {
-  create(config: SessionConfig): SessionSerializable | null;
-  get(sessionId: string): SessionSerializable | null;
-  update(session: SessionSerializable): void;
-  touch(sessionId: string): void;
-  invalidate(sessionId: string): void;
+  create(config: SessionConfig): Promise<SessionSerializable | null>;
+
+  get(sessionId: string): Promise<SessionSerializable | null>;
+
+  update(session: SessionSerializable): Promise<void>;
+
+  touch(sessionId: string): Promise<void>;
+
+  invalidate(sessionId: string): Promise<void>;
 }

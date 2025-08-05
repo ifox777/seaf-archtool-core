@@ -39,22 +39,22 @@ import datasetDriver from '../../global/datasets/driver.mjs';
 import jsonataDriver from '../helpers/jsonata.mjs';
 import pathTool from '../../global/manifest/tools/path.mjs';
 import entities from '../entities/entities.mjs';
-import {isRolesMode, DEFAULT_ROLE} from '../utils/rules.mjs';
 import md5 from 'md5';
 import source from '../../global/datasets/source.mjs';
 import cache from '../storage/cache.mjs';
 import { performanceLogger } from '../utils/logger/index.mjs';
+import {isRolesMode} from '@back/utils/roles.mjs';
 
 
-export default function(app) {
+export default function(app, roleId) {
 
 	let currentContext;
 
-	if(isRolesMode()) {
-		currentContext = app.storage.roleId === DEFAULT_ROLE ? app.storage.manifests[DEFAULT_ROLE] : app.storage.manifests[app.storage.roleId];
+	if(roleId) {
+		currentContext = app.storage.manifests[roleId];
 		entities(currentContext);
 	} else {
-		currentContext = app.storage.manifest;
+		currentContext = isRolesMode() ? app.storage.manifests.origin : app.storage.manifest;
 	}
 
 	const result = Object.assign({}, datasetDriver,

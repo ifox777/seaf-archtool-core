@@ -8,7 +8,8 @@
 	"globals": {
     "DocHub": true,
 		"vscode": "readonly",
-		"Zopfli": "readonly"
+		"Zopfli": "readonly",
+    "__APP_VERSION__": "readonly"
 	},
 	"ignorePatterns": ["**/public/libs/*.js", "**/libs/*.js"],
   "parser": "vue-eslint-parser",
