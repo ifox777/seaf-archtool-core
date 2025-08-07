@@ -18,25 +18,29 @@
 
   Contributors:
       Nikolay Temnyakov <temnjakovn@gmail. com>, Sber - 2025
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 -->
 
 <template>
-  <uploader v-on:upload="upload" />
+  <dh-link v-if="value" v-bind:value="value" v-bind:styles="styles" />
+  <uploader v-else v-on:upload="upload" />
 </template>
 
 <script>
-  import { getStylesToApply } from '../../lib/helpers';
+  import { getStylesToApply } from '../../../lib/helpers';
   import Uploader from '@front/components/Uploader';
+  import Link from '../Link/Link.vue';
 
   export default {
     components: {
-      'uploader': Uploader
+      'uploader': Uploader,
+      'dh-link': Link
     },
     props: {
       value: {
         type: String,
         required: false,
-        default: () => ''
+        default: ''
       },
       styles: {
         type: Object,
@@ -51,8 +55,7 @@
 
     computed: {
       stylesToApply() {
-        const styles = getStylesToApply(this.value, this.styles);
-        return styles;
+        return getStylesToApply(this.value, this.styles);
       }
     },
 

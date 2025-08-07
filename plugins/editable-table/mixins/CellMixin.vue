@@ -27,7 +27,7 @@
   import Text from '../components/TableCell/Text.vue';
   import Link from '../components/TableCell/Link/Link.vue';
   import Function from '../components/TableCell/Function/Function.vue';
-  import Upload from '../components/TableCell/Upload.vue';
+  import Upload from '../components/TableCell/Upload/Upload.vue';
 
   export default {
     components: {

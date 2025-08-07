@@ -28,7 +28,8 @@ export const HEADER_TYPES = [
   'multiple-select',
   'checkbox',
   'link',
-  'fn'
+  'fn',
+  'upload'
 ];
 
 export const DEFAULT_HEADER_ITEM_OPTIONS = {

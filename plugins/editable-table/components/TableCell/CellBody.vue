@@ -61,15 +61,9 @@
       v-bind:pull-profile-data="pullProfileData" />
 
     <dh-upload
-      v-else-if="type === 'upload' && !row[headerID]"
-      v-bind:value="row[headerID]"
-      v-bind:styles="styles"
-      v-on:input="updateInput" />
-    <dh-link
-      v-else-if="type === 'upload' && row[headerID]"
-      v-bind:value="row[headerID]"
-      v-bind:styles="styles"
-      v-on:input="updateInput" />
+      v-else-if="type === 'upload'"
+      v-model="row[headerID]"
+      v-bind:styles="styles" />
   </div>
 </template>
 
