@@ -284,7 +284,6 @@
 .table-wrapper {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
 }
 
 .action-bar {
@@ -295,6 +294,7 @@
   border-radius: 4px;
   box-shadow: 1px 1px 1px 1px rgba(34, 60, 80, 0.3);
   margin: 2px 0 2px 4px;
+  align-self: flex-start;
 }
 
 .table-body {

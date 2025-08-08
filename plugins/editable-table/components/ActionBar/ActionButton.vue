@@ -80,4 +80,20 @@
 .icon {
   color: inherit;
 }
+
+@keyframes beat {
+  0%, 50%, 100% { 
+    transform: scale(1, 1); 
+    color: var(--color-primary);
+
+  }
+  30%, 80% { 
+    transform: scale(0.92, 0.95); 
+    color: rgb(255, 100, 50);
+  }
+}
+
+.button.focused {
+  animation: 3s ease 0s infinite beat;
+}
 </style>
