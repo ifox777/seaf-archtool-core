@@ -17,34 +17,50 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
 
   Contributors:
-      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 -->
 
 <template>
-  <div class="wrapper" v-on:click="toggleDropdown">
-    <button ref="button" class="dropdown-botton">
-      <icon type="menu-up" class="dropdown-icon" v-bind:class="classIsDropdownOpen" />
-    </button>
-    <div v-if="selectedItems.length > 0" class="selected-list">
-      <selected-item
-        v-for="(selectID, index) in selectedItems"
-        v-bind:id="selectID"
-        v-bind:key="selectID"
-        v-bind:style="stylesToApply[index]"
-        v-bind:text="optionNameMap[selectID]"
-        v-bind:disabled="disabled"
-        v-on:remove-item="handleChange" />
-    </div>
-    <div ref="dropdownWrapper" class="dropdown-wrapper">
+  <div class="select">
+    <v-menu 
+      offset-y 
+      transition="slide-y-transition"
+      v-bind:disabled="isOptionsDisabled"
+      content-class="dropdown-wrapper"
+      v-bind:close-on-content-click="false">
+      <template #activator="{ on, attrs }">
+        <div v-bind="attrs" class="content" v-on="on">
+          <button ref="button" class="dropdown-botton" v-bind:disabled="isOptionsDisabled">
+            <icon
+              type="menu-up"
+              class="dropdown-icon" />
+            <!-- <icon
+              type="menu-up"
+              class="dropdown-icon"
+              v-bind:class="{
+                'dropdown-icon_open': attrs['aria-expanded'] === 'true',
+                'dropdown-icon_inactive': isOptionsDisabled  
+              }" /> -->
+          </button>
+          <div v-if="selectedItems.length > 0" class="selected-list">
+            <selected-item
+              v-for="(selectID, index) in selectedItems"
+              v-bind:id="selectID"
+              v-bind:key="selectID"
+              v-bind:style="stylesToApply[index]"
+              v-bind:text="optionNameMap[selectID]"
+              v-bind:disabled="disabled"
+              v-on:remove-item="handleChange" />
+          </div>
+        </div>
+      </template>
       <options
-        v-if="!isOptionsDisabled && isDropdownOpen"
-        v-click-outside="closeDropdown"
         class="dropdown"
         v-bind:options="selectedOptions"
         v-bind:value="selectedItems"
         v-bind:multiple="multiple"
         v-on:change="handleChange" />
-    </div>
+    </v-menu>
   </div>
 </template>
 
@@ -96,25 +112,12 @@
       }
     },
 
-    data() {
-      return {
-        isDropdownOpen: false
-      };
-    },
-
     computed: {
       selectedItems() {
         if (typeof this.value !== 'boolean' && !this.value) return [];
         return Array.isArray(this.value)
           ? this.value
           : [this.value];
-      },
-
-      classIsDropdownOpen() {
-        return { 
-          'dropdown-icon_open': this.isDropdownOpen,
-          'dropdown-icon_inactive': this.isOptionsDisabled  
-        };
       },
 
       currentOptionKey() {
@@ -138,37 +141,18 @@
       stylesToApply() {
         return this.selectedItems.map(value => getStylesToApply(value, this.styles));
       }
+
     },
 
     watch: {
       currentOptionKey() {
         this.cleanValue();
-      },
-      
-      selectedOptions(){
-        this.closeDropdown();
       }
     },
 
     methods: {
-      toggleDropdown(e) {
-        this.$refs.button.focus();
-        if(!this.isOptionsDisabled) {
-          this.isDropdownOpen
-            ? this.closeDropdown()
-            : this.openDropdown(e);
-        }
-      },
-
-      openDropdown(e) {
-        const rect = e.target.getBoundingClientRect();
-        const dropdown = this.$refs.dropdownWrapper;
-        dropdown.style.top =  `${rect.y}px`;
-        this.isDropdownOpen = true;
-      },
-
-      closeDropdown() {
-        this.isDropdownOpen = false;
+      cleanValue() {
+        this.$emit('input', null);
       },
 
       handleChange(id) {
@@ -186,44 +170,27 @@
           }
         } else {
           newValue = this.value === id ? null : id;
-          this.closeDropdown();
+          this.$refs.button.click();
         }
 
         this.$emit('input', newValue);
-      },
-
-      cleanValue() {
-        this.$emit('input', null);
       }
     }
   };
 </script>
 
 <style scoped>
-.wrapper {
-  position: relative;
-}
-
-.selected-list {
-  padding-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex-flow: row wrap;
-}
-
-.selected-list :nth-child(n) {
-  align-self: flex-start;
-}
-
 .dropdown-wrapper {
-  position: fixed;
-  z-index: 10;
+  box-shadow: 0px 0px 8px 4px rgba(34, 60, 80, 0.8);
 }
 
-.dropdown {
-  margin-top: 12px;
-  max-width: 600px;
+.select {
+  padding: 0 !important;
+}
+
+.content {
+  height: 100%;
+  position: relative;
 }
 
 .dropdown-botton {
@@ -237,8 +204,7 @@
 }
 
 .dropdown-icon {
-  transition: .15s;
-  color: var(--color-focus);
+  color: var(--color-primary)
 }
 
 .dropdown-icon_open {
@@ -247,5 +213,23 @@
 
 .dropdown-icon_inactive {
   opacity: .3;
+}
+
+.selected-list {
+  padding: 16px 4px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-flow: row wrap;
+}
+
+.selected-list :nth-child(n) {
+  align-self: flex-start;
+}
+
+.dropdown {
+  max-width: 600px;
+  z-index: 10;
+  background-color: white;
 }
 </style>

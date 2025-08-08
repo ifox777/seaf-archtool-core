@@ -21,7 +21,7 @@
 -->
 
 <template>
-  <div class="options" v-on:click.stop>
+  <div class="options">
     <div v-if="options.length > optionsListSize" class="options-filter">
       <text-area v-model="filter" v-bind:disabled="false" class="input" />
       <div class="found-size">
@@ -111,11 +111,22 @@
 </script>
 
 <style scoped>
+
+
 .options {
+  --color-white: white;
+  --color-blue-light: #d1ecff;
+  --color-gray-dark: rgb(205, 205, 205);
+  --color-green-dark: rgb(0, 117, 93);
+
+  --color-bg-cell: var(--color-white);
+  --color-select: var(--color-blue-light);
+  --color-border: var(--color-gray-dark);
+  --color-focus: var(--color-green-dark);
+
   background-color: var(--color-bg-cell);
   border-radius: 4px;
   padding: 4px 0;
-  box-shadow: 0px 0px 8px 4px rgba(34, 60, 80, 0.75);
   border-radius: 4px;
   overflow-x: hidden;
 }
@@ -153,6 +164,10 @@
 
 .input {
   border-color: var(--color-border);
+}
+
+.input:focus-within {
+  outline: 1px solid var(--color-focus);
 }
 
 .scroll-container {
