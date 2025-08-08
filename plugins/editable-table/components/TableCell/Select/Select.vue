@@ -35,8 +35,11 @@
         v-bind:disabled="disabled"
         v-on:remove-item="handleChange" />
     </div>
-    <div v-if="!isOptionsDisabled && isDropdownOpen" v-click-outside="closeDropdown" class="dropdown">
+    <div ref="dropdownWrapper" class="dropdown-wrapper">
       <options
+        v-if="!isOptionsDisabled && isDropdownOpen"
+        v-click-outside="closeDropdown"
+        class="dropdown"
         v-bind:options="selectedOptions"
         v-bind:value="selectedItems"
         v-bind:multiple="multiple"
@@ -143,16 +146,25 @@
       },
       
       selectedOptions(){
-        this.isDropdownOpen = false;
+        this.closeDropdown();
       }
     },
 
     methods: {
-      toggleDropdown() {
+      toggleDropdown(e) {
         this.$refs.button.focus();
         if(!this.isOptionsDisabled) {
-          this.isDropdownOpen = !this.isDropdownOpen;
+          this.isDropdownOpen
+            ? this.closeDropdown()
+            : this.openDropdown(e);
         }
+      },
+
+      openDropdown(e) {
+        const rect = e.target.getBoundingClientRect();
+        const dropdown = this.$refs.dropdownWrapper;
+        dropdown.style.top =  `${rect.y}px`;
+        this.isDropdownOpen = true;
       },
 
       closeDropdown() {
@@ -174,7 +186,7 @@
           }
         } else {
           newValue = this.value === id ? null : id;
-          this.isDropdownOpen = false;
+          this.closeDropdown();
         }
 
         this.$emit('input', newValue);
@@ -204,10 +216,13 @@
   align-self: flex-start;
 }
 
-.dropdown {
-  margin-top: 12px;
+.dropdown-wrapper {
   position: fixed;
   z-index: 10;
+}
+
+.dropdown {
+  margin-top: 12px;
   max-width: 600px;
 }
 
@@ -223,14 +238,14 @@
 
 .dropdown-icon {
   transition: .15s;
+  color: var(--color-focus);
 }
 
 .dropdown-icon_open {
   transform: rotateX(180deg);
-  color: var(--color-focus);
 }
 
 .dropdown-icon_inactive {
-  opacity: .5;
+  opacity: .3;
 }
 </style>
