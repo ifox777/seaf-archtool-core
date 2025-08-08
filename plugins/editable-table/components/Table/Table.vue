@@ -21,8 +21,9 @@
 -->
 
 <template>
-  <div class="wrapper">
+  <div class="table-wrapper">
     <action-bar
+      class="action-bar"
       v-bind:table-options="tableOptions"
       v-bind:is-filters-row-hidden="isFiltersRowHidden"
       v-bind:selected-rows="selectedRows"
@@ -280,6 +281,22 @@
 </script>
 
 <style scoped>
+.table-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.action-bar {
+  position: sticky;
+  top: 67px;
+  z-index: 10;
+  background-color: rgba(255, 255, 255, 0.85);
+  border-radius: 4px;
+  box-shadow: 1px 1px 1px 1px rgba(34, 60, 80, 0.3);
+  margin: 2px 0 2px 4px;
+}
+
 .table-body {
   position: relative;
   padding: 2px;
