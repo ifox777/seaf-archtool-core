@@ -25,22 +25,28 @@
   export default {
     data() {
       return {
-        storageKey: window.location.href,
+        storageKey: window.location.hash,
         cacheIntervalID: null
       };
     },
 
     methods: {
+      checkHasCache() {
+        return Boolean(sessionStorage.getItem(window.location.hash));
+      },
       startCaching() {
+        if(!this.tableOptions.editable || this.cacheIntervalID) return;
+
         this.cacheIntervalID = setInterval(() => {
           sessionStorage.setItem(this.storageKey, JSON.stringify(this.tableData));
         }, CACHE_INTERVAL_TIME);
       },
       stopCaching() {
         clearInterval(this.cacheIntervalID);
+        this.cacheIntervalID = null;
       },
       getFromCache() {
-        const data = sessionStorage.getItem(this.storageKey);
+        const data = sessionStorage.getItem(window.location.hash);
         return JSON.parse(data);
       },
       clearCache() {

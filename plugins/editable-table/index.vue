@@ -90,7 +90,10 @@
         this.init()
           .then(() => {
             this.tableHeaders = this.tableHeaders.headers;
-            this.tableOptions.editable && this.startCaching();
+            if(this.checkHasCache()) {
+              this.tableOptions.hasChange = true;
+            }
+            this.startCaching();
           })
           .catch((err) => this.error = err)
           .finally(() => this.loading = false);
@@ -99,6 +102,9 @@
 
     beforeDestroy() {
       this.stopCaching();
+      if(!this.tableOptions.hasChange) {
+        this.clearCache();
+      }
     },
 
     methods: {
