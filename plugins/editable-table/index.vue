@@ -28,7 +28,6 @@
     
     <dh-table
       v-else
-      v-bind:key="tableLength"
       v-bind:table-data="tableData"
       v-bind:headers="Object.values(tableHeaders)"
       v-bind:table-options="tableOptions"
