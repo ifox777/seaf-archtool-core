@@ -399,12 +399,6 @@ export default {
 
 			gateway.appendListener('source/changed', reloadSourceAll);
 		},
-        //парсим токен с ролями
-        setRolesFromToken(context){
-        console.log('ACTION.............');
-        context.commit('setAvailableRoles', {roles : {users: ['test']}});
-
-        },
 		// Вызывается при необходимости получить access_token
 		refreshAccessToken(context, OAuthCode) {
 			const params = OAuthCode ? {

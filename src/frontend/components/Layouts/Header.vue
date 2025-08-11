@@ -199,9 +199,6 @@
       },
       loginout() {
         this.user ? oidcClient.logout() : oidcClient.login();
-        this.user ? oidcClient.logout() : oidcClient.login().then(() => {
-          window.Vuex.dispatch('setRolesFromToken');
-        });
       }
     }
   };
