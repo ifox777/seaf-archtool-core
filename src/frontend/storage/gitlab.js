@@ -53,6 +53,7 @@ import GitLab from '@front/helpers/gitlab';
 import validatorErrors from '@front/constants/validators';
 
 import axios from 'axios';
+import { clearEditableTableCache } from '@front/helpers/plugins';
 
 const NET_CODES_ENUM = {
     NOT_FOUND: 404
@@ -371,7 +372,7 @@ export default {
 
             const reloadSourceAll = (data) => {
                 if (data) {
-                  sessionStorage.clear();
+                  clearEditableTableCache();
 
                   if (env.isPlugin()) {
                     window.$PAPI.invalidateCache();

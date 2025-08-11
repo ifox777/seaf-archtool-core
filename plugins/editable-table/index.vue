@@ -87,23 +87,10 @@
       this.loading = true;
       setTimeout(() => {
         this.init()
-          .then(() => {
-            this.tableHeaders = this.tableHeaders.headers;
-            if(this.checkHasCache()) {
-              this.tableOptions.hasChange = true;
-            }
-            this.startCaching();
-          })
+          .then(() => this.tableHeaders = this.tableHeaders.headers)
           .catch((err) => this.error = err)
           .finally(() => this.loading = false);
       }, 100);
-    },
-
-    beforeDestroy() {
-      this.stopCaching();
-      if(!this.tableOptions.hasChange) {
-        this.clearCache();
-      }
     },
 
     methods: {

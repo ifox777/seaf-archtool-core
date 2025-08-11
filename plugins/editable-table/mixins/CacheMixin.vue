@@ -20,37 +20,76 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
 -->
 <script>
-  const CACHE_INTERVAL_TIME = 3000;
+  const CACHE_INTERVAL_TIME = 2000;
+  const SAVING_MARK_KEY = 'isEditableTableSaveReload';
+  const PAGE_LIST_CACHE_KEY = 'editableTablePages';
 
   export default {
     data() {
       return {
-        storageKey: window.location.hash,
-        cacheIntervalID: null
+        storageKey: this.createStorageKey(),
+        hasChange: null,
+        debounceTimeout: null
       };
     },
-
+    watch: {
+      tableData: {
+        handler(newValue, oldValue) {
+          if(this.tableOptions.editable && oldValue) {
+            this.cacheData();
+          }
+        },
+        deep: true
+      }
+    },
     methods: {
-      checkHasCache() {
-        return Boolean(sessionStorage.getItem(window.location.hash));
-      },
-      startCaching() {
-        if(!this.tableOptions.editable || this.cacheIntervalID) return;
-
-        this.cacheIntervalID = setInterval(() => {
-          sessionStorage.setItem(this.storageKey, JSON.stringify(this.tableData));
-        }, CACHE_INTERVAL_TIME);
-      },
-      stopCaching() {
-        clearInterval(this.cacheIntervalID);
-        this.cacheIntervalID = null;
-      },
       getFromCache() {
-        const data = sessionStorage.getItem(window.location.hash);
-        return JSON.parse(data);
+        const data = sessionStorage.getItem(this.storageKey);
+        return data ? JSON.parse(data) : null;
       },
+
+      markStorageAboutTableSaving() {
+        sessionStorage.setItem(SAVING_MARK_KEY, 'true');
+      },
+
+      createStorageKey() {
+        return window.location.hash.endsWith('#/root/')
+          ? window.location.hash.split('#/root/')[0]
+          : window.location.hash;
+      },
+
+      cacheData() {
+        clearTimeout(this.debounceTimeout);
+        this.debounceTimeout = setTimeout(this.writeToStorage, CACHE_INTERVAL_TIME);
+      },
+      
+      writeToStorage() {
+        sessionStorage.setItem(this.storageKey, JSON.stringify(this.tableData));
+        if(!this.tableOptions.hasChange) {
+          this.updateCacheWithEditedTables();
+        }
+      },
+
+      updateCacheWithEditedTables() {
+        const storage = sessionStorage.getItem(PAGE_LIST_CACHE_KEY);
+        const cacheList = storage 
+          ? JSON.parse(storage).filter(id => id !== this.storageKey) 
+          : [];
+        cacheList.push(this.storageKey);
+        sessionStorage.setItem(PAGE_LIST_CACHE_KEY, JSON.stringify(cacheList));
+
+        this.tableOptions.hasChange = true;
+      },
+
       clearCache() {
+        clearTimeout(this.debounceTimeout);
         sessionStorage.removeItem(this.storageKey);
+
+        const storage = sessionStorage.getItem(PAGE_LIST_CACHE_KEY);
+        const cacheList = storage 
+          ? JSON.parse(storage).filter(id => id !== this.storageKey) 
+          : [];
+        sessionStorage.setItem(PAGE_LIST_CACHE_KEY, JSON.stringify(cacheList));
       }
     }
   };

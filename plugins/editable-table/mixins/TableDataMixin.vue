@@ -76,7 +76,7 @@
           pinned: null,
           pageSize: this.profile.page_size ?? 20,
           hasExcelExport: this.profile?.excel_export === undefined ? true : Boolean(this.profile.excel_export),
-          hasChange: false
+          hasChange: null
         },
 
         tableLength: null,
@@ -92,17 +92,6 @@
         } catch {
           return 'editable-table';
         }
-      }
-    },
-
-    watch: {
-      tableData: {
-        handler(newValue, oldValue) {
-          if(oldValue && !this.tableOptions.hasChange) {
-            this.tableOptions.hasChange = true;
-          }
-        },
-        deep: true
       }
     },
 
@@ -146,9 +135,12 @@
         this.tableHeaders = await this.formatTableHeaders(mergedHeaders);
 
         const cache = this.getFromCache();
-        this.tableData = cache 
-          ? cache 
-          : this.formatTableData(rawTableData, this.tableHeaders);
+        if(cache) {
+          this.tableData = cache;
+          this.updateCacheWithEditedTables();
+        } else {
+          this.tableData = this.formatTableData(rawTableData, this.tableHeaders);
+        }
       },
 
       async formatTableHeaders(rawHeaders) {

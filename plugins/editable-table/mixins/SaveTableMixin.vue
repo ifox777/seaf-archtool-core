@@ -109,9 +109,6 @@
       },
 
       async saveTableToFiles() {
-        this.stopCaching();
-        this.clearCache();
-
         this.isDialogOpen = true;
 
         const pathList = this.getPathList();
@@ -168,6 +165,9 @@
             for (let path in updatedSlicedData) {
               this.putContent(path, updatedSlicedData[path]);
             }
+
+            this.markStorageAboutTableSaving();
+            this.clearCache();
           })
           .catch((e) => {
             this.activeDialog = {
