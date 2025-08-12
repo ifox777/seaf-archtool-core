@@ -223,6 +223,8 @@ export default (app) => {
         checkRepositoryAPI,
         prepareRequestBody,
         async function requestBitbucket(req, res) {
+            const start = Date.now();
+
             const hash = req.params.hash || '$unknown$';
             const rootPath = app.storage?.md5Map[hash]
                 .split('@')[1]
@@ -246,16 +248,31 @@ export default (app) => {
                 updatedContent[path] = content[url];
             }
 
+            const jsonLog = {
+                userName: req.userProfile?.userName,
+                originalUrl: req.originalUrl
+            };     
+
             try {
                 await commitToBitbucket(updatedContent);
+                jsonLog.time = Date.now() - start;
+                jsonLog.message = 'On change: bitbucket repository has been updated';
+                logger.log(JSON.stringify(jsonLog), LOG_TAG, 'info');
 
                 await app.storage.parser.onChange(layersToUpdate);
+                jsonLog.time = Date.now() - start;
+                jsonLog.message = 'On change: manifest has been changed';
+                logger.log(JSON.stringify(jsonLog), LOG_TAG, 'info');
 
                 app.storage.hash = objectHash(app.storage.manifest);
 
                 res.status(201).json({message: 'Created'});
             } catch (err) {
-                res.status(err?.response?.status).json(err?.response?.data);
+                jsonLog.time = Date.now() - start;
+                jsonLog.message = err;
+                logger.error(JSON.stringify(jsonLog), LOG_TAG, 'error');
+
+                res.status(err?.response?.status || 500).json(err);
             }
 
         }

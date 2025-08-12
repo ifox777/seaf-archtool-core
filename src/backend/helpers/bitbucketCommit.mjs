@@ -136,7 +136,7 @@ const writeFile = (branch, fileName, content) => {
     updateFile(branch, fileName, content)
       .then((result) => resolve(result))
       .catch((err) => {
-        if (err.response.status === 404) {
+        if (err?.response?.status === 404) {
           createNewFile(branch, fileName, content)
             .then((result) => {
               resolve(result);
@@ -242,18 +242,22 @@ const commitToBitbucketApiV1 = (content) => {
                 mergePR(id, version)
                   .then(resolve)
                   .catch((err) => {
+                    err.commitStatus = 'merge PR';
                     reject(err);
                   });
               })
               .catch((err) => {
+                err.commitStatus = 'create PR';
                 reject(err);
               });
           })
           .catch((err) => {
+            err.commitStatus = 'write files';
             reject(err);
           });
       })
       .catch((err) => {
+        err.commitStatus = 'create branch';
         reject(err);
       });
   });
@@ -279,7 +283,7 @@ const commitToBitbucketApiV2 = (content) => {
 };
 
 export const commitToBitbucket = (content) => {
-  return process.env.VUE_APP_DOCHUB_BITBUCKET_V2
+  return (process.env.VUE_APP_DOCHUB_BITBUCKET_V2 || 'N').toUpperCase() === 'Y'
     ? commitToBitbucketApiV2(content)
     : commitToBitbucketApiV1(content);
 };
