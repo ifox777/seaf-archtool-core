@@ -272,7 +272,7 @@ export default (app) => {
                 jsonLog.message = err;
                 logger.error(JSON.stringify(jsonLog), LOG_TAG, 'error');
 
-                res.status(err?.response?.status || 500).json(err);
+                res.status(err?.response?.status || 500).json(err?.message);
             }
 
         }

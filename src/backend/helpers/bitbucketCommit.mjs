@@ -35,7 +35,7 @@ const getRepositoryOptions = () => {
     repositoryID,
     source,
     branch,
-    baseURL
+    baseURL: baseURL.endsWith('/') ? baseURL : `${baseURL}/`
   };
 };
 
