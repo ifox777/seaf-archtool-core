@@ -218,7 +218,8 @@ if (cefQuery && window[cefQuery]) {
         external: false,
         mode: 'ELK',
         server: ''
-      }
+      },
+      s3CloudUrl: ''
     }
   };
 
