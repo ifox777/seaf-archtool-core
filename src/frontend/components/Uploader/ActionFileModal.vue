@@ -54,7 +54,7 @@
   import InputText from './InputText.vue';
   import UploadFiles from './UploadFiles.vue';
   import { uploadFile } from './lib/helpers/api.helper.js';
-  import env from '@front/helpers/env.js';
+  import env from '@front/helpers/env.ts';
 
   export default {
     name: 'FileUploadModal',
