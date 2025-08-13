@@ -36,10 +36,11 @@
 import validators from '../../global/rules/validators.mjs';
 import datasets from './datasets.mjs';
 import { logger } from '../utils/logger/index.mjs';
+import {loadValidatedConfigs} from '@back/helpers/configValidator.mjs';
 
 const LOG_TAG = 'validators';
 
-const waitForStackToClear = async (context) => {
+const waitForStackToClear = async(context) => {
 	return new Promise((resolve) => {
 		context.events.on('stackEmpty', () => {
 			context.events.removeAllListeners('stackEmpty');
@@ -47,7 +48,11 @@ const waitForStackToClear = async (context) => {
 		});
 		if(!context.stack.length) context.events.emit('stackEmpty');
 	});
-}
+};
+
+const configs = loadValidatedConfigs();
+
+logger.log(`Validated Configs: ${configs}`, LOG_TAG, 'debug');
 
 // Выполняет валидаторы и накладывает исключения
 export default async function(app) {

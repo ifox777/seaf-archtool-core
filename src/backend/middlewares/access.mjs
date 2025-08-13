@@ -49,7 +49,8 @@ export default (app) => {
                         logger.log(`Parsed JWT: ${JSON.stringify(parsedJWT, null, 2)}`, LOG_TAG, 'debug');
                         req.userProfile = {
                             userName: parsedJWT?.payloadObj.preferred_username,
-                            roleId: await getCurrentRoleId(parsedJWT?.payloadObj?.realm_access?.roles || [])
+                            roleId: await getCurrentRoleId(parsedJWT?.payloadObj?.realm_access?.roles || []),
+                            payload: parsedJWT?.payloadObj
                         };
                     } else {
                         logger.log(`JWT signature is not verified. JWT: ${JSON.stringify(jwt)}`, LOG_TAG, 'warn');
@@ -62,7 +63,8 @@ export default (app) => {
             if (!req.userProfile){
                 req.userProfile = {
                     userName: 'default',
-                    roleId: 'default'
+                    roleId: 'default',
+                    payload: {}
                 };
             }
         }

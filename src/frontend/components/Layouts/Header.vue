@@ -28,7 +28,7 @@
 
   Contributors:
       Navasardyan Suren, Sber - 2023
-      Nikolay Temnyakov <temnjakovn@gmail.com>, Sber - 2024
+      Nikolay Temnyakov <temnjakovn@gmail.com>, Sber - 2024, 2025
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2024
       R.Piontik <r.piontik@mail.ru> - 2023
@@ -62,10 +62,16 @@
         </v-btn>
       </div>
       <div class="main-layout__header__menu">
-        <v-toolbar-title v-if="isRolesMode" right offset-y style="cursor: pointer" v-on:click="loginout()">
-          {{
-            user || 'Login'
-          }}
+        <v-toolbar-title v-if="isRolesMode" right offset-y style="cursor: pointer">
+          <!-- Подключаем новый компонент отображения профиля -->
+          <component
+            v-bind:is="
+            authenticated
+              ? 'InitialAvatar'
+              : 'AccountIcon'
+          "
+            v-bind:user="currentUser"
+            v-on:click="loginout"/>
         </v-toolbar-title>
         <v-spacer />
         <v-btn v-if="isCriticalError" icon title="Есть критические ошибки!" v-on:click="gotoProblems">
@@ -97,21 +103,32 @@
 
 <script>
   import env, {Plugins} from '@front/helpers/env';
-  import oidcClient from '@front/auth/oidc-client';
+
+  // Новые компоненты
+  import InitialAvatar from '@front/components/Account/InitialAvatar.vue';
+  import AccountIcon from '@front/components/Account/AccountIcon.vue';
+  import UserProfile from '@front/components/Account/UserProfile.vue';
 
   import HeaderLogo from './HeaderLogo';
   import MenuIcon from './MenuIcon';
+  import requests from '@front/helpers/requests';
+  import oidcClient from '@front/auth/oidc-client.js';
 
   export default {
     name: 'Header',
     components: {
       HeaderLogo,
-      MenuIcon
+      MenuIcon,
+      InitialAvatar,
+      AccountIcon,
+      UserProfile
     },
     data() {
       return {
         isBackShow: env.isPlugin(Plugins.vscode),
-        user: null
+        user: null,
+        authenticated: false,
+        currentUser: {}
       };
     },
     computed: {
@@ -143,15 +160,40 @@
       }
     },
     mounted() {
-      window.OidcUserManager.getUser().then(user => {
-        const userName = user?.profile?.name;
-        this.user = userName ? userName + ' (Logout)' : null;
-        if (this.user) {
+      window.OidcUserManager.getUser().then((user) => {
+        if (!user || !user.profile) {
+          // eslint-disable-next-line no-console
+          console.warn('Пользователь не найден или профиль не доступен.');
+          return;
+        }
+
+        this.user = user;
+        this.authenticated = true;
+
+        this.getUserInfo();
+        if (this.authenticated) {
           window.Vuex.dispatch('reloadRootManifest');
         }
       });
     },
     methods: {
+      async getUserInfo() {
+        try {
+          const response = await requests.request(`${env.backendURL}/core/user-info`);
+          const profile = response.data?.user;
+          this.currentUser = {
+            name: profile?.name,
+            surname: profile?.surname,
+            roles: Array.isArray(profile?.roles) ? profile.roles : [],
+            initials: profile?.initials,
+            userId: profile?.userId || null,
+            tokenId: this.user?.id_token || null
+          };
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error('Error while validating token:', error);
+        }
+      },
       doPrint() {
         this.$refs['dots-btn'].$attrs['aria-expanded'] = false;
 

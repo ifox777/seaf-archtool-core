@@ -1,0 +1,153 @@
+/*
+  Copyright (C) 2021 owner Roman Piontik R.Piontik@mail.ru
+
+  Copyright (C) 2022 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  In any derivative products, you must retain the information of
+  owner of the original code and provide clear attribution to the project
+
+  https://dochub.info
+
+  The use of this product or its derivatives for any purpose cannot be a secret.
+
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      R.Piontik <r.piontik@mail.ru>
+
+  Contributors:
+      Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2025
+*/
+
+import {logger} from '../utils/logger/index.mjs';
+
+const LOG_TAG =  'account';
+
+const defaultFieldMapping = {
+    name: '',
+    surname: '',
+    roles: 'roles',
+    userId: 'userId'
+};
+
+const parseConfigEnv = (configEnvVar) => {
+    const raw = process.env[configEnvVar];
+
+    if (!raw) {
+        logger.log(`Environment variable ${configEnvVar} is not set`, LOG_TAG, 'error');
+        return null;
+    }
+
+    try {
+        return JSON.parse(raw);
+    } catch (error) {
+        logger.log(`Failed to parse JSON in ${configEnvVar}: ${error.message}`, LOG_TAG, 'error');
+        return null;
+    }
+};
+
+const getConfigForIssuer = (parsedConfig, issuer, configType) => {
+    if (!Array.isArray(parsedConfig)) {
+        logger.log(`${configType} configuration is not an array`, LOG_TAG, 'error');
+        return null;
+    }
+
+    const providerConfig = parsedConfig.find((p) => p.iss === issuer);
+
+    if (!providerConfig) {
+        logger.log(`${configType} config not found for issuer "${issuer}"`, LOG_TAG, 'error');
+        return null;
+    }
+    return providerConfig;
+};
+
+const VUE_APP_DOCHUB_AUTH_USER_CONFIG_PARSED = parseConfigEnv('VUE_APP_DOCHUB_AUTH_USER_CONFIG');
+const VUE_DOCHUB_AUTH_LOGOUT_CONFIG_PARSED = parseConfigEnv('VUE_DOCHUB_AUTH_LOGOUT_CONFIG');
+const VUE_APP_DOCHUB_ROLES_CONFIG_PARSED = parseConfigEnv('VUE_APP_DOCHUB_ROLES_CONFIG');
+
+export const getUserConfigForIssuer = (issuer) => {
+    return getConfigForIssuer(VUE_APP_DOCHUB_AUTH_USER_CONFIG_PARSED, issuer, 'User info');
+};
+
+export const getLogoutConfigForIssuer = (issuer) => {
+    return getConfigForIssuer(VUE_DOCHUB_AUTH_LOGOUT_CONFIG_PARSED, issuer, 'Logout');
+};
+
+
+const translateRole = (role) => {
+    const roleMapping = VUE_APP_DOCHUB_ROLES_CONFIG_PARSED.find(r => r.role === role);
+    return roleMapping ? toLowerCase(roleMapping.label) : null;
+};
+
+const computeInitials = (name, surname) => {
+    const nameNorm = normalize(name);
+    const surnameNorm = normalize(surname);
+
+    if (nameNorm && surnameNorm) {
+        return `${nameNorm[0]}${surnameNorm[0]}`.toUpperCase();
+    } else if (nameNorm) {
+        return nameNorm[0].toUpperCase();
+    } else if (surnameNorm) {
+        return surnameNorm[0].toUpperCase();
+    }
+    return null;
+};
+
+const normalize = (value) => {
+    return typeof value === 'string' && value !== 'NULL' ? value : null;
+};
+
+const toLowerCase = (str) => {
+    return str.toLowerCase();
+};
+
+export const generateLogoutUrl = (providerConfig, postLogoutRedirectUri) => {
+
+    if (providerConfig.type === 'tokenHint') {
+        return `${providerConfig.iss}${providerConfig.logoutPath}?post_logout_redirect_uri=${postLogoutRedirectUri}`;
+    }
+
+    if (providerConfig.type === 'clientId') {
+        return `${providerConfig.iss}${providerConfig.logoutPath}?client_id=${providerConfig.clientId}&post_logout_redirect_uri=${postLogoutRedirectUri}`;
+    }
+
+    if (providerConfig.type === 'proxy') {
+        return providerConfig.iss + providerConfig.logoutPath;
+    }
+
+    throw new Error('Invalid provider type in configuration');
+};
+
+export const extractUserData = (payload) => {
+
+        const iss = payload['iss'];
+        const config = getUserConfigForIssuer(iss) || defaultFieldMapping;
+
+        const userId = payload[config.userId] || defaultFieldMapping.userId;
+        const name = payload[config.name] || defaultFieldMapping.name;
+        const surname = payload[config.surname] || defaultFieldMapping.surname;
+        const roles = payload[config.roles] || defaultFieldMapping.roles;
+
+        const initials = computeInitials(name, surname);
+
+        const translatedRoles = roles.map(role => translateRole(role)).filter(label => label !== null);
+
+        return {
+            userId,
+            name,
+            surname,
+            roles: translatedRoles,
+            initials
+        };
+};
