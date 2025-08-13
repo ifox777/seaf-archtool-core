@@ -174,7 +174,8 @@ export default {
 				...manifestParser,
 				...app.storage.parser,
 				mergeMap: storage.mergeMap,
-				manifest: storage.manifest
+				manifest: storage.manifest,
+				isManifestBuilded: true
 			};
 			entities(storage.manifest, app.storage.schema);
 		} else {

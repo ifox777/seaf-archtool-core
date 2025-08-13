@@ -113,7 +113,7 @@ export class Parser {
       });
   }
 
-  refreshErrors() {
+  refreshErrors = function() {
     for(let uri in this.errors) {
       this.registerError(this.errors[uri], uri);
     }
