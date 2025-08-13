@@ -169,6 +169,7 @@
 
 .tabs .v-tab {
   border-right: .5px solid  #00755d;
+  text-transform: none;
 }
 
 .tabs .v-tab:nth-of-type(1) {
