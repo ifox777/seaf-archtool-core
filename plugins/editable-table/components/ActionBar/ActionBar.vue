@@ -36,7 +36,7 @@
       v-on:click="handleClick(actions.exportToExcel)" />
 
     <action-button
-      v-if="tableOptions.editable"
+      v-if="tableOptions.editable && tableOptions.isNewRowAllowed"
       tooltip="Добавить строку"
       icon-type="add-item"
       v-on:click="handleClick(actions.addRow)" />

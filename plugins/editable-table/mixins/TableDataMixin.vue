@@ -76,7 +76,8 @@
           pinned: null,
           pageSize: this.profile.page_size ?? 20,
           hasExcelExport: this.profile?.excel_export === undefined ? true : Boolean(this.profile.excel_export),
-          hasChange: null
+          hasChange: null,
+          isNewRowAllowed: this.profile?.new_row_allowed !== false
         },
 
         tableLength: null,
