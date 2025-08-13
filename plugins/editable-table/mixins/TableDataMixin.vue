@@ -216,7 +216,7 @@
         const dataTable = {};
 
         for (let rowID in rawTableData) {
-          const row = rawTableData[rowID];
+          const row = rawTableData[rowID] ?? {};
 
           if (dataTable[rowID] === undefined) {
             dataTable[rowID] = {};
