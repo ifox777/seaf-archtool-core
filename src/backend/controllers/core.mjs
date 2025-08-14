@@ -102,9 +102,6 @@ export default (app) => {
             process.send({type: 'manifest_reload'});
             res.json({message: 'command sent'});
         } else {
-            if (isRolesMode()) {
-                app.storage = {...app.storage, manifests: null};
-            }
             const oldHash = app.storage.hash;
             await storeManager.reloadManifest(app)
                 .then((storage) => storeManager.applyManifest(app, storage))
