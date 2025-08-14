@@ -114,31 +114,29 @@
         const pathList = this.getPathList();
 
         Promise.all(pathList.map((path) => this.getDataFromFile(path)))
-          .then((slices) => slices.map(((result, index) => ({ [pathList[index]]: result }))))
-          .then((slices) => Object.assign({}, ...slices))
-          .then(async(slicedData) => {
-
+          .then((slices) => pathList.reduce((acc, path, index) => Object.assign(acc, {[path]: slices[index]}), {}))
+          .then(async(slicedFileData) => {
+            let mergedSlicedData = {};
             if (this.profile.format) {
               const FILE_DATA_NAME = 'file';
               const TABLE_DATA_NAME = 'table';
               const FULL_TABLE_DATA_NAME = 'full_table';
 
-              const slicedTableData = Object.assign({}, ...this.mergeDataTable(pathList.map((path) => ({ [path]: undefined }))));
-              this.mergeDataTable(slicedTableData);
+              const slicedTableData = this.mergeDataTable({});
 
-              for (let path in slicedData) {
+              for (let path in slicedFileData) {
 
                 const extraData = {
                   [TABLE_DATA_NAME]: slicedTableData[path],
                   [FULL_TABLE_DATA_NAME]: this.tableData
                 };
 
-                if (slicedData[path]) {
-                  Object.assign(extraData, { [FILE_DATA_NAME]: slicedData[path] });
+                if (slicedFileData[path]) {
+                  Object.assign(extraData, { [FILE_DATA_NAME]: slicedFileData[path] });
                 }
 
                 try {
-                  slicedData[path] = await this.pullProfileData(this.profile.format, extraData);
+                  mergedSlicedData[path] = await this.pullProfileData(this.profile.format, extraData);
                 } catch (e) {
                   throw new Error(`
                     Произошла ошибка при попытки трансформации данных.
@@ -146,24 +144,29 @@
                   `);
                 }
 
-                slicedData[path] = yaml.stringify(slicedData[path]);
               }
             } else {
-              this.mergeDataTable(slicedData);
-
-              for (let path in slicedData) {
-                slicedData[path] = yaml.stringify(slicedData[path]);
-              }
+              mergedSlicedData = this.mergeDataTable(slicedFileData);
             }
 
-            return slicedData;
+            return mergedSlicedData;
           })
-          .then((updatedSlicedData) => {
+          .then((mergedSlicedData) => {
+            const yamlOption = {
+              simpleKeys: true 
+            };
+            return Object.keys(mergedSlicedData).reduce((acc, path) => {
+              const yamlString = yaml.stringify(mergedSlicedData[path], yamlOption);
+              return Object.assign(acc, {[path]: yamlString});
+            }, {});
+          })
+          .then((yamledSlicedData) => {
             if (env.isBackendMode) {
-              return this.putContent(updatedSlicedData);
-            }
-            for (let path in updatedSlicedData) {
-              this.putContent(path, updatedSlicedData[path]);
+              this.putContent(yamledSlicedData);
+            } else {
+              for (let path in yamledSlicedData) {
+                this.putContent(path, yamledSlicedData[path]);
+              }
             }
 
             this.markStorageAboutTableSaving();
