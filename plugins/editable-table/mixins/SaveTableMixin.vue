@@ -52,36 +52,12 @@
           const tableRow = this.tableData[rowID];
 
           for (let headerID in this.tableHeaders) {
-            const { save, type } = this.tableHeaders[headerID];
+            const { save } = this.tableHeaders[headerID];
 
-            if (!save) {
-              continue;
-            }
+            if (!save) continue;
 
             const { path } = save;
-
             let tableValue = tableRow[headerID];
-
-            if (type === 'checkbox' && !tableValue) {
-              tableValue = false;
-            } else if (
-              (!tableValue && tableValue !== 0) ||
-              (Array.isArray(tableValue) && tableValue.length === 0)
-            ) {
-              delete slicedData[path]?.[rowID]?.[headerID];
-
-              const originRow = slicedData[path]?.[rowID];
-              if (originRow && Object.keys(originRow).length === 0) {
-                delete slicedData[path]?.[rowID];
-              }
-
-              const entitySlice = slicedData[path];
-              if (entitySlice && Object.keys(entitySlice).length === 0) {
-                delete slicedData[path];
-              }
-
-              continue;
-            }
 
             if (!slicedData[path]) {
               slicedData[path] = {};
@@ -152,9 +128,8 @@
             return mergedSlicedData;
           })
           .then((mergedSlicedData) => {
-            const yamlOption = {
-              simpleKeys: true 
-            };
+            yaml.scalarOptions.null.nullStr = this.tableOptions.nullStr;
+            const yamlOption = { simpleKeys: true };
             return Object.keys(mergedSlicedData).reduce((acc, path) => {
               const yamlString = yaml.stringify(mergedSlicedData[path], yamlOption);
               return Object.assign(acc, {[path]: yamlString});

@@ -77,7 +77,12 @@
           pageSize: this.profile.page_size ?? 20,
           hasExcelExport: this.profile?.excel_export === undefined ? true : Boolean(this.profile.excel_export),
           hasChange: null,
-          isNewRowAllowed: this.profile?.new_row_allowed !== false
+          isNewRowAllowed: this.profile?.new_row_allowed !== false,
+          nullStr: this.profile?.yaml?.null_replace_string === undefined 
+            ? '' 
+            : typeof this.profile.yaml.null_replace_string === 'string'
+              ? this.profile.yaml.null_replace_string
+              : 'null'
         },
 
         tableLength: null,
