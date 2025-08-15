@@ -151,7 +151,7 @@
       return {
         filters: this.getOptionsCache()?.filters ?? {},
         isFiltersRowHidden: true,
-        sortList: [],
+        sortList:  this.getOptionsCache()?.sortList ?? [],
         currentPage: this.getOptionsCache()?.page ?? 1
       };
     },
@@ -233,6 +233,12 @@
         deep: true,
         handler() {
           this.currentPage = 1;
+          this.updateOptionsCache();
+        }
+      },
+      sortList: {
+        deep: true,
+        handler() {
           this.updateOptionsCache();
         }
       }

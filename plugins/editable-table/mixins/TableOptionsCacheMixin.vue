@@ -52,7 +52,8 @@
         this.debounceTimeout = setTimeout(() => {
           const data = {
             filters: this.filters,
-            page: this.currentPage
+            page: this.currentPage,
+            sortList: this.sortList
           };
           sessionStorage.setItem(this.optionStorageKey, JSON.stringify(data));
         }, CACHE_TIMEOUT);
