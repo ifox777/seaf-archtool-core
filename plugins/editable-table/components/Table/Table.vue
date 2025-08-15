@@ -87,10 +87,11 @@
 
     <v-pagination
       v-if="filteredAndSortedItems.length > tableOptions.pageSize"
-      v-model="currentPage"
+      v-bind:value="currentPage > numberOfPages ? numberOfPages : currentPage"
       class="pagination"
       v-bind:length="numberOfPages"
-      v-bind:total-visible="8" />
+      v-bind:total-visible="8"
+      v-on:input="onChangePage" />
   </div>
 </template>
 
@@ -99,6 +100,7 @@
   import { checkIsValueEmpty, getFilteredTableData, getMultipleRowSorter } from '../../lib/helpers';
   
   import ResizeObserverMixin from './ResizeObserverMixin.vue';
+  import TableOptionsCacheMixinVue from '../../mixins/TableOptionsCacheMixin.vue';
 
   import ActionBar from '../ActionBar/ActionBar.vue';
   import CellHeader from '../TableCell/CellHeader.vue';
@@ -116,7 +118,7 @@
       ScrollContainer,
       Checkbox
     },
-    mixins: [ResizeObserverMixin],
+    mixins: [ResizeObserverMixin, TableOptionsCacheMixinVue],
     props: {
       tableData: {
         type: Object,
@@ -149,7 +151,7 @@
         filters: {},
         isFiltersRowHidden: true,
         sortList: [],
-        currentPage: 1
+        currentPage: this.getCachePage()
       };
     },
     computed: {
@@ -193,6 +195,9 @@
           ? [...this.filteredItems].sort(getMultipleRowSorter(this.sortList))
           : this.filteredItems;
       },
+      numberOfPages() {
+        return Math.ceil(this.filteredAndSortedItems.length / this.tableOptions.pageSize);
+      },
       filteredAndSortedItemsSlice() {
         const startIndex = (this.currentPage - 1) * this.tableOptions.pageSize;
         return this.filteredAndSortedItems.slice(
@@ -202,14 +207,13 @@
       },
       isFilterActive() {
         for (let i = 0; i < this.headers.length; i++) {
-          if (!checkIsValueEmpty(this.headers[i].headerID)) {
+          const id = this.headers[i].headerID;
+          const value = this.filters[id];
+          if (!checkIsValueEmpty(value)) {
             return true;
           }
         }
         return false;
-      },
-      numberOfPages() {
-        return Math.ceil(this.filteredAndSortedItems.length / this.tableOptions.pageSize);
       },
       sortMap() {
         const result = {};
@@ -233,6 +237,11 @@
     },
 
     methods: {
+      onChangePage(newPage) {
+        this.currentPage = newPage; 
+        this.updateCurrentPageCache(newPage);
+      }, 
+
       onToggleFilterRowVisibility() {
         this.isFiltersRowHidden = !this.isFiltersRowHidden;
       },
