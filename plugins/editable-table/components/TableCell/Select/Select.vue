@@ -33,14 +33,11 @@
           <button ref="button" class="dropdown-botton" v-bind:disabled="isOptionsDisabled">
             <icon
               type="menu-up"
-              class="dropdown-icon" />
-            <!-- <icon
-              type="menu-up"
               class="dropdown-icon"
               v-bind:class="{
                 'dropdown-icon_open': attrs['aria-expanded'] === 'true',
                 'dropdown-icon_inactive': isOptionsDisabled  
-              }" /> -->
+              }" />
           </button>
           <div v-if="selectedItems.length > 0" class="selected-list">
             <selected-item

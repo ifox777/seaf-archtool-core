@@ -168,11 +168,14 @@ export const checkHasOptionIDInSelectHeader = (header) => {
 };
 
 export const checkSelectValueFormat = (value, rowID, headerID) => {
-  if (value && typeof value !== 'string') {
+  const isValidValue = typeof value === 'string' || typeof value === 'boolean' || !value;
+
+  if (!isValidValue) {
     const message = `
       Проверте значение данных в таблице:
       строка: "${rowID}" / колонка: "${headerID}"
-      Допустимое значение для "type: select" - строка
+      Допустимое значение для "type: select" - string / boolean
+      Указаное значение: ${typeof value}
     `;
 
     throw new TableError(message);

@@ -66,7 +66,7 @@ export function formatHeaderSelectorOptionList(optionList, headerID) {
   let formatedOptions;
   if (Array.isArray(optionList)) {
     formatedOptions = optionList
-      .filter(({ value }) => Boolean(value))
+      .filter(({ value }) => typeof value === 'boolean' ? true : Boolean(value))
       .map((item) => (item.text ? item : { ...item, text: item.value }));
   } else if (optionList && typeof optionList === 'object') {
     formatedOptions = {};
@@ -95,7 +95,7 @@ export function filterValuesByOptions(value, options) {
         []
       );
 
-  if (typeof value === 'string') {
+  if (typeof value === 'string' || typeof value === 'boolean') {
     return optionValues.includes(value) ? value : null;
   } else if (Array.isArray(value)) {
     return value.filter((item) => optionValues.includes(item));
