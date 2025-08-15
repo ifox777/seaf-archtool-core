@@ -27,10 +27,11 @@
       v-bind:table-options="tableOptions"
       v-bind:is-filters-row-hidden="isFiltersRowHidden"
       v-bind:selected-rows="selectedRows"
+      v-bind:is-filter-active="isFilterActive"
       v-on:saveTable="$emit('saveTable')"
       v-on:exportToExcel="$emit('exportToExcel')"
       v-on:addRow="$emit('addRow')"
-      v-on:fillSelected="$emit('fillSelected')"
+      v-on:fillSelected="$emit('fillSelected')" 
       v-on:resetFilters="onResetFilters" 
       v-on:toggleFilterRow="onToggleFilterRowVisibility" />
 
@@ -54,7 +55,7 @@
             v-bind:sort-map="sortMap"
             v-on:click="onSetSort(header.headerID)" />
         </template>
-        <template v-if="!isFiltersRowHidden">
+        <template v-if="!isFiltersRowHidden || isFilterActive">
           <div v-if="tableOptions.selection" key="filter-select" class="cell cell_filter" />
           <cell-filter
             v-for="header in headers"
@@ -148,10 +149,10 @@
 
     data() {
       return {
-        filters: {},
+        filters: this.getOptionsCache()?.filters ?? {},
         isFiltersRowHidden: true,
         sortList: [],
-        currentPage: this.getCachePage()
+        currentPage: this.getOptionsCache()?.page ?? 1
       };
     },
     computed: {
@@ -232,6 +233,7 @@
         deep: true,
         handler() {
           this.currentPage = 1;
+          this.updateOptionsCache();
         }
       }
     },
@@ -239,7 +241,7 @@
     methods: {
       onChangePage(newPage) {
         this.currentPage = newPage; 
-        this.updateCurrentPageCache(newPage);
+        this.updateOptionsCache();
       }, 
 
       onToggleFilterRowVisibility() {

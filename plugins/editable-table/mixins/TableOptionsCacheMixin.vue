@@ -21,15 +21,13 @@
 -->
 
 <script>
-  // const CACHE_INTERVAL_TIME = 2000;
-  const CURRENT_PAGE_KEY = 'editableTableCurrentPage';
-  const FILTER_KEY = 'editableTableFilter';
+  const CACHE_TIMEOUT = 2000;
+  const OPTION_KEY = 'editableTableOptions';
 
   export default {
     data() {
       return {
-        currentPageStorageKey: this.createStorageKey(CURRENT_PAGE_KEY),
-        filterStorageKey: this.createStorageKey(FILTER_KEY),
+        optionStorageKey:  this.createStorageKey(OPTION_KEY),
         debounceTimeout: null
       };
     },
@@ -43,34 +41,22 @@
         return `${key}:${hash}`;
       },
 
-      getCachePage() {
-        const key = this.createStorageKey(CURRENT_PAGE_KEY);
-        const cache = sessionStorage.getItem(key);
-        return +cache ? +cache : 1;
+      getOptionsCache() {
+        const storageKey = this.createStorageKey(OPTION_KEY);
+        const cache = sessionStorage.getItem(storageKey);
+        return cache ? JSON.parse(cache) : {};
       },
 
-      updateCurrentPageCache(page) {
-        sessionStorage.setItem(this.currentPageStorageKey, page);
+      updateOptionsCache() {
+        clearTimeout(this.debounceTimeout);
+        this.debounceTimeout = setTimeout(() => {
+          const data = {
+            filters: this.filters,
+            page: this.currentPage
+          };
+          sessionStorage.setItem(this.optionStorageKey, JSON.stringify(data));
+        }, CACHE_TIMEOUT);
       }
-
-      // getCacheFilter() {
-      //   const key = this.createStorageKey(FILTER_KEY);
-      //   const cache = sessionStorage.getItem(key);
-      //   return cache ? JSON.parse(cache) : {};
-      // },
-
-      // updateFilterCache(filter) {
-      //   clearTimeout(this.debounceTimeout);
-      //   this.debounceTimeout = setTimeout(() => {
-      //     sessionStorage.setItem(this.filterStorageKey, JSON.stringify(filter));
-      //   }, CACHE_INTERVAL_TIME);
-      // },
-
-      // checkFiltersCache() {
-      //   const key = this.createStorageKey(FILTER_KEY);
-      //   const cache = sessionStorage.getItem(key);
-      //   return Boolean(cache);
-      // }
     }
   };
 </script>
