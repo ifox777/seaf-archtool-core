@@ -94,7 +94,8 @@
       handleRequest() {
         return this.pullProfileData(this.fn, { row: this.row })
           .then((res) => this.$emit('input', res))
-          .catch(() => this.$emit('input', 'Ошибка'));
+          .catch(() => this.$emit('input', 'Ошибка'))
+          .finally(() => clearTimeout(this.debounceTimeout));
       }
     }
   };
