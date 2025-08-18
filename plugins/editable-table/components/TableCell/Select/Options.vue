@@ -42,7 +42,13 @@
           v-bind:checked="value?.includes(option.value)"
           v-bind:disabled="false"
           v-on:change="handleChange(option.value)" />
-        <input v-else type="radio" class="radio" name="option-item" v-on:change="handleChange(option.value)">
+        <input 
+          v-else 
+          type="radio" 
+          class="radio" 
+          name="option-item" 
+          v-bind:checked="value?.includes(option.value)"
+          v-on:change="handleChange(option.value)">
         <span class="option-text">
           {{ option.text }}
         </span>

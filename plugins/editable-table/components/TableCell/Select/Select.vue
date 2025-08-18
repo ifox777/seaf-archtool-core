@@ -167,7 +167,7 @@
           }
         } else {
           newValue = this.value === id ? null : id;
-          this.$refs.button.click();
+          if(newValue !== null) this.$refs.button.click();
         }
 
         this.$emit('input', newValue);
