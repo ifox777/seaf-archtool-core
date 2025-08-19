@@ -22,6 +22,7 @@
 <template>
   <div class="wrapper" v-bind:style="stylesToApply">
     <input
+      ref="checkbox"
       class="checkbox"
       type="checkbox"
       v-bind:checked="checked"
@@ -53,11 +54,22 @@
         type: Object,
         required: false,
         default: () => ({})
+      },
+      inputs: {
+        type: [Array, null],
+        default: null,
+        required: false
       }
     },
     computed: {
       stylesToApply() {
         return getStylesToApply(this.value, this.styles);
+      }
+    },
+    mounted() {
+      if(this.inputs) {
+        const index = this.inputs.push(this.$refs.checkbox);
+        this.$refs.checkbox.id = index - 1;
       }
     },
     methods: {

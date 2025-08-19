@@ -106,6 +106,11 @@
       styles: {
         type: Object,
         required: true
+      },
+      inputs: {
+        type: [Array, null],
+        default: null,
+        required: false
       }
     },
 
@@ -144,6 +149,13 @@
     watch: {
       currentOptionKey() {
         this.cleanValue();
+      }
+    },
+
+    mounted() {
+      if(this.inputs) {
+        const index = this.inputs.push(this.$refs.button);
+        this.$refs.button.id = index - 1;
       }
     },
 
