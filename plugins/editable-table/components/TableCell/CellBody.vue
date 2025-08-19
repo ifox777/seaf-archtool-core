@@ -21,7 +21,7 @@
 -->
 
 <template>
-  <div v-bind:class="classCell" class="cell-wrapper">
+  <div v-bind:class="classCell">
     <dh-text
       v-if="type === 'text' && disabled"
       v-bind:value="row[headerID]"
@@ -30,8 +30,7 @@
     <dh-textarea
       v-else-if="type === 'text' && !disabled"
       v-model="row[headerID]"
-      v-bind:styles="styles" 
-      v-bind:inputs="inputs" />
+      v-bind:styles="styles" />
 
     <dh-select
       v-else-if="type === 'select' || type === 'multiple-select'"
@@ -42,15 +41,13 @@
       v-bind:options="options"
       v-bind:multiple="type === 'multiple-select'"
       v-bind:styles="styles"
-      v-bind:row="row" 
-      v-bind:inputs="inputs" />
+      v-bind:row="row" />
 
     <dh-checkbox
       v-else-if="type === 'checkbox'"
       v-model="row[headerID]"
       v-bind:disabled="disabled"
-      v-bind:styles="styles"
-      v-bind:inputs="inputs" />
+      v-bind:styles="styles" />
 
     <dh-link v-else-if="type === 'link'" v-bind:value="row[headerID]" v-bind:styles="styles" />
 
@@ -80,17 +77,7 @@
         type: Function,
         required: false,
         default: null
-      },
-      inputs: {
-        type: Array,
-        required: true
       }
     }
   };
 </script>
-
-<style scoped>
-.cell-wrapper:focus {
-  background-color: rgb(179, 206, 229);
-}
-</style>

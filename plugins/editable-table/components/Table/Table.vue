@@ -22,7 +22,6 @@
 
 <template>
   <div class="table-wrapper">
-    <v-btn v-on:click="test2">TEST</v-btn>
     <action-bar
       class="action-bar"
       v-bind:table-options="tableOptions"
@@ -38,10 +37,8 @@
 
     <scroll-container>
       <div
-        ref="table"
         class="table-body"
-        v-bind:style="headerStyle"
-        v-on:keydown="test">
+        v-bind:style="headerStyle">
         <template>
           <checkbox 
             v-if="tableOptions.selection" 
@@ -69,7 +66,7 @@
             v-bind:row="filters"
             row-i-d="filters" />
         </template>
-        <template v-for="([rowID, row], rowIndex) in filteredAndSortedItemsSlice">
+        <template v-for="([rowID, row]) in filteredAndSortedItemsSlice">
           <checkbox 
             v-if="tableOptions.selection" 
             v-bind:key="`item-select:${rowID}`" 
@@ -77,16 +74,14 @@
             class="cell cell_body" 
             v-on:change="onSelectRowItem(rowID)" />
           <cell-body
-            v-for="(header, headerIndex) in headers"
-            v-bind:id="`item-${rowIndex}-${headerIndex}`"
+            v-for="header in headers"
             v-bind:key="`item:${rowID}:${header.headerID}`"
             v-bind:ref="resizeObserve"
             class="cell cell_body"
             v-bind:header="header"
             v-bind:row="row"
             v-bind:row-i-d="rowID"
-            v-bind:pull-profile-data="pullProfileData" 
-            v-bind:inputs="inputs" />
+            v-bind:pull-profile-data="pullProfileData" />
         </template>
       </div>
     </scroll-container>
@@ -157,8 +152,7 @@
         filters: this.getOptionsCache()?.filters ?? {},
         isFiltersRowHidden: true,
         sortList:  this.getOptionsCache()?.sortList ?? [],
-        currentPage: this.getOptionsCache()?.page ?? 1,
-        inputs: []
+        currentPage: this.getOptionsCache()?.page ?? 1
       };
     },
     computed: {
@@ -251,43 +245,6 @@
     },
 
     methods: {
-      captureInput(ref) {
-        this.inputs.push(ref);
-      },
-      test2(){
-        console.log('=====================  this.inputs',  this.inputs);
-      },
-      test(e) {
-        const headersLength = this.headers.length;
-
-        let index = +e.target.id;
-        if(e.key ==='ArrowUp') {
-          index -= headersLength;
-        } else if(e.key === 'ArrowRight') {
-          index++;
-        } else if(e.key === 'ArrowDown') {
-          index += headersLength;
-        } else if(e.key === 'ArrowLeft') {
-          index--;
-        } else if(e.key === 'Home') {
-          // первая ячейка в СТРОКЕ
-        } else if(e.key === 'End') {
-          // последняя ячейка в СТРОКЕ
-        } else if(e.key === 'PageUp') {
-          // первая ячейка в СТОЛБЦЕ
-        } else if(e.key === 'PageDown') {
-          // последняя ячейка в СТОЛБЦЕ
-        } 
-
-
-        const element = this.inputs[index];
-
-        if(element && element !== e.target) {
-          element.focus();
-        }
-
-      },
-
       onChangePage(newPage) {
         this.currentPage = newPage; 
         this.updateOptionsCache();

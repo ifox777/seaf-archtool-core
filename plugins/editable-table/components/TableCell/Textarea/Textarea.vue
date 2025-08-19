@@ -31,7 +31,8 @@
       v-bind:value="value"
       class="text-area"
       rows="1"
-      v-bind:disabled="disabled" />
+      v-bind:disabled="disabled"
+      v-on:input="handleInput" />
   </div>
 </template>
 
@@ -54,11 +55,6 @@
         type: Boolean,
         required: false,
         default: false
-      },
-      inputs: {
-        type: [Array, null],
-        default: null,
-        required: false
       }
     },
 
@@ -70,10 +66,6 @@
 
     mounted() {
       this.autoResize();
-      if(this.inputs) {
-        const index = this.inputs.push(this.$refs.textarea);
-        this.$refs.textarea.id = index - 1;
-      }
     },
 
     methods: {
