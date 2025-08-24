@@ -17,8 +17,9 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
 
   Contributors:
-      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 -->
+
 <script>
   const CACHE_INTERVAL_TIME = 2000;
   const SAVING_MARK_KEY = 'isEditableTableSaveReload';
@@ -53,9 +54,12 @@
       },
 
       createStorageKey() {
-        return window.location.hash.endsWith('#/root/')
+        const basePath = this.profile.$base;
+        const urlHash = window.location.hash.endsWith('#/root/')
           ? window.location.hash.split('#/root/')[0]
           : window.location.hash;
+
+        return `${basePath}/${urlHash}`;
       },
 
       cacheData() {
