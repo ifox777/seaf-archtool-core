@@ -21,11 +21,9 @@
 -->
 
 <template>
-  <div 
+  <label 
     class="wrapper" 
-    v-bind:style="stylesToApply" 
-    v-on:mousedown="handleMouseDown" 
-    v-on:dblclick="handleSelect">
+    v-bind:style="stylesToApply">
     <textarea
       ref="textarea"
       v-bind:value="value"
@@ -33,7 +31,7 @@
       rows="1"
       v-bind:disabled="disabled"
       v-on:input="handleInput" />
-  </div>
+  </label>
 </template>
 
 <script>
@@ -49,7 +47,7 @@
       styles: {
         type: Object,
         required: false,
-        default: () => {}
+        default: () => ({})
       },
       disabled: {
         type: Boolean,
@@ -78,17 +76,6 @@
         const textarea = this.$refs.textarea;
         textarea.style.height = 'auto';
         textarea.style.height = textarea.scrollHeight + 'px';
-      },
-
-      handleSelect() {
-        this.$refs.textarea.select();
-      },
-      
-      handleMouseDown(e) {
-        if (e.target !== this.$refs.textarea) {
-          this.$refs.textarea.focus();
-          e.preventDefault();
-        }
       }
     }
   };
@@ -98,6 +85,10 @@
 .wrapper {
   position: relative;
   cursor: text;
+
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .wrapper:focus-within {

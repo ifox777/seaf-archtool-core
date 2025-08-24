@@ -20,14 +20,14 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 -->
 <template>
-  <div class="wrapper" v-bind:style="stylesToApply">
+  <label class="wrapper" v-bind:style="stylesToApply">
     <input
       class="checkbox"
       type="checkbox"
       v-bind:checked="checked"
       v-bind:disabled="disabled"
       v-on:change="handleChange">
-  </div>
+  </label>
 </template>
 
 <script>
