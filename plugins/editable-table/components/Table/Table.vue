@@ -37,12 +37,13 @@
 
     <scroll-container>
       <div
+        ref="table"
         class="table-body"
         v-bind:style="headerStyle">
         <template>
           <checkbox 
-            v-if="tableOptions.selection" 
-            key="header-select" 
+            v-if="tableOptions.selection"
+            key="header-select"
             class="cell cell_header" 
             v-bind:checked="selectedRows.length === filteredAndSortedItems.length"
             v-on:change="onSelectAllRows" />
@@ -66,7 +67,7 @@
             v-bind:row="filters"
             row-i-d="filters" />
         </template>
-        <template v-for="([rowID, row]) in filteredAndSortedItemsSlice">
+        <template v-for="([rowID, row], rowIndex) in filteredAndSortedItemsSlice">
           <checkbox 
             v-if="tableOptions.selection" 
             v-bind:key="`item-select:${rowID}`" 
@@ -74,14 +75,16 @@
             class="cell cell_body" 
             v-on:change="onSelectRowItem(rowID)" />
           <cell-body
-            v-for="header in headers"
+            v-for="(header, columnIndex) in headers"
             v-bind:key="`item:${rowID}:${header.headerID}`"
             v-bind:ref="resizeObserve"
+            v-bind:data-index="getElementIndex(rowIndex, columnIndex)" 
             class="cell cell_body"
             v-bind:header="header"
             v-bind:row="row"
             v-bind:row-i-d="rowID"
-            v-bind:pull-profile-data="pullProfileData" />
+            v-bind:pull-profile-data="pullProfileData"
+            v-on:keydown="handleTableKeydown" />
         </template>
       </div>
     </scroll-container>
@@ -102,6 +105,7 @@
   
   import ResizeObserverMixin from './ResizeObserverMixin.vue';
   import TableOptionsCacheMixinVue from '../../mixins/TableOptionsCacheMixin.vue';
+  import NavigationMixin from './NavigationMixin.vue';
 
   import ActionBar from '../ActionBar/ActionBar.vue';
   import CellHeader from '../TableCell/CellHeader.vue';
@@ -119,7 +123,7 @@
       ScrollContainer,
       Checkbox
     },
-    mixins: [ResizeObserverMixin, TableOptionsCacheMixinVue],
+    mixins: [ResizeObserverMixin, TableOptionsCacheMixinVue, NavigationMixin],
     props: {
       tableData: {
         type: Object,

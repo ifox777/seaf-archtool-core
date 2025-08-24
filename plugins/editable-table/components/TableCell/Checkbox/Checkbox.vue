@@ -22,7 +22,7 @@
 <template>
   <label class="wrapper" v-bind:style="stylesToApply">
     <input
-      class="checkbox"
+      class="checkbox focus-element"
       type="checkbox"
       v-bind:checked="checked"
       v-bind:disabled="disabled"

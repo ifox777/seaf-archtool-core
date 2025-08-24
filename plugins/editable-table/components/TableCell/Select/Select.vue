@@ -30,8 +30,8 @@
       content-class="dropdown-wrapper"
       v-bind:close-on-content-click="false">
       <template #activator="{ on, attrs }">
-        <div v-bind="attrs" class="content" v-on="on">
-          <button ref="button" class="dropdown-botton" v-bind:disabled="isOptionsDisabled">
+        <div v-bind="attrs" class="content" v-on="{...on, keydown: handleKeydown}">
+          <button ref="button" class="dropdown-botton focus-element" v-bind:disabled="isOptionsDisabled">
             <icon
               type="menu-up"
               class="dropdown-icon"
@@ -154,10 +154,21 @@
     watch: {
       currentOptionKey() {
         this.cleanValue();
+      },
+      isMenuActive(newValue) {
+        if(newValue === false) {
+          this.$refs.button.focus();
+        }
       }
     },
 
     methods: {
+      handleKeydown(e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          return;
+        }
+      },
+
       cleanValue() {
         this.$emit('input', null);
       },

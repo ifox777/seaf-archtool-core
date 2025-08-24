@@ -27,7 +27,7 @@
     <textarea
       ref="textarea"
       v-bind:value="value"
-      class="text-area"
+      class="text-area focus-element"
       rows="1"
       v-bind:disabled="disabled"
       v-on:input="handleInput" />

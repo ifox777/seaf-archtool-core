@@ -21,7 +21,7 @@
 -->
 
 <template>
-  <div v-bind:class="classCell">
+  <div v-bind:class="classCell" tabindex="0" v-on:keydown="handleKeydown">
     <dh-text
       v-if="type === 'text' && disabled"
       v-bind:value="row[headerID]"
@@ -77,6 +77,11 @@
         type: Function,
         required: false,
         default: null
+      }
+    },
+    methods: {
+      handleKeydown(...args) {
+        this.$emit('keydown', ...args);
       }
     }
   };
