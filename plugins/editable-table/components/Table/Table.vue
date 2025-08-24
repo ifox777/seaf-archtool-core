@@ -365,7 +365,12 @@
   outline-style: dashed;
 }
 
-.cell:focus-within {
+.cell.cell_editable:focus-within {
   outline-color: var(--color-focus);
 }
+
+.cell:not(.cell_editable):focus-within {
+  outline-color: var(--color-gray);
+}
+
 </style>
