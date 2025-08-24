@@ -23,6 +23,7 @@
 <template>
   <div class="select">
     <v-menu 
+      v-model="isMenuActive" 
       offset-y 
       transition="slide-y-transition"
       v-bind:disabled="isOptionsDisabled"
@@ -52,10 +53,13 @@
         </div>
       </template>
       <options
-        class="dropdown"
+        v-if="isMenuActive"
+        v-bind:is-open="isMenuActive"
+        class="dropdown" 
         v-bind:options="selectedOptions"
         v-bind:value="selectedItems"
         v-bind:multiple="multiple"
+        v-on:on-close="isMenuActive = false"
         v-on:change="handleChange" />
     </v-menu>
   </div>
@@ -107,6 +111,12 @@
         type: Object,
         required: true
       }
+    },
+
+    data() {
+      return {
+        isMenuActive: false
+      };
     },
 
     computed: {

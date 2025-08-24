@@ -21,22 +21,24 @@
 -->
 
 <template>
-  <div class="options">
-    <div v-if="options.length > optionsListSize" class="options-filter">
+  <div ref="options" class="options" tabindex="1" v-on:keydown.stop="handleKeyDown">
+    <div v-if="isFilterShowed" class="filter">
       <text-area v-model="filter" v-bind:disabled="false" class="input" />
-      <div class="found-size">
-        <div>{{ `${filteredOptions.length}/${options.length}` }}</div>
-        <button class="reset-finter-button" v-on:click="cleanFilter">
-          <icon type="filter-clean" class="reset-finter-icon" />
-        </button>
-      </div>
+      <strong 
+        v-if="filteredOptions.length !== options.length"
+        class="counter">
+        {{ `${filteredOptions.length} / ${options.length}` }}
+      </strong>
     </div>
-    <div v-if="filteredOptions && filteredOptions.length > 0" class="scroll-container">
+    <div ref="optionsList" class="options-list">
       <label
         v-for="option in filteredOptions"
         v-bind:key="option.value"
         class="options-item"
-        v-bind:class="classOptionItemSelected(option.value)">
+        v-bind:class="classOptionItemSelected(option.value)"
+        tabindex="1"
+        v-on:keydown.space.stop="handleChange(option.value)"
+        v-on:change.stop>
         <checkbox
           v-if="multiple"
           v-bind:checked="value?.includes(option.value)"
@@ -44,10 +46,10 @@
           v-on:change="handleChange(option.value)" />
         <input 
           v-else 
-          type="radio" 
+          type="radio"
           class="radio" 
           name="option-item" 
-          v-bind:checked="value?.includes(option.value)"
+          v-bind:checked="value?.includes(option.value)" 
           v-on:change="handleChange(option.value)">
         <span class="option-text">
           {{ option.text }}
@@ -62,10 +64,9 @@
 
   import Checkbox from '../Checkbox/Checkbox.vue';
   import Textarea from '../Textarea/Textarea.vue';
-  import Icon from '../../Icon/Icon.vue';
 
   export default {
-    components: { Checkbox, Icon, 'text-area': Textarea },
+    components: { Checkbox, 'text-area': Textarea },
     props: {
       options: {
         type: Array,
@@ -78,12 +79,16 @@
       multiple: {
         type: Boolean,
         required: true
+      },
+      isOpen: {
+        type: Boolean,
+        required: true
       }
     },
     data() {
       return {
-        optionsListSize: DEFAULT_HEADER_ITEM_OPTIONS.optionsListSize,
-        filter: ''
+        filter: '',
+        focusIndex: 0
       };
     },
     computed: {
@@ -95,18 +100,60 @@
             .filter(({ text }) => text.toLowerCase()
               .includes(this.filter.toLowerCase()));
         }
+      },
+      isFilterShowed() {
+        return DEFAULT_HEADER_ITEM_OPTIONS.optionsListSize <= this.options.length;
       }
-
     },
+
+    watch: {
+      isOpen(newValue){
+        newValue && this.focusInputElement();
+      },
+      
+      focusIndex(newValue) {
+        if(newValue === 0) {
+          this.focusInputElement();
+        } else {
+          const element = this.$refs.optionsList.children[newValue - 1];
+          element.focus();
+        }
+      }
+    },
+
+    mounted() {
+      setTimeout(() => {
+        this.isFilterShowed ? this.focusInputElement() : this.$refs.options.focus();
+      }, 150);
+    },
+
     methods: {
+      handleKeyDown(e) {
+        if(e.key === 'ArrowUp') {
+          this.focusIndex = Math.max(this.isFilterShowed ? 0 : 1, this.focusIndex - 1);
+        } else if(e.key === 'ArrowDown') {
+          this.focusIndex = Math.min(this.filteredOptions.length, this.focusIndex + 1);
+        } else if(e.key === 'Escape' || e.key === 'Enter') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.$emit('on-close');
+        } 
+      },
+
+      focusInputElement() {
+        if(this.isFilterShowed && this.$refs.options) {
+          const input = this.$refs.options.querySelector('.text-area');
+          if(input) {
+            input.focus();
+            this.focusIndex = 0;
+          }
+        }
+      },
+
       handleChange(id) {
         this.$emit('change', id);
       },
 
-      cleanFilter() {
-        this.filter = '';
-      },
-      
       classOptionItemSelected(optionValue) {
         return {
           'options-item_selected': this.value?.includes(optionValue)
@@ -117,8 +164,6 @@
 </script>
 
 <style scoped>
-
-
 .options {
   --color-white: white;
   --color-blue-light: #d1ecff;
@@ -130,12 +175,29 @@
   --color-border: var(--color-gray-dark);
   --color-focus: var(--color-green-dark);
 
-  background-color: var(--color-bg-cell);
-  border-radius: 4px;
-  padding: 4px 0;
-  border-radius: 4px;
-  overflow-x: hidden;
+  padding: 4px 0 4px;
 }
+
+.options-list {
+  overflow: auto;
+  max-height: calc(100vh * 0.7)
+}
+
+.options-list > :nth-child(n + 2) {
+  outline: 1px solid var(--color-border);
+}
+
+.options-list::-webkit-scrollbar {
+  width: 10px;
+  height: 16px;
+  background-color: #F5F5F5;
+}
+
+.options-list::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, .3);
+  background-color: #8b8b8b;
+} 
 
 .options-item {
   padding: 0 8px;
@@ -144,6 +206,7 @@
   gap: 14px;
   align-items: center;
   cursor: pointer;
+  width: 100%;
 }
 
 .option-text {
@@ -156,6 +219,8 @@
   background-color: var(--color-select);
 }
 
+.options-item:focus,
+.options-item:focus-within,
 .options-item:hover {
   background-color: var(--color-border);
 }
@@ -164,8 +229,9 @@
   display: none;
 }
 
-.options-filter {
-  padding: 4px;
+.filter {
+  margin: 4px 6px 12px 6px;
+  position: relative;
 }
 
 .input {
@@ -176,53 +242,14 @@
   outline: 1px solid var(--color-focus);
 }
 
-.scroll-container {
-  border-radius: 4px;
-  max-height: 410px;
-  overflow-x: hidden;
-  border-top: 1px solid var(--color-border);
-}
-
-.scroll-container::-webkit-scrollbar-track {
-  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
-  border-radius: 8px;
-  background-color: #F5F5F5;
-}
-
-.scroll-container::-webkit-scrollbar {
-  width: 12px;
-  height: 16px;
-  background-color: #F5F5F5;
-}
-
-.scroll-container::-webkit-scrollbar-thumb {
-  border-radius: 8px;
-  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, .3);
-  background-color: #8b8b8b;
-} 
-
-.scroll-container> :nth-child(n + 2) {
-  border-top: 1px solid var(--color-border);
-}
-
-.found-size {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.reset-finter-button {
-  flex-grow: 2;
-  display: flex;
-  justify-content: end;
-  align-self: center;
-}
-
-.reset-finter-button:hover {
-  transform: none;
-}
-
-.reset-finter-icon {
-  font-size: inherit;
+.counter {
+  position: absolute;
+  bottom: -8px;
+  right: 4px;
+  background-color: var(--color-bg-cell);
+  box-shadow: 0px 0px 2px 2px rgba(34, 60, 80, 0.5);
+  border-radius: 6px;
+  padding: 0 4px 0 4px;
+  font-size: 12px;
 }
 </style>
