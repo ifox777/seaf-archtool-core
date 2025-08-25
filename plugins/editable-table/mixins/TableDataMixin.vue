@@ -82,7 +82,8 @@
             ? '' 
             : typeof this.profile.yaml.null_replace_string === 'string'
               ? this.profile.yaml.null_replace_string
-              : 'null'
+              : 'null',
+          newRow: this.profile?.['new_row']
         },
 
         tableLength: null,

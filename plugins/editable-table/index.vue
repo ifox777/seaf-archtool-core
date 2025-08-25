@@ -36,16 +36,11 @@
       v-bind:pull-profile-data="pullProfileData"
       v-on:saveTable="saveTableToFiles"
       v-on:exportToExcel="handleExportToExcel"
-      v-on:addRow="startNewRowCreating"
+      v-on:add-row="handleAddRow"
       v-on:fillSelected="activeDialog = 'mass-fill'" />
 
     <dialog-panel
       v-bind:is-active="Boolean(activeDialog)">
-      <new-row-card
-        v-if="activeDialog === 'new-row'"
-        v-bind:table-rows="Object.keys(tableData)"
-        v-on:click-save="createNewRow"
-        v-on:click-cancel="activeDialog = null" />
       <mass-data-fill-card
         v-if="activeDialog === 'mass-fill'"
         v-bind:headers="Object.values(tableHeaders)"
@@ -59,7 +54,6 @@
   import ErrorBlock from './components/ErrorBlock/ErrorBlock.vue';
   import Table from './components/Table/Table.vue';
   import MassDataFillCard from './components/DialogCard/MassDataFillCard.vue';
-  import NewRowCard from './components/DialogCard/NewRowCard.vue';
   import TableDataMixin from './mixins/TableDataMixin.vue';
   import SaveTableMixin from './mixins/SaveTableMixin.vue';
   import Dialog from './components/Dialog/Dialog.vue';
@@ -74,7 +68,6 @@
       'dialog-panel': Dialog,
       'dh-table': Table,
       MassDataFillCard,
-      NewRowCard,
       Loader
     },
     mixins: [
@@ -129,40 +122,11 @@
         exportToExcel(headers, data, tableName);
       },
 
-      async startNewRowCreating() {
-        if (this.profile['new_row']) {
-          const id = await this.autoCreateNewRowID();
-          this.createNewRow(id);
-        } else {
-          this.activeDialog = 'new-row';
-        }
+      handleAddRow(newRow) {
+        this.tableData = { ...this.tableData, ...newRow};
+        this.tableLength = Object.keys(this.tableData).length;
       },
-
-      async autoCreateNewRowID() {
-        try {
-          const expression = this.profile['new_row'];
-          const data = {'table': this.tableData};
-          return await this.pullProfileData(expression, data);
-        } catch (e) {
-          console.warn('Произошла ошибка при создании новой строки. Проверьте возможность применения описанного JSONata выражения', e);
-        }
-      },
-
-      createNewRow(rowID) {
-        if (rowID in this.tableData) {
-          console.warn(`Строка с идентификатором "${rowID}" уже существует`);
-          return;
-        }
-
-        const newRow = {};
-        for (let key in this.tableHeaders) {
-          newRow[key] = null;
-        }
-        this.tableData = {...this.tableData,  [rowID]: newRow };
-        this.tableLength = Object.keys(this.tableData).length,
-        this.activeDialog = null;
-      },
-
+      
       massDataFill(updatedColumns, data) {
         this.selectedRows.forEach(rowID => {
           updatedColumns.forEach((headerID) => {

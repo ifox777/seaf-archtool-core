@@ -30,7 +30,7 @@
       v-bind:is-filter-active="isFilterActive"
       v-on:saveTable="$emit('saveTable')"
       v-on:exportToExcel="$emit('exportToExcel')"
-      v-on:addRow="$emit('addRow')"
+      v-on:addRow="startNewRowCreating"
       v-on:fillSelected="$emit('fillSelected')" 
       v-on:resetFilters="onResetFilters" 
       v-on:toggleFilterRow="onToggleFilterRowVisibility" />
@@ -96,6 +96,18 @@
       v-bind:length="numberOfPages"
       v-bind:total-visible="8"
       v-on:input="onChangePage" />
+
+    <v-dialog
+      v-model="isDialogOpen"
+      max-width="600"
+      persistent>
+      <v-card>
+        <new-row-card
+          v-bind:table-rows="Object.keys(tableData)"
+          v-on:click-save="createNewRow"
+          v-on:click-cancel="isDialogOpen = false" />
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -104,8 +116,9 @@
   import { checkIsValueEmpty, getFilteredTableData, getMultipleRowSorter } from '../../lib/helpers';
   
   import ResizeObserverMixin from './ResizeObserverMixin.vue';
-  import TableOptionsCacheMixinVue from '../../mixins/TableOptionsCacheMixin.vue';
+  import TableOptionsCacheMixinVue from './TableOptionsCacheMixin.vue';
   import NavigationMixin from './NavigationMixin.vue';
+  import NewRowMixin from './NewRowMixin.vue';
 
   import ActionBar from '../ActionBar/ActionBar.vue';
   import CellHeader from '../TableCell/CellHeader.vue';
@@ -123,7 +136,7 @@
       ScrollContainer,
       Checkbox
     },
-    mixins: [ResizeObserverMixin, TableOptionsCacheMixinVue, NavigationMixin],
+    mixins: [ResizeObserverMixin, TableOptionsCacheMixinVue, NavigationMixin, NewRowMixin],
     props: {
       tableData: {
         type: Object,
@@ -156,7 +169,8 @@
         filters: this.getOptionsCache()?.filters ?? {},
         isFiltersRowHidden: true,
         sortList:  this.getOptionsCache()?.sortList ?? [],
-        currentPage: this.getOptionsCache()?.page ?? 1
+        currentPage: this.getOptionsCache()?.page ?? 1,
+        isDialogOpen: false
       };
     },
     computed: {
