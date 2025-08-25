@@ -37,3 +37,6 @@ export const DEFAULT_HEADER_ITEM_OPTIONS = {
   type: 'text',
   width: 'auto'
 };
+
+// export const FILTER_EMPTY_VALUE = Symbol('empty');
+export const FILTER_EMPTY_VALUE = '__$$empty$$__';

@@ -20,6 +20,7 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
 */
 
+import { FILTER_EMPTY_VALUE } from './const';
 import { createInvalidOptionListError } from './tableDataValidate';
 
 export function deepMerge(target, source) {
@@ -228,11 +229,17 @@ export const getFilteredTableData = (items, filters, headers) => {
 
       if (checkIsValueEmpty(filterValue)) {
         continue;
-      }
-
-      if (checkIsValueEmpty(currentValue)) {
-        return false;
-      }
+      } 
+       
+      if (filterValue === FILTER_EMPTY_VALUE || (
+        Array.isArray(filterValue) && filterValue.includes(FILTER_EMPTY_VALUE)
+      )) {
+        if(checkIsValueEmpty(currentValue)) {
+          continue;
+        } else {
+          return false;
+        }
+      } 
 
       let isPassed;
       if (type === 'select') {

@@ -34,15 +34,19 @@
       v-bind:multiple="type === 'multiple-select'"
       v-bind:styles="styles"
       v-bind:row="row" />
-
-    <dh-textarea v-else v-model="row[headerID]" v-bind:styles="styles" v-bind:disabled="false" />
+      
+    <filter-textarea v-else v-model="row[headerID]" v-bind:styles="styles" v-bind:disabled="false" />
   </div>
 </template>
 
 <script>
+  import { FILTER_EMPTY_VALUE } from '../../lib/const';
   import CellMixin from '../../mixins/CellMixin.vue';
+  
+  import FilterTextarea from './FilterTextarea.vue';
 
   export default {
+    components: {FilterTextarea},
     mixins: [CellMixin],
     data() {
       return {
@@ -55,9 +59,13 @@
     },
     computed: {
       filterMergedItems() {
-        return Array.isArray(this.options)
+        const options = Array.isArray(this.options)
           ? this.options
           : Object.values(this.options).reduce((acc, value) => acc.concat(value), []);
+
+        const emptyItem = {value: FILTER_EMPTY_VALUE, text: 'Не выбрано'};
+        
+        return [emptyItem, ...options];
       }
     }
   };
