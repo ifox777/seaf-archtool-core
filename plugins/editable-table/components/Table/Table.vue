@@ -204,6 +204,9 @@
       items() {
         return Object.entries(this.tableData);
       },
+      itemsLength() {
+        return this.items.length;
+      },
       filteredItems() {
         return this.isFilterActive
           ? getFilteredTableData(this.items, this.filters, this.headers)
@@ -259,6 +262,15 @@
         handler() {
           this.updateOptionsCache();
         }
+      },
+      itemsLength() {
+        this.currentPage = this.numberOfPages;
+
+        setTimeout(() => {
+          const lastIndex = 
+            this.$refs?.table?.children?.length - this.headers.length - +Boolean(this.tableOptions.selection);
+          if(lastIndex) this.$refs.table.children[lastIndex].scrollIntoView();
+        }, 100);
       }
     },
 
