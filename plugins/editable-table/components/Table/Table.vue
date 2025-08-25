@@ -33,7 +33,15 @@
       v-on:addRow="startNewRowCreating"
       v-on:fillSelected="$emit('fillSelected')" 
       v-on:resetFilters="onResetFilters" 
-      v-on:toggleFilterRow="onToggleFilterRowVisibility" />
+      v-on:toggleFilterRow="onToggleFilterRowVisibility">
+      <v-pagination
+        v-if="filteredAndSortedItems.length > tableOptions.pageSize"
+        v-bind:value="currentPage > numberOfPages ? numberOfPages : currentPage"
+        class="pagination"
+        v-bind:length="numberOfPages"
+        v-bind:total-visible="6"
+        v-on:input="onChangePage" />
+    </action-bar>
 
     <scroll-container>
       <div
@@ -88,14 +96,6 @@
         </template>
       </div>
     </scroll-container>
-
-    <v-pagination
-      v-if="filteredAndSortedItems.length > tableOptions.pageSize"
-      v-bind:value="currentPage > numberOfPages ? numberOfPages : currentPage"
-      class="pagination"
-      v-bind:length="numberOfPages"
-      v-bind:total-visible="8"
-      v-on:input="onChangePage" />
 
     <v-dialog
       v-model="isDialogOpen"
@@ -399,4 +399,20 @@
   outline-color: var(--color-gray);
 }
 
+.pagination {
+  padding-left: 32px;
+}
+
+.pagination >>> .v-pagination {
+  height: 28px;
+}
+
+.pagination >>> button {
+  width: auto;
+  height: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 0;
+  margin-bottom: 0;
+}
 </style>

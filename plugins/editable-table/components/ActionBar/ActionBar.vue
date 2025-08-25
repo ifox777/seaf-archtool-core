@@ -61,6 +61,10 @@
       v-bind:tooltip="isFiltersRowHidden ? 'Показать' : 'Скрыть'"
       v-bind:icon-type="isFiltersRowHidden ? 'filter' : 'filter-off'"
       v-on:click="handleClick(actions.toggleFilterRow)" />
+
+    <div>
+      <slot />
+    </div>
   </div>
 </template>
 
@@ -110,6 +114,7 @@
 
 <style scoped>
 .action-block {
+  max-width: calc(100vw - 28px);
   display: flex;
   gap: 12px;
   padding: 4px 0 4px;
