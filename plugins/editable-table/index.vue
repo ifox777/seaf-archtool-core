@@ -25,7 +25,7 @@
     <loader v-if="loading" v-bind:table-name="tableName" />
 
     <error-block v-else-if="error" v-bind:error="error" />
-    
+
     <dh-table
       v-else
       v-bind:table-data="tableData"
@@ -46,6 +46,11 @@
         v-bind:headers="Object.values(tableHeaders)"
         v-on:click-save="massDataFill"
         v-on:click-cancel="activeDialog = null" />
+      <page-leave-boundary-card 
+        v-else-if="activeDialog === 'leave'"
+        v-bind:edited-components-to-leave="editedComponentsToLeave"
+        v-on:leave="handleClickNext"
+        v-on:cancel="handleClickBack" />
     </dialog-panel>
   </div>
 </template>
@@ -58,7 +63,9 @@
   import SaveTableMixin from './mixins/SaveTableMixin.vue';
   import Dialog from './components/Dialog/Dialog.vue';
   import Loader from './components/Loader/Loader.vue';
+  import PageLeaveBoundaryCard from './components/PageLeaveBoundaryCard/PageLeaveBoundaryCard.vue';
   import CacheMixin from './mixins/CacheMixin.vue';
+  import LeavingConfirmationMixin from './mixins/LeavingConfirmationMixin.vue';
 
   import exportToExcel from '@front/helpers/exportToExcel';
 
@@ -68,13 +75,19 @@
       'dialog-panel': Dialog,
       'dh-table': Table,
       MassDataFillCard,
-      Loader
+      Loader,
+      PageLeaveBoundaryCard
     },
     mixins: [
       TableDataMixin,
       SaveTableMixin,
-      CacheMixin
+      CacheMixin,
+      LeavingConfirmationMixin
     ],
+
+    beforeDestroy() {
+      this.unregisterRouteLeave();
+    },
 
     mounted() {
       this.loading = true;
@@ -82,7 +95,10 @@
         this.init()
           .then(() => this.tableHeaders = this.tableHeaders.headers)
           .catch((err) => this.error = err)
-          .finally(() => this.loading = false);
+          .finally(() => {
+            this.loading = false;
+            this.registerRouteLeave();
+          });
       }, 100);
     },
 
