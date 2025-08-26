@@ -22,7 +22,7 @@
 
 <template>
   <div class="wrapper">
-    <dh-textarea v-bind:value="isChecked ? 'Не заполнено' : value" v-bind:disabled="isChecked" v-bind="$attrs" v-on:input="handleInput" />
+    <dh-textarea v-bind:value="isChecked ? 'Пусто' : value" v-bind:disabled="isChecked" v-bind="$attrs" v-on:input="handleInput" />
     <checkbox v-model="isChecked" class="checkbox" />
   </div>
 </template>

@@ -63,7 +63,7 @@
           ? this.options
           : Object.values(this.options).reduce((acc, value) => acc.concat(value), []);
 
-        const emptyItem = {value: FILTER_EMPTY_VALUE, text: 'Не выбрано'};
+        const emptyItem = {value: FILTER_EMPTY_VALUE, text: 'Пусто'};
         
         return [emptyItem, ...options];
       }
