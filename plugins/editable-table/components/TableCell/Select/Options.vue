@@ -30,43 +30,28 @@
         {{ `${filteredOptions.length} / ${options.length}` }}
       </strong>
     </div>
-    <div ref="optionsList" class="options-list">
-      <label
-        v-for="option in filteredOptions"
-        v-bind:key="option.value"
-        class="options-item"
-        v-bind:class="classOptionItemSelected(option.value)"
-        tabindex="1"
-        v-on:keydown.space.stop="handleChange(option.value)"
-        v-on:change.stop>
-        <checkbox
-          v-if="multiple"
-          v-bind:checked="value?.includes(option.value)"
-          v-bind:disabled="false"
-          v-on:change="handleChange(option.value)" />
-        <input 
-          v-else 
-          type="radio"
-          class="radio" 
-          name="option-item" 
-          v-bind:checked="value?.includes(option.value)" 
-          v-on:change="handleChange(option.value)">
-        <span class="option-text">
-          {{ option.text }}
-        </span>
-      </label>
-    </div>
+
+    <options-list 
+      ref="optionsList"
+      class="options-list" 
+      v-bind:options="filteredOptions" 
+      v-bind:value="value"
+      v-bind:multiple="multiple" 
+      v-on:change="handleChange" />
   </div>
 </template>
 
 <script>
   import { DEFAULT_HEADER_ITEM_OPTIONS } from '../../../lib/const';
 
-  import Checkbox from '../Checkbox/Checkbox.vue';
   import Textarea from '../Textarea/Textarea.vue';
+  import OptionsList from './OptionsList.vue';
 
   export default {
-    components: { Checkbox, 'text-area': Textarea },
+    components: { 
+      'text-area': Textarea, 
+      OptionsList 
+    },
     props: {
       options: {
         type: Array,
@@ -115,7 +100,7 @@
         if(newValue === 0) {
           this.focusInputElement();
         } else {
-          const element = this.$refs.optionsList.children[newValue - 1];
+          const element = this.$refs.optionsList.$el.children[newValue - 1];
           element.focus();
         }
       }
@@ -152,12 +137,6 @@
 
       handleChange(id) {
         this.$emit('change', id);
-      },
-
-      classOptionItemSelected(optionValue) {
-        return {
-          'options-item_selected': this.value?.includes(optionValue)
-        };
       }
     }
   };
@@ -179,54 +158,7 @@
 }
 
 .options-list {
-  overflow: auto;
   max-height: calc(100vh * 0.7)
-}
-
-.options-list > :nth-child(n + 2) {
-  outline: 1px solid var(--color-border);
-}
-
-.options-list::-webkit-scrollbar {
-  width: 10px;
-  height: 16px;
-  background-color: #F5F5F5;
-}
-
-.options-list::-webkit-scrollbar-thumb {
-  border-radius: 8px;
-  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, .3);
-  background-color: #8b8b8b;
-} 
-
-.options-item {
-  padding: 0 8px;
-  min-height: 34px;
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  cursor: pointer;
-  width: 100%;
-}
-
-.option-text {
-  overflow-wrap: break-word;
-  max-width: 100%;
-  padding-right: 24px;
-}
-
-.options-item_selected {
-  background-color: var(--color-select);
-}
-
-.options-item:focus,
-.options-item:focus-within,
-.options-item:hover {
-  background-color: var(--color-border);
-}
-
-.radio {
-  display: none;
 }
 
 .filter {
