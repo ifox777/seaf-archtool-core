@@ -26,12 +26,14 @@
       headerRowSize() {
         return this.headers.length + +Boolean(this.tableOptions.selection);
       },
-      filterRowSize() {
-        return +Boolean(!this.isFiltersRowHidden || this.isFilterActive) * this.headerRowSize;
-      },
+      // filterRowSize() {
+      //   return +Boolean(!this.isFiltersRowHidden || this.isFilterActive) * this.headerRowSize;
+      // },
       elementsStartIndex() {
-        const filterRowSize = +Boolean(!this.isFiltersRowHidden || this.isFilterActive) * this.rowSize;
-        return filterRowSize + this.rowSize;
+        // const filterRowSize = +Boolean(!this.isFiltersRowHidden || this.isFilterActive) * this.rowSize;
+        // return filterRowSize + this.rowSize;
+
+        return this.rowSize;
       }
     },
 
@@ -113,11 +115,13 @@
 
       getElementIndex(rowIndex, colunIndex) {
         const currentIndex = colunIndex + +Boolean(this.tableOptions.selection);
-        return this.headerRowSize + this.filterRowSize + currentIndex + (this.headerRowSize * rowIndex);
+        // return this.headerRowSize + this.filterRowSize + currentIndex + (this.headerRowSize * rowIndex);
+        return this.headerRowSize + currentIndex + (this.headerRowSize * rowIndex);
       },
 
       getElementIndexFromAbove(currentIndex) {
-        const isFirstRow = ((this.headerRowSize * 2) + this.filterRowSize) > currentIndex;
+        // const isFirstRow = ((this.headerRowSize * 2) + this.filterRowSize) > currentIndex;
+        const isFirstRow = (this.headerRowSize * 2) > currentIndex;
         return isFirstRow ? null : currentIndex - this.headerRowSize;
       },
 
@@ -127,7 +131,8 @@
       },
 
       getElementIndexFromBottom(currentIndex) {
-        const lastIndex = this.headerRowSize + this.filterRowSize + (this.filteredAndSortedItemsSlice.length * this.headerRowSize) - 1;
+        // const lastIndex = this.headerRowSize + this.filterRowSize + (this.filteredAndSortedItemsSlice.length * this.headerRowSize) - 1;
+        const lastIndex = this.headerRowSize + (this.filteredAndSortedItemsSlice.length * this.headerRowSize) - 1;
         const result = currentIndex + this.headerRowSize;
         return result > lastIndex ? null : result;
       },
@@ -139,7 +144,8 @@
 
       getElementIndexFromFirstRow(currentIndex) {
         const columnIndex = currentIndex % this.headerRowSize;
-        const result = this.headerRowSize + this.filterRowSize + columnIndex;
+        // const result = this.headerRowSize + this.filterRowSize + columnIndex;
+        const result = this.headerRowSize + columnIndex;
         return currentIndex === result ? null : result;
       },
 
@@ -150,7 +156,8 @@
 
       getElementIndexFromLastRow(currentIndex) {
         const columnIndex = currentIndex % this.headerRowSize;
-        const result = ((this.filteredAndSortedItemsSlice.length - 1) * this.headerRowSize) + this.headerRowSize + this.filterRowSize + columnIndex;
+        // const result = ((this.filteredAndSortedItemsSlice.length - 1) * this.headerRowSize) + this.headerRowSize + this.filterRowSize + columnIndex;
+        const result = ((this.filteredAndSortedItemsSlice.length - 1) * this.headerRowSize) + this.headerRowSize + columnIndex;
         return currentIndex === result ? null : result;
       },
 

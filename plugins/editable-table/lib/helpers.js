@@ -20,7 +20,7 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
 */
 
-import { FILTER_EMPTY_VALUE } from './const';
+// import { FILTER_EMPTY_VALUE } from './const';
 import { createInvalidOptionListError } from './tableDataValidate';
 
 export function deepMerge(target, source) {
@@ -218,73 +218,75 @@ function checkByRegExp(value, regExp) {
   return value.match(parseRegExp(regExp)) !== null;
 }
 
+// eslint-disable-next-line no-unused-vars
 export const getFilteredTableData = (items, filters, headers) => {
+  return items;
   // eslint-disable-next-line no-unused-vars
-  return items.filter(([_rowID, row]) => {
-    for (let i = 0; i < headers.length; i++) {
-      const { headerID, type } = headers[i];
+  // return items.filter(([_rowID, row]) => {
+  //   for (let i = 0; i < headers.length; i++) {
+  //     const { headerID, type } = headers[i];
 
-      const filterValue = filters[headerID];
-      const currentValue = row[headerID];
+  //     const filterValue = filters[headerID];
+  //     const currentValue = row[headerID];
 
-      if (checkIsValueEmpty(filterValue)) {
-        continue;
-      } 
+  //     if (checkIsValueEmpty(filterValue)) {
+  //       continue;
+  //     } 
        
-      if (filterValue === FILTER_EMPTY_VALUE || (
-        Array.isArray(filterValue) && filterValue.includes(FILTER_EMPTY_VALUE)
-      )) {
-        if(checkIsValueEmpty(currentValue)) {
-          continue;
-        } else {
-          return false;
-        }
-      } 
+  //     if (filterValue === FILTER_EMPTY_VALUE || (
+  //       Array.isArray(filterValue) && filterValue.includes(FILTER_EMPTY_VALUE)
+  //     )) {
+  //       if(checkIsValueEmpty(currentValue)) {
+  //         continue;
+  //       } else {
+  //         return false;
+  //       }
+  //     } 
 
-      let isPassed;
-      if (type === 'select') {
-        isPassed = filterValue === currentValue;
-      } else if (type === 'multiple-select') {
-        isPassed = filterValue.every((current) =>
-          currentValue.includes(current)
-        );
-      } else if (type === 'checkbox') {
-        isPassed = filterValue === currentValue;
-      } else if (type === 'link') {
-        const valueList = currentValue.map(({ text, href }) => text ?? href);
-        isPassed = valueList.some((valueItem) =>
-          checkString(valueItem, filterValue)
-        );
-      } else if (
-        checkIsStringOrNumber(currentValue) &&
-        checkIsStringOrNumber(filterValue)
-      ) {
-        isPassed = checkString(currentValue, filterValue);
-      }
+  //     let isPassed;
+  //     if (type === 'select') {
+  //       isPassed = filterValue === currentValue;
+  //     } else if (type === 'multiple-select') {
+  //       isPassed = filterValue.every((current) =>
+  //         currentValue.includes(current)
+  //       );
+  //     } else if (type === 'checkbox') {
+  //       isPassed = filterValue === currentValue;
+  //     } else if (type === 'link') {
+  //       const valueList = currentValue.map(({ text, href }) => text ?? href);
+  //       isPassed = valueList.some((valueItem) =>
+  //         checkString(valueItem, filterValue)
+  //       );
+  //     } else if (
+  //       checkIsStringOrNumber(currentValue) &&
+  //       checkIsStringOrNumber(filterValue)
+  //     ) {
+  //       isPassed = checkString(currentValue, filterValue);
+  //     }
 
-      if (!isPassed) {
-        return false;
-      }
-    }
+  //     if (!isPassed) {
+  //       return false;
+  //     }
+  //   }
 
-    return true;
-  });
+  //   return true;
+  // });
 };
 
-const checkString = (currentValue, filterValue) => {
-  const lowerCaseValue =
-    typeof currentValue === 'string'
-      ? currentValue.toLowerCase()
-      : String(currentValue);
+// const checkString = (currentValue, filterValue) => {
+//   const lowerCaseValue =
+//     typeof currentValue === 'string'
+//       ? currentValue.toLowerCase()
+//       : String(currentValue);
 
-  const lowerCaseFilterValue =
-    typeof filterValue === 'string'
-      ? filterValue.toLowerCase()
-      : String(filterValue);
+//   const lowerCaseFilterValue =
+//     typeof filterValue === 'string'
+//       ? filterValue.toLowerCase()
+//       : String(filterValue);
 
-  return lowerCaseValue.includes(lowerCaseFilterValue);
-};
+//   return lowerCaseValue.includes(lowerCaseFilterValue);
+// };
 
-const checkIsStringOrNumber = (value) => {
-  return typeof value === 'string' || typeof value === 'number';
-};
+// const checkIsStringOrNumber = (value) => {
+//   return typeof value === 'string' || typeof value === 'number';
+// };

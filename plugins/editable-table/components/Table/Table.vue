@@ -25,15 +25,13 @@
     <action-bar
       class="action-bar"
       v-bind:table-options="tableOptions"
-      v-bind:is-filters-row-hidden="isFiltersRowHidden"
       v-bind:selected-rows="selectedRows"
       v-bind:is-filter-active="isFilterActive"
       v-on:saveTable="$emit('saveTable')"
       v-on:exportToExcel="$emit('exportToExcel')"
       v-on:addRow="startNewRowCreating"
       v-on:fillSelected="$emit('fillSelected')" 
-      v-on:resetFilters="onResetFilters" 
-      v-on:toggleFilterRow="onToggleFilterRowVisibility">
+      v-on:resetFilters="onResetFilters">
       <v-pagination
         v-if="filteredAndSortedItems.length > tableOptions.pageSize"
         v-bind:value="currentPage > numberOfPages ? numberOfPages : currentPage"
@@ -64,7 +62,8 @@
             v-bind:sort-map="sortMap"
             v-on:click="onSetSort(header.headerID)" />
         </template>
-        <template v-if="!isFiltersRowHidden || isFilterActive">
+
+        <!-- <template v-if="!isFiltersRowHidden || isFilterActive">
           <div v-if="tableOptions.selection" key="filter-select" class="cell cell_filter" />
           <cell-filter
             v-for="header in headers"
@@ -74,7 +73,8 @@
             v-bind:header="header"
             v-bind:row="filters"
             row-i-d="filters" />
-        </template>
+        </template> -->
+
         <template v-for="([rowID, row], rowIndex) in filteredAndSortedItemsSlice">
           <checkbox 
             v-if="tableOptions.selection" 
@@ -123,7 +123,7 @@
   import ActionBar from '../ActionBar/ActionBar.vue';
   import CellHeader from '../TableCell/CellHeader.vue';
   import CellBody from '../TableCell/CellBody.vue';
-  import CellFilter from '../TableCell/CellFilter.vue';
+  // import CellFilter from '../TableCell/CellFilter.vue';
   import ScrollContainer from '../ScrollContainer/ScrollContainer.vue';
   import Checkbox from '../TableCell/Checkbox/Checkbox.vue';
 
@@ -132,7 +132,7 @@
       ActionBar,
       CellHeader,
       CellBody,
-      CellFilter,
+      // CellFilter,
       ScrollContainer,
       Checkbox
     },
@@ -167,7 +167,7 @@
     data() {
       return {
         filters: this.getOptionsCache()?.filters ?? {},
-        isFiltersRowHidden: true,
+        // isFiltersRowHidden: true,
         sortList:  this.getOptionsCache()?.sortList ?? [],
         currentPage: this.getOptionsCache()?.page ?? 1,
         isDialogOpen: false
@@ -280,9 +280,9 @@
         this.updateOptionsCache();
       }, 
 
-      onToggleFilterRowVisibility() {
-        this.isFiltersRowHidden = !this.isFiltersRowHidden;
-      },
+      // onToggleFilterRowVisibility() {
+      //   this.isFiltersRowHidden = !this.isFiltersRowHidden;
+      // },
 
       onResetFilters() {
         this.filters = {};
@@ -369,9 +369,9 @@
   background-color: var(--color-bg-cell);
 }
 
-.cell.cell_filter {
+/* .cell.cell_filter {
   background-color: var(--color-bg-cell-filter);
-}
+} */
 
 .cell.cell_header {
   background-color: var(--color-bg-header);

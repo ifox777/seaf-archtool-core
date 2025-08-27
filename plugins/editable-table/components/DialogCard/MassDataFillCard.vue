@@ -157,13 +157,13 @@
   --color-primary: var(--color-green-dark);
   --color-bg-header: var(--color-green-dark);
   --color-focus: var(--color-green-dark);
-  --color-bg-filter: var(--color-white-dark);
+  /* --color-bg-filter: var(--color-white-dark); */
   --color-bg-selected: var(--color-white-dark);
   --color-bg-cell: var(--color-white);
   --color-select: var(--color-blue-light);
   --color-bg-icon: var(--color-gray-dark);
   --color-bg-chips: var(--color-white-dark);
-  --color-bg-cell-filter: var(--color-white-dark);
+  /* --color-bg-cell-filter: var(--color-white-dark); */
   --color-border: var(--color-gray-dark);
   --color-warning: var(--color-red);
   --color-notification: var(--color-white-dark);
