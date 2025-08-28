@@ -36,19 +36,19 @@
           v-for="(selectID) in selectedItems"
           v-bind:id="selectID"
           v-bind:key="selectID"
-          v-bind:disabled=" header.type === 'select' || header.type === 'checkbox'"
+          v-bind:disabled="header.type === 'select' || header.type === 'checkbox'"
           v-bind:text="optionNameMap[selectID]"
           v-on:remove-item="handleChangeFromOptions" />
       </div>
 
-      <options 
-        v-bind:show-filter="header.type !== 'checkbox'" 
+      <options
+        v-bind:show-filter="header.type !== 'checkbox'"
         v-bind:is-open="true"
         v-bind:options="mergedOptions"
         class="options"
         v-bind:value="selectedItems"
-        v-bind:multiple="header.type === 'multiple-select'" 
-        v-on:on-close="() => {}"
+        v-bind:multiple="header.type === 'multiple-select'"
+        v-on:on-close="() => { }"
         v-on:change="handleChangeFromOptions" />
     </template>
 
@@ -65,15 +65,17 @@
 </template>
 
 <script>
+  import { FILTRATION_MODES, HEADER_TYPES_FILTRATION_MODES } from '../../lib/const';
+  import { checkIsValueEmpty } from '../../lib/helpers';
+  
   import Textarea from '../TableCell/Textarea/Textarea.vue';
   import FilterOptionsSelector from './FilterModeSelector.vue';
   import Options from '../TableCell/Select/Options.vue';
   import SelectedItem from '../TableCell/Select/SelectedItem.vue';
-  import { HEADER_TYPES_FILTRATION_MODES } from '../../lib/const';
 
   export default {
-    components: { 
-      'dh-textarea': Textarea, 
+    components: {
+      'dh-textarea': Textarea,
       FilterOptionsSelector,
       Options,
       SelectedItem
@@ -108,13 +110,13 @@
       },
 
       mergedOptions() {
-        if(this.header.type === 'checkbox') {
+        if (this.header.type === 'checkbox') {
           return this.checkboxOptions;
-        } else if(this.isSelector) {
+        } else if (this.isSelector) {
           return Array.isArray(this.header.options)
             ? this.header.options
             : Object.values(this.header.options).reduce((acc, value) => acc.concat(value), []);
-        } 
+        }
         return null;
       },
 
@@ -123,7 +125,7 @@
       },
 
       selectedItems() {
-        if(this.isSelector && (this.value || typeof this.value === 'boolean')) {
+        if (this.isSelector && (this.value || typeof this.value === 'boolean')) {
           return Array.isArray(this.value)
             ? this.value
             : [this.value];
@@ -135,12 +137,20 @@
 
     methods: {
       onSave() {
-        const filter = {[this.header.headerID]: {filtrationMode: this.filtrationMode, value: this.value}};
+        if (
+          this.filtrationMode !== FILTRATION_MODES.empty &&
+          this.filtrationMode !== FILTRATION_MODES.notEmpty &&
+          checkIsValueEmpty(this.value)
+        ) {
+          return this.onReset();
+        }
+
+        const filter = { [this.header.headerID]: { filtrationMode: this.filtrationMode, value: this.value } };
         this.$emit('on-save', filter);
       },
 
       onReset() {
-        const filter = {[this.header.headerID]: undefined};
+        const filter = { [this.header.headerID]: undefined };
         this.$emit('on-save', filter);
       },
 
@@ -231,7 +241,7 @@
   flex-flow: row wrap;
 }
 
-.options >>> .options-list {
+.options>>>.options-list {
   max-height: 210px;
 }
 

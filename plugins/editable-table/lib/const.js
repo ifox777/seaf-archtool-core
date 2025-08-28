@@ -41,7 +41,7 @@ export const DEFAULT_HEADER_ITEM_OPTIONS = {
 // export const FILTER_EMPTY_VALUE = Symbol('empty');
 // export const FILTER_EMPTY_VALUE = '__$$empty$$__';
 
-const FILTRATION_MODES = {
+export const FILTRATION_MODES = {
   empty: 'empty',
   notEmpty: 'notEmpty',
   correspondsPartially: 'correspondsPartially',
@@ -66,7 +66,9 @@ export const HEADER_TYPES_FILTRATION_MODES = {
     default: FILTRATION_MODES.correspondsFully
   },
   link: {
-    availableValues: Object.values(FILTRATION_MODES),
+    availableValues: Object.values(FILTRATION_MODES).filter(
+      (value) => value !== FILTRATION_MODES.correspondsFully
+    ),
     default: FILTRATION_MODES.correspondsPartially
   },
   fn: {

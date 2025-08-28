@@ -62,6 +62,7 @@
             v-bind:sort-map="sortMap"
             v-on:click="onSetSort(header.headerID)">
             <filter-dropdown 
+              v-if="header.filterable"
               v-bind:header="header"
               v-bind:filter="filters[header.headerID]"
               v-on:on-save="handleChangeFilter" />
