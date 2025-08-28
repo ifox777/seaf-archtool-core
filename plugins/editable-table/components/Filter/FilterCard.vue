@@ -54,7 +54,7 @@
       </template>
 
       <template v-else>
-        <dh-textarea v-model="value" class="input" />
+        <dh-textarea v-model="value" auto-focus class="input" />
       </template>
     </template>
 

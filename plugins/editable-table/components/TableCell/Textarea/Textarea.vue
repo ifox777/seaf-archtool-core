@@ -53,6 +53,11 @@
         type: Boolean,
         required: false,
         default: false
+      },
+      autoFocus: {
+        type: Boolean,
+        required: false,
+        default: false
       }
     },
 
@@ -64,9 +69,17 @@
 
     mounted() {
       this.autoResize();
+      if(this.autoFocus) {
+        this.focusInput();
+      }
     },
 
     methods: {
+      focusInput() {
+        setTimeout(() => {
+          this.$refs.textarea && this.$refs.textarea.focus();
+        }, 150);
+      },
       handleInput(e) {
         this.$emit('input', e.target.value);
         this.autoResize();
