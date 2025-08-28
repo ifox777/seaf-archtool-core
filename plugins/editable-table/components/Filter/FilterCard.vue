@@ -30,30 +30,32 @@
       v-bind:mode="filtrationMode"
       v-on:change="filtrationMode = $event" />
 
-    <template v-if="header.type === 'multiple-select' || header.type === 'select' || header.type === 'checkbox'">
-      <div v-if="selectedItems.length > 0" class="selected-list">
-        <selected-item
-          v-for="(selectID) in selectedItems"
-          v-bind:id="selectID"
-          v-bind:key="selectID"
-          v-bind:disabled="header.type === 'select' || header.type === 'checkbox'"
-          v-bind:text="optionNameMap[selectID]"
-          v-on:remove-item="handleChangeFromOptions" />
-      </div>
+    <template v-if="!isEmptyMode">
+      <template v-if="header.type === 'multiple-select' || header.type === 'select' || header.type === 'checkbox'">
+        <div v-if="selectedItems.length > 0" class="selected-list">
+          <selected-item
+            v-for="(selectID) in selectedItems"
+            v-bind:id="selectID"
+            v-bind:key="selectID"
+            v-bind:disabled="header.type === 'select' || header.type === 'checkbox'"
+            v-bind:text="optionNameMap[selectID]"
+            v-on:remove-item="handleChangeFromOptions" />
+        </div>
 
-      <options
-        v-bind:show-filter="header.type !== 'checkbox'"
-        v-bind:is-open="true"
-        v-bind:options="mergedOptions"
-        class="options"
-        v-bind:value="selectedItems"
-        v-bind:multiple="header.type === 'multiple-select'"
-        v-on:on-close="() => { }"
-        v-on:change="handleChangeFromOptions" />
-    </template>
+        <options
+          v-bind:show-filter="header.type !== 'checkbox'"
+          v-bind:is-open="true"
+          v-bind:options="mergedOptions"
+          class="options"
+          v-bind:value="selectedItems"
+          v-bind:multiple="header.type === 'multiple-select'"
+          v-on:on-close="() => { }"
+          v-on:change="handleChangeFromOptions" />
+      </template>
 
-    <template v-else>
-      <dh-textarea v-model="value" class="input" />
+      <template v-else>
+        <dh-textarea v-model="value" class="input" />
+      </template>
     </template>
 
     <div class="action-block">
@@ -105,6 +107,10 @@
       };
     },
     computed: {
+      isEmptyMode() {
+        return this.filtrationMode === FILTRATION_MODES.empty ||  this.filtrationMode === FILTRATION_MODES.notEmpty;
+      },
+
       isSelector() {
         return this.header.type === 'multiple-select' || this.header.type === 'select' || this.header.type === 'checkbox';
       },

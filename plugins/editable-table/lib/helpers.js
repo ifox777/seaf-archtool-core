@@ -300,7 +300,7 @@ export const getFilteredTableData = (items, filters, headers) => {
       const { headerID, filterable, type } = headers[i];
 
       const filter = filters[headerID];
-      if (!filter || checkIsValueEmpty(filter?.value) || !filterable) continue;
+      if (!filter || !filterable) continue;
 
       const currentValue = row[headerID];
       const { value: filterValue, filtrationMode } = filter;
@@ -319,6 +319,8 @@ export const getFilteredTableData = (items, filters, headers) => {
         }
       } else if (checkIsValueEmpty(currentValue)) {
         return false;
+      } else if (checkIsValueEmpty(filter?.value)) {
+        continue;
       } else if (filtrationMode === FILTRATION_MODES.correspondsPartially) {
         if (type === 'multiple-select') {
           if (filterValue.every((current) => currentValue.includes(current))) {
