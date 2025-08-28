@@ -423,6 +423,7 @@
 
 .pagination >>> .v-pagination {
   height: 28px;
+  margin-bottom: 0;
 }
 
 .pagination >>> button {
