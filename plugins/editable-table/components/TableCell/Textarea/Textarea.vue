@@ -75,7 +75,7 @@
       autoResize() {
         const textarea = this.$refs.textarea;
         textarea.style.height = 'auto';
-        textarea.style.height = textarea.scrollHeight + 'px';
+        textarea.style.height = (textarea.scrollHeight || 24) + 'px';
       }
     }
   };

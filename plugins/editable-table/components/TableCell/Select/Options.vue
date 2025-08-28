@@ -68,6 +68,11 @@
       isOpen: {
         type: Boolean,
         required: true
+      },
+      showFilter: {
+        type: Boolean,
+        required: false,
+        default: false
       }
     },
     data() {
@@ -87,7 +92,7 @@
         }
       },
       isFilterShowed() {
-        return DEFAULT_HEADER_ITEM_OPTIONS.optionsListSize <= this.options.length;
+        return this.showFilter || (DEFAULT_HEADER_ITEM_OPTIONS.optionsListSize <= this.options.length);
       }
     },
 
