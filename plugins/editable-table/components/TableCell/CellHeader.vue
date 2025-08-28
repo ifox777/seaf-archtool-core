@@ -32,6 +32,10 @@
         class="badge"
         v-bind:priority="sortMap[headerID].priority + 1"
         v-bind:direction="sortMap[headerID].direction" />
+
+      <div class="filter">
+        <slot />
+      </div>
     </div>
   </div>
 </template>
@@ -87,5 +91,11 @@
   position: absolute;
   top: 0px;
   right: -2px;
+}
+
+.filter {
+  position: absolute;
+  top: 0px;
+  left: -2px;
 }
 </style>

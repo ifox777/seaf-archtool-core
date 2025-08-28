@@ -60,7 +60,12 @@
             class="cell cell_header"
             v-bind:header="header"
             v-bind:sort-map="sortMap"
-            v-on:click="onSetSort(header.headerID)" />
+            v-on:click="onSetSort(header.headerID)">
+            <filter-dropdown 
+              v-bind:header="header"
+              v-bind:filter="filters[header.headerID]"
+              v-on:on-save="handleChangeFilter" />
+          </cell-header>
         </template>
 
         <!-- <template v-if="!isFiltersRowHidden || isFilterActive">
@@ -126,6 +131,7 @@
   // import CellFilter from '../TableCell/CellFilter.vue';
   import ScrollContainer from '../ScrollContainer/ScrollContainer.vue';
   import Checkbox from '../TableCell/Checkbox/Checkbox.vue';
+  import FilterDropdown from '../Filter/FilterDropdown.vue';
 
   export default {
     components: {
@@ -134,9 +140,16 @@
       CellBody,
       // CellFilter,
       ScrollContainer,
-      Checkbox
+      Checkbox,
+      FilterDropdown
     },
-    mixins: [ResizeObserverMixin, TableOptionsCacheMixinVue, NavigationMixin, NewRowMixin],
+    mixins: [
+      ResizeObserverMixin, 
+      TableOptionsCacheMixinVue, 
+      NavigationMixin, 
+      NewRowMixin, 
+      FilterDropdown
+    ],
     props: {
       tableData: {
         type: Object,
@@ -275,6 +288,10 @@
     },
 
     methods: {
+      handleChangeFilter(newFilter) {
+        this.filters = Object.assign({}, this.filters, newFilter);
+      },
+
       onChangePage(newPage) {
         this.currentPage = newPage; 
         this.updateOptionsCache();

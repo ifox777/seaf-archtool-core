@@ -39,4 +39,42 @@ export const DEFAULT_HEADER_ITEM_OPTIONS = {
 };
 
 // export const FILTER_EMPTY_VALUE = Symbol('empty');
-export const FILTER_EMPTY_VALUE = '__$$empty$$__';
+// export const FILTER_EMPTY_VALUE = '__$$empty$$__';
+
+const FILTRATION_MODES = {
+  empty: 'empty',
+  notEmpty: 'notEmpty',
+  correspondsPartially: 'correspondsPartially',
+  correspondsFully: 'correspondsFully'
+};
+
+export const HEADER_TYPES_FILTRATION_MODES = {
+  text: {
+    availableValues: Object.values(FILTRATION_MODES),
+    default: FILTRATION_MODES.correspondsPartially
+  },
+  select: {
+    availableValues: Object.values(FILTRATION_MODES),
+    default: FILTRATION_MODES.correspondsFully
+  },
+  'multiple-select': {
+    availableValues: Object.values(FILTRATION_MODES),
+    default: FILTRATION_MODES.correspondsPartially
+  },
+  checkbox: {
+    availableValues: [FILTRATION_MODES.correspondsFully],
+    default: FILTRATION_MODES.correspondsFully
+  },
+  link: {
+    availableValues: Object.values(FILTRATION_MODES),
+    default: FILTRATION_MODES.correspondsPartially
+  },
+  fn: {
+    availableValues: Object.values(FILTRATION_MODES),
+    default: FILTRATION_MODES.correspondsPartially
+  },
+  upload: {
+    availableValues: Object.values(FILTRATION_MODES),
+    default: FILTRATION_MODES.correspondsPartially
+  }
+};
