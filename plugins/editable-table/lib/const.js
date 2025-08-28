@@ -48,6 +48,13 @@ export const FILTRATION_MODES = {
   correspondsFully: 'correspondsFully'
 };
 
+export const FILTRATION_MODES_NAMES = {
+  [FILTRATION_MODES.empty]: 'Только незаполненные',
+  [FILTRATION_MODES.notEmpty]: 'Только заполненные',
+  [FILTRATION_MODES.correspondsPartially]: 'Частичное соответсвие',
+  [FILTRATION_MODES.correspondsFully]: 'Полное соответсвие'
+};
+
 export const HEADER_TYPES_FILTRATION_MODES = {
   text: {
     availableValues: Object.values(FILTRATION_MODES),

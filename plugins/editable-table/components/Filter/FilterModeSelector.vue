@@ -24,13 +24,13 @@
   <v-expansion-panels v-model="panel" accordion focusable>
     <v-expansion-panel>
       <v-expansion-panel-header class="panel-header">
-        {{ mode }}
+        {{ modesNameMap[mode] }}
       </v-expansion-panel-header>
       <v-expansion-panel-content class="panel-content">
         <div class="settings">
           <label v-for="item in filtrationModes" v-bind:key="item">
             <input type="radio" name="radio" v-bind:checked="item === mode" v-on:change="$emit('change', item)">
-            {{ item }}
+            {{ modesNameMap[item] }}
           </label>
         </div>
       </v-expansion-panel-content>
@@ -39,6 +39,8 @@
 </template>
 
 <script>
+  import { FILTRATION_MODES_NAMES } from '../../lib/const';
+
   export default {
     props: {
       mode: {
@@ -52,7 +54,8 @@
     },
     data() {
       return {
-        panel: 0
+        panel: 0,
+        modesNameMap: FILTRATION_MODES_NAMES
       };
     }
   };
