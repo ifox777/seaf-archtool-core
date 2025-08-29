@@ -37,22 +37,22 @@
         if (e.key === ' ') {
           e.preventDefault();
 
-        } else if (e.key === 'ArrowUp') {
+        } else if (e.key === 'ArrowUp' && !e.target?.classList?.contains('text-area')) {
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromAbove(currentElementIndex)
             : this.getElementIndexFromLeft(currentElementIndex);
 
-        } else if (e.key === 'ArrowRight') {
+        } else if (e.key === 'ArrowRight' && !e.target?.classList?.contains('text-area')) {
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromRight(currentElementIndex)
             : this.getElementIndexFromBottom(currentElementIndex);
 
-        } else if (e.key === 'ArrowDown') {
+        } else if (e.key === 'ArrowDown' && !e.target?.classList?.contains('text-area')) {
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromBottom(currentElementIndex)
             : this.getElementIndexFromRight(currentElementIndex);
 
-        } else if (e.key === 'ArrowLeft') {
+        } else if (e.key === 'ArrowLeft' && !e.target?.classList?.contains('text-area')) {
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromLeft(currentElementIndex)
             : this.getElementIndexFromAbove(currentElementIndex);

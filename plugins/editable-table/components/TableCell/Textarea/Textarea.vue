@@ -75,8 +75,7 @@
 
     methods: {
       handleKeydown(e) {
-        const isArrowButton = e.key === 'ArrowUp' || e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft';
-        if (isArrowButton || e.key === ' ') {
+        if (e.key === ' ') {
           e.stopPropagation();
         }
 
