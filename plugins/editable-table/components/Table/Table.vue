@@ -69,18 +69,6 @@
           </cell-header>
         </template>
 
-        <!-- <template v-if="!isFiltersRowHidden || isFilterActive">
-          <div v-if="tableOptions.selection" key="filter-select" class="cell cell_filter" />
-          <cell-filter
-            v-for="header in headers"
-            v-bind:key="`filter:${header.headerID}`"
-            v-bind:ref="resizeObserve"
-            class="cell cell_filter"
-            v-bind:header="header"
-            v-bind:row="filters"
-            row-i-d="filters" />
-        </template> -->
-
         <template v-for="([rowID, row], rowIndex) in filteredAndSortedItemsSlice">
           <checkbox 
             v-if="tableOptions.selection" 
@@ -129,7 +117,6 @@
   import ActionBar from '../ActionBar/ActionBar.vue';
   import CellHeader from '../TableCell/CellHeader.vue';
   import CellBody from '../TableCell/CellBody.vue';
-  // import CellFilter from '../TableCell/CellFilter.vue';
   import ScrollContainer from '../ScrollContainer/ScrollContainer.vue';
   import Checkbox from '../TableCell/Checkbox/Checkbox.vue';
   import FilterDropdown from '../Filter/FilterDropdown.vue';
@@ -139,7 +126,6 @@
       ActionBar,
       CellHeader,
       CellBody,
-      // CellFilter,
       ScrollContainer,
       Checkbox,
       FilterDropdown
@@ -148,8 +134,7 @@
       ResizeObserverMixin, 
       TableOptionsCacheMixinVue, 
       NavigationMixin, 
-      NewRowMixin, 
-      FilterDropdown
+      NewRowMixin 
     ],
     props: {
       tableData: {
@@ -181,7 +166,6 @@
     data() {
       return {
         filters: this.getOptionsCache()?.filters ?? {},
-        // isFiltersRowHidden: true,
         sortList:  this.getOptionsCache()?.sortList ?? [],
         currentPage: this.getOptionsCache()?.page ?? 1,
         isDialogOpen: false
@@ -298,10 +282,6 @@
         this.updateOptionsCache();
       }, 
 
-      // onToggleFilterRowVisibility() {
-      //   this.isFiltersRowHidden = !this.isFiltersRowHidden;
-      // },
-
       onResetFilters() {
         this.filters = {};
       },
@@ -386,10 +366,6 @@
 .cell.cell_body {
   background-color: var(--color-bg-cell);
 }
-
-/* .cell.cell_filter {
-  background-color: var(--color-bg-cell-filter);
-} */
 
 .cell.cell_header {
   background-color: var(--color-bg-header);

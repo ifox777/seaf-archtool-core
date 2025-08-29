@@ -55,13 +55,6 @@
       v-bind:focused="isFilterActive"
       v-on:click="handleClick(actions.resetFilters)" />
 
-    <!-- <action-button
-      v-if="tableOptions.filtration"
-      v-bind:disabled="isFilterActive"
-      v-bind:tooltip="isFiltersRowHidden ? 'Показать' : 'Скрыть'"
-      v-bind:icon-type="isFiltersRowHidden ? 'filter' : 'filter-off'"
-      v-on:click="handleClick(actions.toggleFilterRow)" /> -->
-
     <div>
       <slot />
     </div>
@@ -78,10 +71,6 @@
         type: Object,
         required: true
       },
-      // isFiltersRowHidden: {
-      //   type: Boolean,
-      //   required: true
-      // },
       isFilterActive: {
         type: Boolean,
         required: true
@@ -99,7 +88,6 @@
           addRow: 'addRow',
           fillSelected: 'fillSelected',
           resetFilters: 'resetFilters'
-          // toggleFilterRow: 'toggleFilterRow'
         },
         isBarVisible: this.tableOptions.editable || this.tableOptions.hasExcelExport || this.tableOptions.filtration
       };

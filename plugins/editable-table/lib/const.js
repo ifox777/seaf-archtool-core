@@ -38,9 +38,6 @@ export const DEFAULT_HEADER_ITEM_OPTIONS = {
   width: 'auto'
 };
 
-// export const FILTER_EMPTY_VALUE = Symbol('empty');
-// export const FILTER_EMPTY_VALUE = '__$$empty$$__';
-
 export const FILTRATION_MODES = {
   empty: 'empty',
   notEmpty: 'notEmpty',
