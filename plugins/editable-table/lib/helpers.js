@@ -361,6 +361,23 @@ export const getFilteredTableData = (items, filters, headers) => {
             `${currentValue}`.toLocaleLowerCase()
           );
         }
+      } else if (filtrationMode === FILTRATION_MODES.regExp) {
+        if(type !== 'text') continue;
+        try {
+          if(checkByRegExp(currentValue, filterValue)) {
+            continue;
+          } else {
+            return false;
+          }
+        } catch(e) {
+          continue;
+        }
+      } else if (filtrationMode === FILTRATION_MODES.oneOfMany) {
+        if(currentValue.some(el => filterValue.includes(el))) {
+          continue;
+        } else {
+          return false;
+        }
       }
     }
     return true;

@@ -28,6 +28,7 @@
       v-if="filtrationModesList.length > 1"
       v-bind:filtration-modes="filtrationModesList"
       v-bind:mode="filtrationMode"
+      v-bind:header="header"
       v-on:change="filtrationMode = $event" />
 
     <template v-if="!isEmptyMode">

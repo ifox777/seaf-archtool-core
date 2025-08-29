@@ -45,45 +45,103 @@ export const FILTRATION_MODES = {
   empty: 'empty',
   notEmpty: 'notEmpty',
   correspondsPartially: 'correspondsPartially',
-  correspondsFully: 'correspondsFully'
+  correspondsFully: 'correspondsFully',
+  regExp: 'regExp',
+  oneOfMany: 'oneOfMany'
 };
 
 export const FILTRATION_MODES_NAMES = {
   [FILTRATION_MODES.empty]: 'Только незаполненные',
   [FILTRATION_MODES.notEmpty]: 'Только заполненные',
   [FILTRATION_MODES.correspondsPartially]: 'Частичное соответсвие',
-  [FILTRATION_MODES.correspondsFully]: 'Полное соответсвие'
+  [FILTRATION_MODES.correspondsFully]: 'Полное соответсвие',
+  [FILTRATION_MODES.regExp]: 'Регулярное выражение',
+  [FILTRATION_MODES.oneOfMany]: 'Один из многих'
+};
+
+export const FILTRATION_MODES_NAMES_OVERRIDES = {
+  'multiple-select': {
+    [FILTRATION_MODES.oneOfMany]: 'Или',
+    [FILTRATION_MODES.correspondsFully]: 'И'
+  }
 };
 
 export const HEADER_TYPES_FILTRATION_MODES = {
   text: {
-    availableValues: Object.values(FILTRATION_MODES),
+    availableValues: [
+      FILTRATION_MODES.empty,
+      FILTRATION_MODES.notEmpty,
+      FILTRATION_MODES.correspondsPartially,
+      FILTRATION_MODES.correspondsFully,
+      FILTRATION_MODES.regExp
+      // FILTRATION_MODES.oneOfMany
+    ],
     default: FILTRATION_MODES.correspondsPartially
   },
   select: {
-    availableValues: Object.values(FILTRATION_MODES),
+    availableValues: [
+      FILTRATION_MODES.empty,
+      FILTRATION_MODES.notEmpty,
+      // FILTRATION_MODES.correspondsPartially,
+      FILTRATION_MODES.correspondsFully
+      // FILTRATION_MODES.regExp,
+      // FILTRATION_MODES.oneOfMany
+    ],
     default: FILTRATION_MODES.correspondsFully
   },
   'multiple-select': {
-    availableValues: Object.values(FILTRATION_MODES),
+    availableValues: [
+      FILTRATION_MODES.empty,
+      FILTRATION_MODES.notEmpty,
+      FILTRATION_MODES.correspondsPartially,
+      FILTRATION_MODES.correspondsFully,
+      // FILTRATION_MODES.regExp,
+      FILTRATION_MODES.oneOfMany
+    ],
     default: FILTRATION_MODES.correspondsPartially
   },
   checkbox: {
-    availableValues: [FILTRATION_MODES.correspondsFully],
+    availableValues: [
+      // FILTRATION_MODES.empty,
+      // FILTRATION_MODES.notEmpty,
+      // FILTRATION_MODES.correspondsPartially,
+      FILTRATION_MODES.correspondsFully
+      // FILTRATION_MODES.regExp,
+      // FILTRATION_MODES.oneOfMany,
+    ],
     default: FILTRATION_MODES.correspondsFully
   },
   link: {
-    availableValues: Object.values(FILTRATION_MODES).filter(
-      (value) => value !== FILTRATION_MODES.correspondsFully
-    ),
+    availableValues: [
+      FILTRATION_MODES.empty,
+      FILTRATION_MODES.notEmpty,
+      FILTRATION_MODES.correspondsPartially
+      // FILTRATION_MODES.correspondsFully
+      // FILTRATION_MODES.regExp,
+      // FILTRATION_MODES.oneOfMany,
+    ],
     default: FILTRATION_MODES.correspondsPartially
   },
   fn: {
-    availableValues: Object.values(FILTRATION_MODES),
+    availableValues: [
+      FILTRATION_MODES.empty,
+      FILTRATION_MODES.notEmpty,
+      FILTRATION_MODES.correspondsPartially,
+      FILTRATION_MODES.correspondsFully
+      // FILTRATION_MODES.regExp,
+      // FILTRATION_MODES.oneOfMany,
+    ],
     default: FILTRATION_MODES.correspondsPartially
   },
   upload: {
-    availableValues: Object.values(FILTRATION_MODES),
+    availableValues: [
+      FILTRATION_MODES.empty,
+      FILTRATION_MODES.notEmpty,
+      FILTRATION_MODES.correspondsPartially,
+      FILTRATION_MODES.correspondsFully
+      // FILTRATION_MODES.regExp,
+      // FILTRATION_MODES.oneOfMany,
+    ],
     default: FILTRATION_MODES.correspondsPartially
   }
 };
