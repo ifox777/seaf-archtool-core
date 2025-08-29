@@ -81,7 +81,7 @@
             v-bind:key="`item:${rowID}:${header.headerID}`"
             v-bind:ref="resizeObserve"
             v-bind:data-index="getElementIndex(rowIndex, columnIndex)" 
-            class="cell cell_body"
+            v-bind:class="`cell cell_body ${header.type}`"
             v-bind:header="header"
             v-bind:row="row"
             v-bind:row-i-d="rowID"

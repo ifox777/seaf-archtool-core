@@ -21,15 +21,14 @@
 -->
 
 <template>
-  <label 
-    class="wrapper" 
-    v-bind:style="stylesToApply">
+  <label class="wrapper" v-bind:style="stylesToApply">
     <textarea
       ref="textarea"
       v-bind:value="value"
       class="text-area focus-element"
       rows="1"
       v-bind:disabled="disabled"
+      v-on:keydown="handleKeydown"
       v-on:input="handleInput" />
   </label>
 </template>
@@ -69,12 +68,30 @@
 
     mounted() {
       this.autoResize();
-      if(this.autoFocus) {
+      if (this.autoFocus) {
         this.focusInput();
       }
     },
 
     methods: {
+      handleKeydown(e) {
+        const isArrowButton = e.key === 'ArrowUp' || e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft';
+        if (isArrowButton || e.key === ' ') {
+          e.stopPropagation();
+        }
+
+        if (e.altKey && e.key === 'Enter') {
+          e.stopPropagation();
+          const input = e.target;
+          const start = input.selectionStart;
+          const end = input.selectionEnd;
+          const currentValue = input.value;
+          input.value = currentValue.substring(0, start) + '\n' + currentValue.substring(end);
+          input.selectionStart = input.selectionEnd = start + 1;
+          this.$emit('input', this.value);
+          this.autoResize();
+        }
+      },
       focusInput() {
         setTimeout(() => {
           this.$refs.textarea && this.$refs.textarea.focus();
@@ -104,11 +121,9 @@
   display: block;
 }
 
-.wrapper:focus-within {
-}
+.wrapper:focus-within {}
 
-.wrapper:focus-within:hover {
-}
+.wrapper:focus-within:hover {}
 
 .text-area {
   outline: none;

@@ -30,76 +30,97 @@
 
     methods: {
       handleTableKeydown(e) {
-        const currentElementIndex= +e?.currentTarget?.getAttribute('data-index');
-        if(!currentElementIndex) return;
-        
+        const currentElementIndex = +e?.currentTarget?.getAttribute('data-index');
+        if (!currentElementIndex) return;
+
         let nextIndex;
-        if(e.key ==='ArrowUp') {
+        if (e.key === ' ') {
+          e.preventDefault();
+
+        } else if (e.key === 'ArrowUp') {
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromAbove(currentElementIndex)
             : this.getElementIndexFromLeft(currentElementIndex);
-          
-        } else if(e.key === 'ArrowRight') {
+
+        } else if (e.key === 'ArrowRight') {
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromRight(currentElementIndex)
             : this.getElementIndexFromBottom(currentElementIndex);
 
-        } else if(e.key === 'ArrowDown') {
+        } else if (e.key === 'ArrowDown') {
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromBottom(currentElementIndex)
             : this.getElementIndexFromRight(currentElementIndex);
 
-        } else if(e.key === 'ArrowLeft') {
+        } else if (e.key === 'ArrowLeft') {
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromLeft(currentElementIndex)
             : this.getElementIndexFromAbove(currentElementIndex);
-         
 
-        } else if(e.key === 'Home') {
+        } else if (e.key === 'Home') {
           // первая ячейка в СТРОКЕ
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromStartOfRow(currentElementIndex)
             : this.getElementIndexFromFirstRow(currentElementIndex);
 
-        } else if(e.key === 'End') {
+        } else if (e.key === 'End') {
           // последняя ячейка в СТРОКЕ
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromEndOfRow(currentElementIndex)
             : this.getElementIndexFromLastRow(currentElementIndex);
 
-        } else if(e.key === 'PageUp') {
+        } else if (e.key === 'PageUp') {
           // первая ячейка в СТОЛБЦЕ
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromFirstRow(currentElementIndex)
             : this.getElementIndexFromStartOfRow(currentElementIndex);
 
-        } else if(e.key === 'PageDown') {
+        } else if (e.key === 'PageDown') {
           // последняя ячейка в СТОЛБЦЕ
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromLastRow(currentElementIndex)
             : this.getElementIndexFromEndOfRow(currentElementIndex);
         }
 
-        if(!nextIndex) return;
+        if (
+          this.$refs.table?.children?.[currentElementIndex]?.classList?.contains('text') &&
+          (e.key === 'Enter' || e.key === 'F2')
+        ) {
+          const currentElement = this.$refs.table.children[currentElementIndex];
+
+          if (e.target === currentElement) {
+            const inputElement = this.findInnerInputElement(currentElement);
+            if (inputElement?.disabled) return;
+            inputElement && inputElement.focus();
+
+          } else {
+            this.$refs.table.children[currentElementIndex].focus();
+
+          }
+
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+
+        if (!nextIndex) return;
 
         const nextElement = this.$refs.table.children[nextIndex];
 
-        if(!nextElement) return;
+        if (!nextElement) return;
 
-        const isEditable = nextElement.classList.contains('cell_editable');
-        
-        if(!isEditable) {
+        if (!nextElement.classList.contains('cell_editable') || nextElement.classList.contains('text')) {
           return nextElement.focus();
         }
 
         const inputElement = this.findInnerInputElement(nextElement);
 
-        if(inputElement.disabled) nextElement.focus();
+        if (inputElement.disabled) nextElement.focus();
 
         inputElement && inputElement.focus();
 
       },
-      
+
       findInnerInputElement(element) {
         return element.querySelector('.focus-element');
       },
@@ -115,7 +136,7 @@
       },
 
       getElementIndexFromRight(currentIndex) {
-        const isLastColumn = ((currentIndex + 1) % this.headerRowSize) === 0; 
+        const isLastColumn = ((currentIndex + 1) % this.headerRowSize) === 0;
         return isLastColumn ? null : currentIndex + 1;
       },
 
