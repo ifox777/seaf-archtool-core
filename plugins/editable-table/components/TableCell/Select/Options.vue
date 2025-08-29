@@ -123,12 +123,12 @@
           this.focusIndex = Math.max(this.isFilterShowed ? 0 : 1, this.focusIndex - 1);
         } else if(e.key === 'ArrowDown') {
           this.focusIndex = Math.min(this.filteredOptions.length, this.focusIndex + 1);
-        } else if(e.key === 'Escape' || e.key === 'Enter') {
+        } else if(e.key === 'Escape' || e.key === 'Enter' || e.key === 'F2') {
           e.preventDefault();
           e.stopImmediatePropagation();
           this.$emit('on-close');
         } 
-      },
+      }, 
 
       focusInputElement() {
         if(this.isFilterShowed && this.$refs.options) {

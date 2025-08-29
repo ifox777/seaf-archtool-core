@@ -166,6 +166,8 @@
       handleKeydown(e) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           return;
+        } else if (e.key === 'F2') {
+          this.isMenuActive = !this.isMenuActive;
         }
       },
 
