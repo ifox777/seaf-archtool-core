@@ -26,6 +26,7 @@
       type="checkbox"
       v-bind:checked="checked"
       v-bind:disabled="disabled"
+      v-on:keydown.prevent="$event.target.click()"
       v-on:change="handleChange">
   </label>
 </template>

@@ -21,7 +21,7 @@
 -->
 
 <template>
-  <div ref="options" class="options" tabindex="1" v-on:keydown.stop="handleKeyDown">
+  <div ref="options" class="options" tabindex="1" v-on:keydown="handleKeyDown">
     <div v-if="isFilterShowed" class="filter">
       <text-area v-model="filter" v-bind:disabled="false" class="input" />
       <strong 
@@ -119,15 +119,24 @@
 
     methods: {
       handleKeyDown(e) {
-        e.preventDefault();
+        if(e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.stopPropagation();
 
-        if(e.key === 'ArrowUp') {
+        } else if(e.key === 'ArrowUp') {
           this.focusIndex = Math.max(this.isFilterShowed ? 0 : 1, this.focusIndex - 1);
-        } else if(e.key === 'ArrowDown') {
+          e.preventDefault();
+          e.stopPropagation();
+
+        } else if(e.key === 'ArrowDown' ) {
           this.focusIndex = Math.min(this.filteredOptions.length, this.focusIndex + 1);
+          e.preventDefault();
+          e.stopPropagation();
+
         } else if(e.key === 'Escape' || e.key === 'Enter' || e.key === 'F2') {
-          e.stopImmediatePropagation();
+          e.preventDefault();
+          e.stopPropagation();
           this.$emit('on-close');
+          
         } 
       }, 
 

@@ -28,7 +28,7 @@
       class="options-item"
       v-bind:class="classOptionItemSelected(option.value)"
       tabindex="1"
-      v-on:keydown.space.stop="handleChange(option.value)"
+      v-on:keydown="handleKeydown"
       v-on:change.stop>
       <checkbox
         v-if="multiple"
@@ -71,6 +71,12 @@
       }
     },
     methods: {
+      handleKeydown(e) {
+        e.preventDefault();
+        if(e.key === ' ') {
+          e.target.click();
+        }
+      },
       handleChange(id) {
         this.$emit('change', id);
       },
