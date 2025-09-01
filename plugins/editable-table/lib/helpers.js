@@ -140,8 +140,8 @@ export function getMultipleRowSorter(sortList) {
         first = Number(a[value]);
         second = Number(b[value]);
       } else {
-        first = a[value].toLowerCase();
-        second = b[value].toLowerCase();
+        first = `${a[value]}`.toLowerCase();
+        second = `${b[value]}`.toLowerCase();
       }
 
       if (first < second) return direction === 'inc' ? -1 : 1;
