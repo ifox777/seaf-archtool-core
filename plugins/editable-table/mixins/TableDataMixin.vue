@@ -165,7 +165,7 @@
             text: header.text ?? header.value,
             type: header.type ?? DEFAULT_HEADER_ITEM_OPTIONS.type,
             
-            editable: header.type === 'fn' || header.type === 'upload' || header.type === 'link'
+            editable: header.type === 'fn' || header.type === 'link'
               ? false
               : header.editable === true,
             save: header.save,

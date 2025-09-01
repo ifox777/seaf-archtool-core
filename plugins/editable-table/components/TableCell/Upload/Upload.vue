@@ -22,7 +22,7 @@
 -->
 
 <template>
-  <dh-link v-if="value" v-bind:value="value" v-bind:styles="styles" />
+  <dh-link v-if="value" v-bind:value="value" v-bind:disabled="true" v-bind:styles="styles" />
   <uploader v-else v-on:upload="upload" />
 </template>
 
@@ -73,5 +73,3 @@
     }
   };
 </script>
-
-<style></style>

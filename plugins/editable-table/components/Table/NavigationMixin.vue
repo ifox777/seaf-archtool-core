@@ -115,7 +115,7 @@
 
         const inputElement = this.findInnerInputElement(nextElement);
 
-        if (inputElement.disabled) nextElement.focus();
+        if (!inputElement || inputElement.disabled) nextElement.focus();
 
         inputElement && inputElement.focus();
 
