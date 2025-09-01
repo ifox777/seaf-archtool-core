@@ -42,8 +42,20 @@ let client = null;
 
 export default async function() {
     if (client) return client;
-    const url = process.env.VUE_APP_DOCHUB_REDIS_URL;
-    client = url ? createClient({url}) : createClient();
+    const options = {
+        url: process.env.VUE_APP_DOCHUB_REDIS_URL,
+    };
+    const pingInterval = parseInt(process.env.VUE_APP_DOCHUB_REDIS_PING_INTERVAL);
+    const keepAlive = parseInt(process.env.VUE_APP_DOCHUB_REDIS_KEEPALIVE);
+    if(!Number.isNaN(pingInterval)) {
+        options.pingInterval = pingInterval;
+    }
+    if(!Number.isNaN(keepAlive)) {
+        options.socket = {
+            keepAlive
+        };
+    }
+    client = createClient(options);
     client.on('error', err => logger.error(`Error of redis client: ${err.toString()}`, LOG_TAG));
     await client.connect();
     logger.log('Redis client is enabled', LOG_TAG, 'info');
