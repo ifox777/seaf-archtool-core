@@ -31,7 +31,8 @@
       v-on:exportToExcel="$emit('exportToExcel')"
       v-on:addRow="startNewRowCreating"
       v-on:fillSelected="$emit('fillSelected')" 
-      v-on:resetFilters="onResetFilters">
+      v-on:resetFilters="onResetFilters"
+      v-on:reload="$emit('reload')">
       <v-pagination
         v-if="filteredAndSortedItems.length > tableOptions.pageSize"
         v-bind:value="currentPage > numberOfPages ? numberOfPages : currentPage"

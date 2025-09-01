@@ -61,6 +61,8 @@
             return 'mdi mdi-menu-down';
           case 'excel':
             return 'mdi mdi-microsoft-excel';
+          case 'reload':
+            return 'mdi mdi-reload';
           default:
             return null;
         }

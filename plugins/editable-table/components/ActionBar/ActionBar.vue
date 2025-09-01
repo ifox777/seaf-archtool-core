@@ -30,6 +30,13 @@
       v-on:click="handleClick(actions.saveTable)" />
 
     <action-button
+      v-if="tableOptions.editable"
+      tooltip="Отменить изменения"
+      icon-type="reload"
+      v-bind:disabled="!tableOptions.hasChange"
+      v-on:click="handleClick(actions.reload)" />
+
+    <action-button
       v-if="tableOptions.hasExcelExport"
       tooltip="Экспорт в Excel"
       icon-type="excel"
@@ -87,7 +94,8 @@
           exportToExcel: 'exportToExcel',
           addRow: 'addRow',
           fillSelected: 'fillSelected',
-          resetFilters: 'resetFilters'
+          resetFilters: 'resetFilters',
+          reload: 'reload'
         },
         isBarVisible: this.tableOptions.editable || this.tableOptions.hasExcelExport || this.tableOptions.filtration
       };

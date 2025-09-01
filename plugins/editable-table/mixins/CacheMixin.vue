@@ -21,7 +21,7 @@
 -->
 
 <script>
-  const CACHE_INTERVAL_TIME = 2000;
+  const CACHE_INTERVAL_TIME = 1250;
   const SAVING_MARK_KEY = 'isEditableTableSaveReload';
   const PAGE_LIST_CACHE_KEY = 'editableTablePages';
 
@@ -29,14 +29,13 @@
     data() {
       return {
         storageKey: this.createStorageKey(),
-        hasChange: null,
         debounceTimeout: null
       };
     },
     watch: {
       tableData: {
         handler(newValue, oldValue) {
-          if(this.tableOptions.editable && oldValue) {
+          if(this.tableOptions.editable && oldValue && newValue) {
             this.cacheData();
           }
         },
@@ -65,13 +64,13 @@
       cacheData() {
         clearTimeout(this.debounceTimeout);
         this.debounceTimeout = setTimeout(this.writeToStorage, CACHE_INTERVAL_TIME);
+        if(!this.tableOptions.hasChange) {
+          this.updateCacheWithEditedTables();
+        }
       },
       
       writeToStorage() {
         sessionStorage.setItem(this.storageKey, JSON.stringify(this.tableData));
-        if(!this.tableOptions.hasChange) {
-          this.updateCacheWithEditedTables();
-        }
       },
 
       updateCacheWithEditedTables() {

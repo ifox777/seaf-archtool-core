@@ -37,7 +37,8 @@
       v-on:saveTable="saveTableToFiles"
       v-on:exportToExcel="handleExportToExcel"
       v-on:add-row="handleAddRow"
-      v-on:fillSelected="activeDialog = 'mass-fill'" />
+      v-on:fillSelected="activeDialog = 'mass-fill'" 
+      v-on:reload="reload" />
 
     <dialog-panel
       v-bind:is-active="Boolean(activeDialog)">
@@ -103,6 +104,27 @@
     },
 
     methods: {
+      reload() {
+        this.clearCache();
+
+        this.loading = true;
+        this.tableData = null;
+        this.tableHeaders = []; 
+        this.selectedRows = [];
+        this.activeDialog = null;
+        this.tableLength = null;
+        this.error = null;
+        this.tableOptions.hasChange = null;
+        setTimeout(() => {
+          this.init()
+            .then(() => this.tableHeaders = this.tableHeaders.headers)
+            .catch((err) => this.error = err)
+            .finally(() => {
+              this.loading = false;
+            });
+        }, 100);
+      },
+
       handleExportToExcel() {
         const headers = Object.values(this.tableHeaders).map(({ headerID, text }) => ({ text, value: headerID }));
         const data = Object.values(this.tableData).map((tableRow) => {
