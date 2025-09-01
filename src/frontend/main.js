@@ -34,11 +34,12 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2024
       Rostislav Kabalin <kabalin2009@yandex.ru> - 2023
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import { init } from './bootstrap';
-import {handledRequest} from '@front/components/Uploader/lib/helpers/api.helper';
 import env from '@front/helpers/env';
+import {requestToBackend} from '@front/helpers/backend.api.helper.js';
 
 const app = init(process.env);
 
@@ -62,7 +63,7 @@ document.addEventListener('DOMContentLoaded', async() => {
 
   if(env.isBackendMode) {
     try {
-      const data = await handledRequest(env.backendURL + '/api/title');
+      const data = await requestToBackend('/api/title');
 
       const headerTitle = document.querySelector('.v-toolbar__title');
 

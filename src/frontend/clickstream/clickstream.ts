@@ -24,6 +24,7 @@ import env, {Plugins} from '@front/helpers/env';
 import {userIdentifiersStoreSeafPlugin} from '@front/clickstream/userIdentityStoreSeaf';
 import {setConfig, setMeta, setProfile} from '@sbol/clickstream-agent';
 import {getUserHash} from '@front/clickstream/userHashStore';
+import {requestToBackend} from '@front/helpers/backend.api.helper.js';
 
 /**
  * Ключ для хранения времени начала загрузки страницы в session storage
@@ -68,8 +69,18 @@ export const enableClickstream = async() => {
     clickstreamState = ClickstreamState.CannotStart;
     return;
   }
-  const reportUrl = env.clickstreamReportUrl;
-  const apiKey = env.clickstreamApiKey;
+  let reportUrl = env.clickstreamReportUrl;
+  let apiKey = env.clickstreamApiKey;
+  if (env.isBackendMode) {
+    const configFromBack = await requestToBackend('/api/env-config', {}, null);
+    if (configFromBack.clickstreamReportUrl && configFromBack.clickstreamApiKey) {
+      reportUrl = configFromBack.clickstreamReportUrl;
+      apiKey = configFromBack.clickstreamApiKey;
+    } else {
+      console.log('Конфигурация clickstream с backend пришла не корректная, не указан один или оба параметра ' +
+          '(clickstreamReportUrl, clickstreamApiKey) используем параметры frontend');
+    }
+  }
   if (!reportUrl || !apiKey) {
     console.log('Настройки clickstream (VUE_APP_CLICKSTREAM_REPORT_URL и VUE_APP_CLICKSTREAM_API_KEY) ' +
       'не указаны в переменных окружения, запуск clickstream невозможен.');
