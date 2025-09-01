@@ -33,6 +33,7 @@
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2025
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024, 2025
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import datasets from '../helpers/datasets.mjs';
@@ -69,6 +70,16 @@ export default (app) => {
     // Получаем тайтл из переменной окружения
     app.get('/api/title', (_, res) => {
         res.json({title: process.env.VUE_APP_DOCHUB_TITLE || 'SEAF'});
+    });
+
+    // Динамическая конфигурация фронта
+    app.get('/api/env-config', (_, res) => {
+        res.json(
+            {
+                clickstreamReportUrl: process.env.VUE_APP_CLICKSTREAM_REPORT_URL,
+                clickstreamApiKey: process.env.VUE_APP_CLICKSTREAM_API_KEY
+            }
+        );
     });
 
     // Выполняет произвольные запросы 
