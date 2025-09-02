@@ -279,12 +279,17 @@ export const getFilteredTableData = (items, filters, headers) => {
             return false;
           }
         } else if (type === 'checkbox') {
-          return filterValue === currentValue;
+          if (filterValue === currentValue) {
+            continue;
+          } else {
+            return false;
+          }
         } else {
-          return (
-            `${filterValue}`.toLocaleLowerCase() ===
-            `${currentValue}`.toLocaleLowerCase()
-          );
+          if (`${filterValue}`.toLocaleLowerCase() === `${currentValue}`.toLocaleLowerCase()) {
+            continue;
+          } else {
+            return false;
+          }
         }
       } else if (filtrationMode === FILTRATION_MODES.regExp) {
         if(type !== 'text') continue;
