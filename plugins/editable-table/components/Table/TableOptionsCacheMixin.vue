@@ -34,11 +34,12 @@
 
     methods: {
       createStorageKey(key) {
+        const basePath = this.$parent.profile.$base;
         const hash = window.location.hash.endsWith('#/root/')
           ? window.location.hash.split('#/root/')[0]
           : window.location.hash;
 
-        return `${key}:${hash}`;
+        return `${key}:${basePath}/${hash}`;
       },
 
       getOptionsCache() {
