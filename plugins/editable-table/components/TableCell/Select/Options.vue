@@ -119,25 +119,23 @@
 
     methods: {
       handleKeyDown(e) {
-        if(e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-          e.stopPropagation();
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === 'F2') {
+          this.$emit('on-close');
 
         } else if(e.key === 'ArrowUp') {
           this.focusIndex = Math.max(this.isFilterShowed ? 0 : 1, this.focusIndex - 1);
-          e.preventDefault();
-          e.stopPropagation();
 
-        } else if(e.key === 'ArrowDown' ) {
+        } else if(e.key === 'ArrowDown') {
           this.focusIndex = Math.min(this.filteredOptions.length, this.focusIndex + 1);
-          e.preventDefault();
-          e.stopPropagation();
-
-        } else if(e.key === 'Escape' || e.key === 'Enter' || e.key === 'F2') {
-          e.preventDefault();
-          e.stopPropagation();
-          this.$emit('on-close');
           
-        } 
+        } else if(e.target?.classList?.contains('text-area')) {
+          return;
+          
+        }
+
+        e.preventDefault();
+        e.stopPropagation();
+
       }, 
 
       focusInputElement() {

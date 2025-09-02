@@ -80,11 +80,10 @@
           nextIndex = this.tableOptions.direction === 'ltr'
             ? this.getElementIndexFromLastRow(currentElementIndex)
             : this.getElementIndexFromEndOfRow(currentElementIndex);
-        }
-
-        if (
-          this.$refs.table?.children?.[currentElementIndex]?.classList?.contains('text') &&
-          (e.key === 'Enter' || e.key === 'F2')
+            
+        } else if (
+          (e.key === 'Enter' || e.key === 'F2') &&
+          this.$refs.table?.children?.[currentElementIndex]?.classList?.contains('text')
         ) {
           const currentElement = this.$refs.table.children[currentElementIndex];
 
@@ -104,6 +103,9 @@
         }
 
         if (!nextIndex) return;
+
+        e.preventDefault();
+        e.stopPropagation();
 
         const nextElement = this.$refs.table.children[nextIndex];
 
