@@ -70,7 +70,11 @@
       },
       
       writeToStorage() {
-        sessionStorage.setItem(this.storageKey, JSON.stringify(this.tableData));
+        const jsonData = JSON.stringify({
+          data: this.tableData,
+          createdRows: this.createdRows
+        });
+        sessionStorage.setItem(this.storageKey, jsonData);
       },
 
       updateCacheWithEditedTables() {

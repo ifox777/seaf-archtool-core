@@ -158,6 +158,10 @@
         type: Array,
         required: true
       },
+      createdRows: {
+        type: Array,
+        required: true
+      },
       pullProfileData: {
         type: Function,
         required: true
@@ -208,12 +212,12 @@
       },
       filteredItems() {
         return this.isFilterActive
-          ? getFilteredTableData(this.items, this.filters, this.headers)
+          ? getFilteredTableData(this.items, this.filters, this.headers, this.createdRows)
           : this.items;
       },
       filteredAndSortedItems() {
         return this.sortList.length > 0
-          ? [...this.filteredItems].sort(getMultipleRowSorter(this.sortList))
+          ? [...this.filteredItems].sort(getMultipleRowSorter(this.sortList, this.createdRows))
           : this.filteredItems;
       },
       numberOfPages() {
@@ -254,6 +258,7 @@
         handler() {
           this.currentPage = 1;
           this.updateOptionsCache();
+          this.$emit('reset-created-rows-list');
         }
       },
       sortList: {

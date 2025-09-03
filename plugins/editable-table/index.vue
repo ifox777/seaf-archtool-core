@@ -29,6 +29,7 @@
     <dh-table
       v-else
       v-bind:table-data="tableData"
+      v-bind:created-rows="createdRows"
       v-bind:headers="Object.values(tableHeaders)"
       v-bind:table-options="tableOptions"
       v-bind:selected-rows="selectedRows"
@@ -38,7 +39,8 @@
       v-on:exportToExcel="handleExportToExcel"
       v-on:add-row="handleAddRow"
       v-on:fillSelected="activeDialog = 'mass-fill'" 
-      v-on:reload="reload" />
+      v-on:reload="reload"
+      v-on:reset-created-rows-list="resetCreatedRowsList" />
 
     <dialog-panel
       v-bind:is-active="Boolean(activeDialog)">
@@ -113,6 +115,7 @@
         this.selectedRows = [];
         this.activeDialog = null;
         this.tableLength = null;
+        this.createdRows = [];
         this.error = null;
         this.tableOptions.hasChange = null;
         setTimeout(() => {
@@ -161,6 +164,9 @@
       },
 
       handleAddRow(newRow) {
+        const newRowId = Object.keys(newRow)[0];
+        this.createdRows.push(newRowId);
+
         this.tableData = { ...this.tableData, ...newRow};
         this.tableLength = Object.keys(this.tableData).length;
       },

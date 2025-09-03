@@ -113,8 +113,12 @@ export function checkIsValueEmpty(value) {
   );
 }
 
-export function getMultipleRowSorter(sortList) {
+export function getMultipleRowSorter(sortList, exceptions = []) {
   return (rowA, rowB) => {
+    if(exceptions.includes(rowA[0])) {
+      return 1;
+    }
+
     const a = rowA[1];
     const b = rowB[1];
 
@@ -218,9 +222,13 @@ function checkByRegExp(value, regExp) {
   return value.match(parseRegExp(regExp)) !== null;
 }
 
-export const getFilteredTableData = (items, filters, headers) => {
-  // eslint-disable-next-line no-unused-vars
-  return items.filter(([_rowID, row]) => {
+export const getFilteredTableData = (items, filters, headers, exceptions = []) => {
+  return items.filter(([rowID, row]) => {
+
+    if(exceptions.includes(rowID)) {
+      return true;
+    }
+
     for (let i = 0; i < headers.length; i++) {
       const { headerID, filterable, type } = headers[i];
 

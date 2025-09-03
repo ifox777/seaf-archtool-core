@@ -65,6 +65,7 @@
         tableHeaders: [],
 
         selectedRows: [],
+        createdRows: [],
 
         activeDialog: null,
 
@@ -103,6 +104,11 @@
     },
 
     methods: {
+      resetCreatedRowsList() {
+        this.createdRows = [];
+        this.tableData = { ...this.tableData };
+      },
+
       pullProfileData(expression, extraData) {
         if (!expression) return;
 
@@ -143,7 +149,8 @@
 
         const cache = this.getFromCache();
         if(cache) {
-          this.tableData = cache;
+          this.tableData = cache.data;
+          this.createdRows = cache.createdRows;
           this.updateCacheWithEditedTables();
         } else {
           this.tableData = this.formatTableData(rawTableData, this.tableHeaders);
