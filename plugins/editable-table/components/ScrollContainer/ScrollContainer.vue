@@ -71,22 +71,4 @@
   height: 1px;
   visibility: hidden;
 }
-
-.scroll-bar::-webkit-scrollbar-track {
-  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
-  border-radius: 8px;
-  background-color: #F5F5F5;
-}
-
-.scroll-bar::-webkit-scrollbar {
-  width: 12px;
-  height: 16px;
-  background-color: #F5F5F5;
-}
-
-.scroll-bar::-webkit-scrollbar-thumb {
-  border-radius: 8px;
-  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, .3);
-  background-color: #8b8b8b;
-} 
 </style>

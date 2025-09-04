@@ -339,7 +339,8 @@
 
 .action-bar {
   position: sticky;
-  top: 67px;
+  top: 2px;
+  left: 0;
   z-index: 10;
   background-color: rgba(255, 255, 255, 0.85);
   border-radius: 4px;
