@@ -1,7 +1,6 @@
 
 html {
-  overflow-x: unset;
-  overflow-y: unset;
+  overflow: hidden !important;
 }
 body {
   font-family: 'MTSSans', sans-serif !important;
