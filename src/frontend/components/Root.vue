@@ -35,6 +35,7 @@
 <template>
   <v-app
     id="keep"
+    class="app"
     v-bind:class="{'no-select-text': isDrawerResize}">
     <header-component class="app-header" v-on:handleDrawer="handleDrawer" />
     <v-navigation-drawer
@@ -154,13 +155,13 @@
 @import '~vuetify/dist/vuetify.min.css';
 @import '~swagger-ui/dist/swagger-ui.css';
 
-.v-application--wrap {
+.app > .v-application--wrap {
   height: 100vh;
   display: flex !important;
   flex-direction: column;
 }
 
-.app-header {
+.app-header.v-toolbar {
   flex-grow: 0;
 }
 
