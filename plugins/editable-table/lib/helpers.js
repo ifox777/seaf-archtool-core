@@ -67,7 +67,9 @@ export function formatHeaderSelectorOptionList(optionList, headerID) {
   let formatedOptions;
   if (Array.isArray(optionList)) {
     formatedOptions = optionList
-      .filter(({ value }) => typeof value === 'boolean' ? true : Boolean(value))
+      .filter(({ value }) =>
+        typeof value === 'boolean' ? true : Boolean(value)
+      )
       .map((item) => (item.text ? item : { ...item, text: item.value }));
   } else if (optionList && typeof optionList === 'object') {
     formatedOptions = {};
@@ -115,7 +117,7 @@ export function checkIsValueEmpty(value) {
 
 export function getMultipleRowSorter(sortList, exceptions = []) {
   return (rowA, rowB) => {
-    if(exceptions.includes(rowA[0])) {
+    if (exceptions.includes(rowA[0])) {
       return 1;
     }
 
@@ -222,10 +224,14 @@ function checkByRegExp(value, regExp) {
   return value.match(parseRegExp(regExp)) !== null;
 }
 
-export const getFilteredTableData = (items, filters, headers, exceptions = []) => {
+export const getFilteredTableData = (
+  items,
+  filters,
+  headers,
+  exceptions = []
+) => {
   return items.filter(([rowID, row]) => {
-
-    if(exceptions.includes(rowID)) {
+    if (exceptions.includes(rowID)) {
       return true;
     }
 
@@ -293,25 +299,31 @@ export const getFilteredTableData = (items, filters, headers, exceptions = []) =
             return false;
           }
         } else {
-          if (`${filterValue}`.toLocaleLowerCase() === `${currentValue}`.toLocaleLowerCase()) {
+          if (
+            `${filterValue}`.toLocaleLowerCase() ===
+            `${currentValue}`.toLocaleLowerCase()
+          ) {
             continue;
           } else {
             return false;
           }
         }
       } else if (filtrationMode === FILTRATION_MODES.regExp) {
-        if(type !== 'text') continue;
+        if (type !== 'text') continue;
         try {
-          if(checkByRegExp(currentValue, filterValue)) {
+          if (checkByRegExp(currentValue, filterValue)) {
             continue;
           } else {
             return false;
           }
-        } catch(e) {
+        } catch (e) {
           continue;
         }
       } else if (filtrationMode === FILTRATION_MODES.oneOfMany) {
-        if(currentValue.some(el => filterValue.includes(el))) {
+        const hasFilterElement = (
+          Array.isArray(currentValue) ? currentValue : [currentValue]
+        ).some((el) => filterValue.includes(el));
+        if (hasFilterElement) {
           continue;
         } else {
           return false;

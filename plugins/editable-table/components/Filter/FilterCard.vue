@@ -38,7 +38,7 @@
             v-for="(selectID) in selectedItems"
             v-bind:id="selectID"
             v-bind:key="selectID"
-            v-bind:disabled="header.type === 'select' || header.type === 'checkbox'"
+            v-bind:disabled="header.type === 'checkbox'"
             v-bind:text="optionNameMap[selectID]"
             v-on:remove-item="handleChangeFromOptions" />
         </div>
@@ -49,7 +49,7 @@
           v-bind:options="mergedOptions"
           class="options"
           v-bind:value="selectedItems"
-          v-bind:multiple="header.type === 'multiple-select'"
+          v-bind:multiple="isMultipleSelector"
           v-on:on-close="() => { }"
           v-on:change="handleChangeFromOptions" />
       </template>
@@ -60,7 +60,7 @@
     </template>
 
     <div class="action-block">
-      <v-btn color="green" v-on:click="onSave">Сохранить</v-btn>
+      <v-btn color="green" v-bind:disabled="isSaveButtonDisabled" v-on:click="onSave">Сохранить</v-btn>
       <v-btn color="red" v-on:click="onReset">Сбросить</v-btn>
       <v-btn color="gray" v-on:click="$emit('on-cancel')">Отменить</v-btn>
     </div>
@@ -107,6 +107,7 @@
         filtrationMode: this.filter?.filtrationMode ?? HEADER_TYPES_FILTRATION_MODES[this.header.type].default
       };
     },
+
     computed: {
       isEmptyMode() {
         return this.filtrationMode === FILTRATION_MODES.empty ||  this.filtrationMode === FILTRATION_MODES.notEmpty;
@@ -114,6 +115,14 @@
 
       isSelector() {
         return this.header.type === 'multiple-select' || this.header.type === 'select' || this.header.type === 'checkbox';
+      },
+
+      isMultipleSelector() {
+        return this.header.type === 'multiple-select' || this.filtrationMode === FILTRATION_MODES.oneOfMany;
+      },
+
+      isSaveButtonDisabled() {
+        return !this.isEmptyMode && (this.value === null || this.value === undefined || this.value?.length === 0);
       },
 
       mergedOptions() {
@@ -142,6 +151,12 @@
       }
     },
 
+    watch: {
+      filtrationMode() {
+        this.value = null;
+      }
+    },
+
     methods: {
       onSave() {
         if (
@@ -163,7 +178,7 @@
 
       handleChangeFromOptions(value) {
         let newValue;
-        if (this.header.type === 'multiple-select') {
+        if (this.isMultipleSelector) {
           if (typeof this.value !== 'boolean' && !this.value) {
             newValue = [value];
           } else {

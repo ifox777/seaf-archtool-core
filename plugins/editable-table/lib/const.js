@@ -60,6 +60,9 @@ export const FILTRATION_MODES_NAMES_OVERRIDES = {
   'multiple-select': {
     [FILTRATION_MODES.oneOfMany]: 'Или',
     [FILTRATION_MODES.correspondsFully]: 'И'
+  },
+  'select': {
+    [FILTRATION_MODES.oneOfMany]: 'Или'
   }
 };
 
@@ -80,9 +83,9 @@ export const HEADER_TYPES_FILTRATION_MODES = {
       FILTRATION_MODES.empty,
       FILTRATION_MODES.notEmpty,
       // FILTRATION_MODES.correspondsPartially,
-      FILTRATION_MODES.correspondsFully
+      FILTRATION_MODES.correspondsFully,
       // FILTRATION_MODES.regExp,
-      // FILTRATION_MODES.oneOfMany
+      FILTRATION_MODES.oneOfMany
     ],
     default: FILTRATION_MODES.correspondsFully
   },
