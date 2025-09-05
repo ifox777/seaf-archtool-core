@@ -349,13 +349,6 @@
   align-self: flex-start;
 }
 
-@media(max-width: 860px) {
-  .action-bar {
-    transform: translateY(-10px)
-  }
-}
-
-
 .table-body {
   position: relative;
   padding: 2px;

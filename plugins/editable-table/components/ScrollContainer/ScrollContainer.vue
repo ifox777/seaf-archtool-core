@@ -63,7 +63,7 @@
   overflow: auto;
 
   position: sticky;
-  bottom: 0;
+  bottom: 2px;
   z-index: 8;
 }
 
