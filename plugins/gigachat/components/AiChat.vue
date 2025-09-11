@@ -151,6 +151,7 @@
               active: false,
               systemPrompt: scenario.system_prompt || this.profile.system_prompt,
               source: scenario.source,
+              origin: scenario.origin,
               type: scenario.type,
               query: scenario.query,
               tools: scenario.tools,
@@ -367,6 +368,8 @@
         const agentConfig = {
           jsonataQuery: activeToggle.query,
           pullDataTool: this.pullData.bind(this),
+          jsonataParams: this.params || (this.$route && this.$route.query) || null,
+          jsonataOrigin: activeToggle.origin || null,
           model: activeToggle.model,
           profanityCheck: activeToggle.profanityCheck,
           temperature: activeToggle.temperature,
@@ -375,7 +378,7 @@
           n: activeToggle.n,
           repetitionPenalty: activeToggle.repetitionPenalty
         };
-        // Для react-агента добавляем инструменты из сценария
+        // Для react-агента добавляем инструменты и те же параметры
         if (activeToggle.type === 'react' && Array.isArray(activeToggle.tools)) {
           agentConfig.tools = activeToggle.tools;
         }

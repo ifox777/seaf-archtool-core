@@ -27,6 +27,7 @@ import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import {ReactAgentConfig} from '@global/gigachat/agent/type/ReactAgentConfig';
 import {z} from 'zod';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
+import {logger} from '@back/utils/logger/index.mjs';
 // LangChain/LangGraph модули подключаем динамически внутри метода, чтобы не требовать типов на этапе компиляции
 
 const LOGGER_NAME = 'ReactChatAgent';
@@ -60,6 +61,20 @@ export class ReactChatAgent implements AiAgent {
     await this.sessionManager.update(session);
     const config = session.config as ReactAgentConfig | undefined;
     const tools = config?.tools || [];
+    
+    // Защита от зацикливания: проверяем последние сообщения
+    const recentMessages = session.messages.slice(-4); // последние 4 сообщения
+    const duplicateCount = recentMessages.filter(m => 
+      m.type === 'ai' && m.content === recentMessages[recentMessages.length - 1]?.content
+    ).length;
+    
+    if (duplicateCount >= 2) {
+      logger.log(`Potential loop detected in session ${sessionId}, stopping`, LOGGER_NAME, 'warn');
+      const content = '[react-error] Обнаружено зацикливание, прекращаю генерацию';
+      session.messages.push({type: 'ai', content});
+      yield {content};
+      return;
+    }
 
     // Попытка распознать вызов инструмента в сообщении пользователя
     const toolCall = parseToolCall(message);
@@ -80,7 +95,7 @@ export class ReactChatAgent implements AiAgent {
       try {
         const parsedParams = validateParamsWithZod(toolDef.schema, toolCall.params || {});
         const query = substitutePlaceholders(toolDef.query, parsedParams);
-        const result = await config.pullDataTool(query);
+        const result = await config.pullDataTool(query, (config as any)?.jsonataParams, (toolDef as any)?.origin || (config as any)?.jsonataOrigin);
         const content = `[react-tool:${toolDef.name}] ${safeStringify(result)}`;
         session.messages.push({type: 'ai', content});
         yield {content};
@@ -114,7 +129,7 @@ export class ReactChatAgent implements AiAgent {
         func: async (params) => {
           if (!config?.pullDataTool) throw new Error('pullDataTool недоступен');
           const q = substitutePlaceholders(t.query, params || {});
-          const r = await config.pullDataTool(q);
+          const r = await config.pullDataTool(q, (config as any)?.jsonataParams, (t as any)?.origin || (config as any)?.jsonataOrigin);
           return safeStringify(r);
         }
       } as any));
@@ -139,10 +154,53 @@ export class ReactChatAgent implements AiAgent {
         tools: lcTools as any,
         stateSchema: MessagesAnnotation as any
       } as any);
-      const result = await agent.invoke({ messages: mapSessionToLCMessages(session.messages) } as any);
-      const content = extractLastContent(result);
-      session.messages.push({type: 'ai', content});
-      yield {content};
+      
+      // Подготавливаем сообщения с системным промптом
+      const lcMessages = mapSessionToLCMessages(session.messages);
+      const systemPrompt = extractSystemPrompt(session.messages);
+      
+      // Если есть системный промпт и его нет в сообщениях, добавляем
+      if (systemPrompt && !lcMessages.some(m => m.role === 'system')) {
+        lcMessages.unshift({ role: 'system', content: systemPrompt });
+      }
+      
+      const result = await agent.invoke({ messages: lcMessages } as any);
+      
+      // Диагностика: логируем результат
+      logger.log(`LangGraph result: ${JSON.stringify({ 
+        totalMessages: result?.messages?.length || 0,
+        inputMessages: lcMessages.length,
+        hasMessages: !!result?.messages
+      })}`, LOGGER_NAME, 'debug');
+      
+      // Извлекаем все новые сообщения от ассистента
+      const resultMessages = result?.messages || [];
+      const existingMessageCount = lcMessages.filter(m => m.role === 'assistant').length;
+      const newAssistantMessages = resultMessages.filter((m: any) => m.role === 'assistant').slice(existingMessageCount);
+      
+      logger.log(`Message processing: existing=${existingMessageCount}, new=${newAssistantMessages.length}`, LOGGER_NAME, 'debug');
+      
+      // Если нет новых сообщений, берем последнее
+      const messagesToProcess = newAssistantMessages.length > 0 ? newAssistantMessages : [resultMessages[resultMessages.length - 1]];
+      
+      // Защита от дублирования: проверяем, что сообщение не повторяется
+      const lastSessionMessage = session.messages[session.messages.length - 1];
+      const lastContent = lastSessionMessage?.content || '';
+      
+      for (const msg of messagesToProcess) {
+        if (msg && msg.content) {
+          const content = typeof msg.content === 'string' ? msg.content : safeStringify(msg.content);
+          
+          // Пропускаем дубликаты
+          if (content === lastContent) {
+            logger.log(`Skipping duplicate message: ${content.substring(0, 50)}...`, LOGGER_NAME, 'debug');
+            continue;
+          }
+          
+          session.messages.push({type: 'ai', content});
+          yield {content};
+        }
+      }
       return;
     } catch (e) {
       // Доп. диагностика GigaChat: если есть payload запроса — выведем

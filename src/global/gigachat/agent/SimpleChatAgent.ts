@@ -59,7 +59,7 @@ export class SimpleChatAgent implements AiAgent {
     }
     if (config.jsonataQuery) {
       logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
-      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool);
+      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool, (config as SimpleAgentConfig).jsonataParams);
       logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, 'debug');
     }
     const sessionSerializable = await this.sessionManager.create({
@@ -96,10 +96,10 @@ export class SimpleChatAgent implements AiAgent {
     }
   }
 
-  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string, pullDataTool: PullDataToolFn): Promise<string> {
+  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string, pullDataTool: PullDataToolFn, jsonataParams?: any): Promise<string> {
     if (!jsonataQuery) return systemPrompt;
     try {
-      const queryResult = await pullDataTool(jsonataQuery);
+      const queryResult = await pullDataTool(jsonataQuery, jsonataParams);
       return formatContextPrompt(systemPrompt, queryResult);
     } catch (error) {
       logger.error(`Error executing JSONata query: ${error}`, LOGGER_NAME);

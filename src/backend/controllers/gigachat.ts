@@ -28,6 +28,7 @@ import {ChatService} from '@global/gigachat/ChatService';
 import {makeJSONataQueryResponse} from '@back/helpers/jsonata-query.mjs';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
+import datasets from '../helpers/datasets.mjs';
 
 interface ExpressWithStorage extends Express {
   storage: any;
@@ -114,8 +115,41 @@ export default (app: ExpressWithStorage) => {
   app.post('/new/chat/start', async(req: RequestWithBenefits, res: Response) => {
     await handleReq(app, req, res, async(req, res) => {
       const {systemPrompt, type, config, sessionId}: ChatStartParams = req.body;
-      config.pullDataTool = async(query: string): Promise<any> =>
-        await makeJSONataQueryResponse(app, query, undefined, undefined, undefined, req.userProfile?.roleId);
+      // pullDataTool принимает params как во фронтовых presentations
+      config.pullDataTool = async(query: string, params?: any, originArg?: any): Promise<any> => {
+        // Поддержка origin как в presentations: используем tool-origin приоритетно, затем конфигурационный
+        const resolvedParams = params ?? (config as any)?.jsonataParams ?? undefined;
+        const origin = originArg ?? (config as any)?.jsonataOrigin;
+        
+        if (origin) {
+          // Используем datasets API напрямую как в presentations
+          const datasetsInstance = datasets(app, req.userProfile?.roleId);
+          
+          if (typeof origin === 'string') {
+            // Один датасет: используем releaseData
+            return await datasetsInstance.releaseData(`/datasets/${origin}`, resolvedParams);
+          } else if (Array.isArray(origin)) {
+            // Массив датасетов: загружаем все и объединяем
+            const originData = await Promise.all(origin.map(async(id) => {
+              return {[id]: await datasetsInstance.releaseData(`/datasets/${id}`, resolvedParams)};
+            }));
+            const mergedData = originData.reduce((acc, data) => ({...acc, ...data}), {});
+            // Выполняем JSONata запрос над объединенными данными
+            return await datasetsInstance.getData(mergedData, {source: `(${query})`}, resolvedParams);
+          } else if (typeof origin === 'object') {
+            // Объект датасетов: загружаем каждый по ключу
+            const originData = {};
+            for (const [key, id] of Object.entries(origin)) {
+              originData[key] = await datasetsInstance.releaseData(`/datasets/${id}`, resolvedParams);
+            }
+            // Выполняем JSONata запрос над объединенными данными
+            return await datasetsInstance.getData(originData, {source: `(${query})`}, resolvedParams);
+          }
+        }
+        
+        // Обычный JSONata запрос без origin
+        return await makeJSONataQueryResponse(app, query, undefined, resolvedParams, undefined, req.userProfile?.roleId);
+      }
       res.json({
         sessionId: await chat.startChat(systemPrompt, type, config, sessionId)
       });

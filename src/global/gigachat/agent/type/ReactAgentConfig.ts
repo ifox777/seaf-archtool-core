@@ -29,6 +29,8 @@ export interface ReactToolDescriptor {
   schema?: Record<string, unknown>;
   // JSONata запрос с шаблонами вида ${param}
   query: string;
+  // Origin (датасеты) только для этого инструмента
+  origin?: any;
 }
 
 export interface ReactAgentConfig {
@@ -38,6 +40,8 @@ export interface ReactAgentConfig {
   tools: ReactToolDescriptor[];
   // Для единообразия с simple-агентом оставляем возможность обогащения промпта
   jsonataQuery?: string;
+  jsonataParams?: any;
+  jsonataOrigin?: any;
   pullDataTool?: PullDataToolFn;
 }
 
