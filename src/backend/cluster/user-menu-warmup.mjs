@@ -32,6 +32,7 @@ export default async function(app, cache) {
     logger.log('User menu cache warm up started', LOG_TAG, 'debug');
     const query = `(${queries.IDS.USER_MENU})`;
     if (!isRolesMode()) {
+        logger.log(`menu-warmup - isRolemode, app.storage.hash is ${app.storage.hash}, query: ${JSON.stringify({ query })}`, LOG_TAG, 'info');
         await cache.pullFromCache(app.storage.hash, JSON.stringify({ query }), async() => {
             return await buildUserMenu(app.storage.manifest, datasets(app).jsonataDriver, logger);
         }).catch(() => {
@@ -40,8 +41,12 @@ export default async function(app, cache) {
     } else {
         const roleManifest = retrieveRolesManifest();
         for(const role in roleManifest?.roles) {
+            logger.log(`menu-warmup - else roles, role is ${role}`, LOG_TAG, 'info');
             await cache.pullFromCache(app.storage.hash, JSON.stringify({ query, ruleId: role }), async() => {
-                return await buildUserMenu(app.storage.manifests[role], datasets(app).jsonataDriver, logger);
+                logger.log(`menu-warmup - cache.pullFromCache, app.storage.hash is ${app.storage.hash}, query: ${JSON.stringify({ query, ruleId: role })}`, LOG_TAG, 'info');
+                const menu =  await buildUserMenu(app.storage.manifests[role], datasets(app).jsonataDriver, logger);
+                logger.log(`menu-warmup - pullFromCache, menu is ${menu}`, LOG_TAG, 'info');
+                return menu;
             }).catch(() => {
                 logger.log(`User menu warm up failed for role ${role}`, LOG_TAG, 'error');
             });

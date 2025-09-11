@@ -73,13 +73,14 @@ export default (app) => {
 
     // Выполняет произвольные запросы 
     app.get('/core/storage/jsonata/:query', async function(req, res) {
+        logger.log('Call jsonata query!', LOG_TAG, 'info');
         if (!helpers.isServiceReady(app, res)) return;
         const start = Date.now();
         const request = parseRequest(req);
         const query = (request.query.length === 36) && queries.QUERIES[request.query]
             ? `(${queries.makeQuery(queries.QUERIES[request.query], request.params)})`
             : request.query;
-
+        logger.log(`Call jsonata query - makeJSONataQueryResponse with params: query - ${query}, res - ${res}, params - ${request.params}, roleId - ${req.userProfile?.roleId}`, LOG_TAG, 'info');
         await jsonata.makeJSONataQueryResponse(app, query, res, request.params, request.subject, req.userProfile?.roleId);
         const jsonLog = JSON.stringify({
             userName: req.userProfile?.userName,
@@ -102,6 +103,9 @@ export default (app) => {
             process.send({type: 'manifest_reload'});
             res.json({message: 'command sent'});
         } else {
+            if (isRolesMode()) {
+                app.storage = {...app.storage, manifests: null};
+            }
             const oldHash = app.storage.hash;
             await storeManager.reloadManifest(app)
                 .then((storage) => storeManager.applyManifest(app, storage))

@@ -42,7 +42,7 @@ import entities from '../entities/entities.mjs';
 import md5 from 'md5';
 import source from '../../global/datasets/source.mjs';
 import cache from '../storage/cache.mjs';
-import { performanceLogger } from '../utils/logger/index.mjs';
+import {logger, performanceLogger} from '../utils/logger/index.mjs';
 import {isRolesMode} from '@back/utils/roles.mjs';
 
 
@@ -82,6 +82,7 @@ export default function(app, roleId) {
 						return await this.parentParseSource(context, data, subject, params, baseURI);
 					});
 				} else {
+					logger.log(`call parseSource - context: ${context}, data: ${data}, subject: ${subject}, params: ${params}, baseURI: ${baseURI}`, 'datasets', 'info');
 					return await this.parentParseSource(context, data, subject, params, baseURI);
 				}
 			}

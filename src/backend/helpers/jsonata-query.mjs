@@ -25,6 +25,7 @@ import datasets from '../helpers/datasets.mjs';
 import cache from '../storage/cache.mjs';
 import {isRolesMode} from '../utils/roles.mjs';
 import storeManager from '../storage/manager.mjs';
+import {logger} from '../utils/logger/index.mjs';
 
 // Создает ответ на JSONata запрос и при необходимости кэширует ответ
 // app - express app instance
@@ -33,20 +34,28 @@ import storeManager from '../storage/manager.mjs';
 // [params] - параметры jsonata запроса (опционально)
 // [subject] - request query subject (опционально)
 // [ruleId] - role id текущего пользователя
+
+const LOG_TAG = 'jsonata-query';
+
 export async function makeJSONataQueryResponse(app, query, res, params, subject, roleId) {
   let key;
   if (isRolesMode()) {
     key = { query, params, subject, roleId };
+    logger.log(`makeJSONataQueryResponse - isRolemode is true, key is ${key}`, LOG_TAG, 'info');
   } else {
     key = { query, params, subject };
+    logger.log(`makeJSONataQueryResponse - isRolemode is false, key is ${key}`, LOG_TAG, 'info');
   }
+  logger.log(`cache.pullFromCache - app.storage.hash is ${app.storage.hash}, key is ${JSON.stringify(key)}`, LOG_TAG, 'info');
   return await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async () => {
     let context;
     if (isRolesMode()) {
       context = app.storage.manifests[roleId];
       storeManager.resetCustomFunctions(context);
+      logger.log(`cache.pullFromCache isRoleMode() true - context is ${context}`, LOG_TAG, 'info');
     } else {
       context = app.storage.manifest;
+      logger.log(`cache.pullFromCache isRoleMode() false - context is ${context}`, LOG_TAG, 'info');
     }
     return await datasets(app).parseSource(
       context,
