@@ -375,6 +375,10 @@
           n: activeToggle.n,
           repetitionPenalty: activeToggle.repetitionPenalty
         };
+        // Для react-агента добавляем инструменты из сценария
+        if (activeToggle.type === 'react' && Array.isArray(activeToggle.tools)) {
+          agentConfig.tools = activeToggle.tools;
+        }
         activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig, activeToggle.sessionId);
         this.saveToStorage(activeToggle);
       }

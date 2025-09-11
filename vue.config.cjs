@@ -177,12 +177,14 @@ let config = {
 						{
 							loader: 'ts-loader',
 							options: {
+								transpileOnly: true,
 								compilerOptions: {
 									noEmit: false
 								}
 							}
 						}
-					]
+					],
+					exclude: /node_modules/
 				}
 			]
 		},
