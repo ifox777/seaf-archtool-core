@@ -29,7 +29,8 @@
       v-bind:headers="Object.values(tableHeaders)"
       v-bind:table-options="tableOptions"
       v-bind:selected-rows="selectedRows"
-      v-bind:on-select="onSelect">
+      v-bind:on-select="onSelect"
+      v-on:fill-column-with-ai="handleFillColumnWithAI">
       <v-tooltip v-if="tableOptions.editable" bottom>
         <template #activator="{ on, attrs }">
           <v-btn icon color="primary" fab class="action-button" v-bind="attrs" v-on:click="saveTableToFiles" v-on="on">
@@ -137,6 +138,7 @@
   import MassDataFillCard from './MassDataFillCard.vue';
   import NewRowCard from './NewRowCard.vue';
   import CacheMixin from '../mixins/CacheMixin.vue';
+  import {chatService} from '@front/helpers/gigachat/ChatServiceConfigurer';
 
   import {
     formatHeaderOptions,
@@ -204,11 +206,15 @@
 
         tableLength: null,
 
-        originData: {}
+        originData: {},
+        
+        // AI Chat Service
+        chatService: null
       };
     },
 
     async mounted() {
+      this.chatService = chatService();
       await this.initTable();
       this.tableOptions.editable && this.startCaching();
     },
@@ -402,7 +408,8 @@
             pinned = false,
             style = {},
             styles = {},
-            fn
+            fn,
+            agent
           } = headers[i];
 
           if (!value) {
@@ -426,6 +433,7 @@
             pinned,
             optionId: option_id,
             fn,
+            agent,
             styles: {
               _default: style,
               ...styles
@@ -703,6 +711,170 @@
               message: e?.message || 'Произошла ошибка при сохранении данных.'
             };
           });
+      },
+
+      async handleFillColumnWithAI(headerID) {
+        const header = this.tableHeaders[headerID];
+        if (!header?.agent) {
+          console.warn(`Не найдена конфигурация агента для колонки: ${headerID}`);
+          return;
+        }
+
+        this.activeDialog = { type: 'loading' };
+
+        try {
+          const agentConfig = header.agent;
+          console.log('Agent config:', agentConfig);
+          
+          // Извлекаем идентификатор документа и сценария
+          const agentPath = Object.keys(agentConfig)[0]; // например, "aichat.scenarios.tech_param_prediction"
+          console.log('Agent path:', agentPath);
+          const [docId, , scenarioId] = agentPath.split('.');
+          console.log('Parsed docId:', docId, 'scenarioId:', scenarioId);
+          
+          const agentSettings = agentConfig[agentPath];
+          const { params = [], input_headers = [], request } = agentSettings;
+          
+          // Получаем параметры из URL
+          const urlParams = this.$attrs.params || {};
+          const agentParams = {};
+          params.forEach(param => {
+            if (urlParams[param]) {
+              agentParams[param] = urlParams[param];
+            }
+          });
+
+          // Инициализируем агента
+          const sessionId = await this.initializeAgent(docId, scenarioId, agentParams);
+          
+          // Обрабатываем каждую строку таблицы
+          const rows = Object.entries(this.tableData);
+          let processedCount = 0;
+          
+          for (const [rowId, rowData] of rows) {
+            try {
+              // Формируем запрос с подстановками
+              let formattedRequest = request;
+              input_headers.forEach(inputHeader => {
+                const value = rowData[inputHeader] || '';
+                formattedRequest = formattedRequest.replace(
+                  new RegExp(`\\[${inputHeader}\\]`, 'g'), 
+                  value
+                );
+              });
+
+              // Отправляем запрос агенту
+              const response = await this.sendMessageToAgent(sessionId, formattedRequest);
+              
+              // Если ответ не "None", записываем в ячейку
+              if (response && response.trim() !== 'None') {
+                // Убираем кавычки из ответа если они есть
+                let cleanResponse = response.trim();
+                if ((cleanResponse.startsWith('"') && cleanResponse.endsWith('"')) ||
+                  (cleanResponse.startsWith('\'') && cleanResponse.endsWith('\''))) {
+                  cleanResponse = cleanResponse.slice(1, -1);
+                }
+                
+                this.$set(this.tableData[rowId], headerID, cleanResponse);
+                processedCount++;
+              }
+            } catch (error) {
+              console.error(`Ошибка при обработке строки ${rowId}:`, error);
+            }
+          }
+
+          // Завершаем сессию агента
+          await this.chatService.endChat(sessionId);
+          
+          console.log(`Обработано строк: ${processedCount} из ${rows.length}`);
+          this.activeDialog = null;
+          
+        } catch (error) {
+          console.error('Ошибка при заполнении колонки с помощью AI:', error);
+          this.activeDialog = {
+            type: 'error',
+            message: 'Произошла ошибка при заполнении колонки с помощью AI. Проверьте настройки агента.'
+          };
+        }
+      },
+
+      async initializeAgent(docId, scenarioId, params) {
+        // Получаем все данные и ищем агента
+        console.log('Searching for agent:', `${docId}.scenarios.${scenarioId}`);
+        
+        let agentData;
+        try {
+          // Получаем все данные и ищем агента
+          const allData = await this.pullData({
+            source: '($)'
+          }, null, params);
+          
+          console.log('All data structure:', allData);
+          console.log('Available docs:', Object.keys(allData.docs || {}));
+          
+          if (allData.docs && allData.docs[docId]) {
+            console.log(`Doc ${docId} structure:`, allData.docs[docId]);
+            if (allData.docs[docId].scenarios) {
+              console.log(`Scenarios in ${docId}:`, Object.keys(allData.docs[docId].scenarios));
+              agentData = allData.docs[docId].scenarios[scenarioId];
+              console.log('Found agent data:', agentData);
+            } else {
+              console.log(`No scenarios found in ${docId}`);
+            }
+          } else {
+            console.log(`Doc ${docId} not found. Available docs:`, Object.keys(allData.docs || {}));
+          }
+        } catch (error) {
+          console.error('Error searching for agent:', error);
+        }
+        
+        if (!agentData) {
+          throw new Error(`Не найден агент: ${docId}.scenarios.${scenarioId}`);
+        }
+
+        const agentConfig = {
+          jsonataParams: params,
+          model: agentData.model,
+          temperature: agentData.temperature,
+          topP: agentData.top_p,
+          maxTokens: agentData.max_tokens,
+          repetitionPenalty: agentData.repetition_penalty
+        };
+
+        // Получаем системный промпт и контекст
+        const systemPrompt = agentData.system_prompt;
+        
+        // Если есть query, настраиваем контекстные данные
+        if (agentData.query) {
+          try {
+            agentConfig.jsonataQuery = agentData.query;
+            agentConfig.pullDataTool = this.pullData.bind(this);
+            agentConfig.jsonataOrigin = agentData.origin;
+          } catch (error) {
+            console.warn('Не удалось настроить контекстные данные для агента:', error);
+          }
+        }
+
+        return await this.chatService.startChat(systemPrompt, agentData.type, agentConfig);
+      },
+
+      async sendMessageToAgent(sessionId, message) {
+        let responseChunks = [];
+        
+        const stream = this.chatService.message(message, sessionId);
+        for await (const chunk of stream) {
+          if (chunk.content) {
+            responseChunks.push(chunk.content);
+          }
+        }
+        
+        // Собираем все чанки и убираем лишние пробелы
+        const fullResponse = responseChunks
+          .join('')  // Соединяем все чанки
+          .trim()    // Убираем пробелы в начале и конце
+          .replace(/\s+/g, ''); // Убираем все пробелы внутри строки
+        
+        return fullResponse;
       }
     }
   };
