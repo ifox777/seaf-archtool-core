@@ -22,5 +22,10 @@
 
 export type ContentChunk = {
   content?: string,
-  thinking?: string
+  thinking?: string,
+  tokens?: {
+    total?: number,
+    prompt?: number,
+    completion?: number
+  }
 };

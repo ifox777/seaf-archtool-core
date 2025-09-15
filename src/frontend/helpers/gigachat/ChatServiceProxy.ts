@@ -34,10 +34,11 @@ export default class ChatServiceProxy implements ChatService {
     return (await response.json()).sessionId;
   }
 
-  async* message(message: string, sessionId: string): AsyncIterable<ContentChunk> {
+  async* message(message: string, sessionId: string, attachments?: Array<{id: string, title: string, content: any, type: string}>): AsyncIterable<ContentChunk> {
     const data = {
       message,
-      sessionId
+      sessionId,
+      files: attachments  // Используем старое имя для совместимости с backend
     };
     const response = await fetch(env.backendURL + '/new/chat/message', {
       method: 'POST',
@@ -73,5 +74,21 @@ export default class ChatServiceProxy implements ChatService {
     if (!response.ok) {
       throw new Error(`[ChatServiceProxy.endChat] Response status: ${response.status}`);
     }
+  }
+
+  async cleanupSessionFiles(sessionId: string): Promise<number> {
+    const data = { sessionId };
+    const response = await fetch('/new/chat/cleanup-files', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    });
+    if (!response.ok) {
+      throw new Error(`[ChatServiceProxy.cleanupSessionFiles] Response status: ${response.status}`);
+    }
+    const result = await response.json();
+    return result.deletedCount || 0;
   }
 }

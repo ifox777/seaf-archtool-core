@@ -122,6 +122,74 @@ export class ReactChatAgent implements AiAgent {
         top_p: typeof (config as any)?.topP === 'number' ? (config as any).topP : undefined
       } as any);
 
+      // Добавляем обработчик для получения токенов
+      let totalTokens = 0;
+      let promptTokens = 0;
+      let completionTokens = 0;
+      
+      // Перехватываем вызовы модели для получения токенов
+      const originalInvoke = lcModel.invoke.bind(lcModel);
+      lcModel.invoke = async function(input: any, options?: any) {
+        const result = await originalInvoke(input, options);
+        
+        // Пытаемся получить токены из результата
+        if (result && typeof result === 'object') {
+          logger.log(`LangChain input: ${JSON.stringify(input, null, 2)}`, LOGGER_NAME, 'debug');
+          logger.log(`LangChain result structure: ${JSON.stringify(Object.keys(result))}`, LOGGER_NAME, 'debug');
+          
+          // Проверяем разные возможные места для токенов
+          if (result.usage_metadata) {
+            totalTokens = result.usage_metadata.total_tokens || 0;
+            promptTokens = result.usage_metadata.prompt_tokens || 0;
+            completionTokens = result.usage_metadata.completion_tokens || 0;
+            logger.log(`LangChain tokens (usage_metadata): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`, LOGGER_NAME, 'debug');
+          } else if (result.usage) {
+            totalTokens = result.usage.total_tokens || 0;
+            promptTokens = result.usage.prompt_tokens || 0;
+            completionTokens = result.usage.completion_tokens || 0;
+            logger.log(`LangChain tokens (usage): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`, LOGGER_NAME, 'debug');
+          } else if (result.response_metadata && result.response_metadata.usage) {
+            totalTokens = result.response_metadata.usage.total_tokens || 0;
+            promptTokens = result.response_metadata.usage.prompt_tokens || 0;
+            completionTokens = result.response_metadata.usage.completion_tokens || 0;
+            logger.log(`LangChain tokens (response_metadata.usage): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`, LOGGER_NAME, 'debug');
+          } else if (result.response_metadata && result.response_metadata.usage_metadata) {
+            totalTokens = result.response_metadata.usage_metadata.total_tokens || 0;
+            promptTokens = result.response_metadata.usage_metadata.prompt_tokens || 0;
+            completionTokens = result.response_metadata.usage_metadata.completion_tokens || 0;
+            logger.log(`LangChain tokens (response_metadata.usage_metadata): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`, LOGGER_NAME, 'debug');
+          } else {
+            // Если не нашли токены, логируем структуру для отладки
+            logger.log(`LangChain result full structure: ${JSON.stringify(result, null, 2)}`, LOGGER_NAME, 'debug');
+          }
+          
+          // Fallback: если нашли total_tokens, но не нашли prompt/completion, 
+          // то пытаемся оценить разделение на основе длины входных и выходных данных
+          if (totalTokens > 0 && promptTokens === 0 && completionTokens === 0) {
+            // Пытаемся оценить токены запроса на основе входных сообщений
+            const inputText = Array.isArray(input) ? input.map(m => m.content || '').join(' ') : (input?.content || '');
+            const outputText = result?.content || '';
+            
+            // Простая оценка: примерно 1 токен = 4 символа для русского текста
+            const estimatedPromptTokens = Math.ceil(inputText.length / 4);
+            const estimatedCompletionTokens = Math.ceil(outputText.length / 4);
+            
+            // Если оценка близка к общему количеству токенов, используем её
+            if (estimatedPromptTokens + estimatedCompletionTokens <= totalTokens * 1.2) {
+              promptTokens = Math.min(estimatedPromptTokens, totalTokens);
+              completionTokens = totalTokens - promptTokens;
+              logger.log(`LangChain estimated tokens: prompt=${promptTokens}, completion=${completionTokens} (from text length)`, LOGGER_NAME, 'debug');
+            } else {
+              // Иначе считаем что все токены - это completion (ответ)
+              completionTokens = totalTokens;
+              logger.log(`LangChain fallback: treating all ${totalTokens} tokens as completion`, LOGGER_NAME, 'debug');
+            }
+          }
+        }
+        
+        return result;
+      };
+
       const lcTools = (tools || []).map(t => new DynamicStructuredTool({
         name: t.name,
         description: t.description,
@@ -164,6 +232,13 @@ export class ReactChatAgent implements AiAgent {
         lcMessages.unshift({ role: 'system', content: systemPrompt });
       }
       
+      // Логируем запрос к LangGraph
+      logger.log(`Sending request to LangGraph:`, LOGGER_NAME, 'debug');
+      logger.log(`Messages count: ${lcMessages.length}`, LOGGER_NAME, 'debug');
+      logger.log(`System prompt length: ${systemPrompt.length}`, LOGGER_NAME, 'debug');
+      logger.log(`Tools count: ${tools.length}`, LOGGER_NAME, 'debug');
+      logger.log(`Request messages: ${JSON.stringify(lcMessages, null, 2)}`, LOGGER_NAME, 'debug');
+      
       const result = await agent.invoke({ messages: lcMessages } as any);
       
       // Диагностика: логируем результат
@@ -198,7 +273,15 @@ export class ReactChatAgent implements AiAgent {
           }
           
           session.messages.push({type: 'ai', content});
-          yield {content};
+          
+          // Передаем токены если они есть
+          const tokens = totalTokens > 0 ? {
+            total: totalTokens,
+            prompt: promptTokens,
+            completion: completionTokens
+          } : undefined;
+          
+          yield {content, tokens};
         }
       }
       return;

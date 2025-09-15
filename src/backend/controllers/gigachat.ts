@@ -30,6 +30,79 @@ import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import datasets from '../helpers/datasets.mjs';
 
+const LOGGER_NAME = 'GigaChatController';
+
+// Функция для определения типа файла по расширению
+function getFileType(fileName: string): string {
+  if (!fileName) return 'unknown';
+  const ext = fileName.split('.').pop()?.toLowerCase();
+  switch (ext) {
+    case 'yaml':
+    case 'yml':
+      return 'yaml';
+    case 'json':
+      return 'json';
+    case 'md':
+      return 'markdown';
+    case 'txt':
+      return 'text';
+    default:
+      return ext || 'unknown';
+  }
+}
+
+// Функция для получения содержимого файла
+async function getFileContent(app: ExpressWithStorage, fileId: string, roleId?: string): Promise<any> {
+  const parser = app.storage?.parser;
+  if (!parser || !parser.getSourceData) {
+    throw new Error('Parser not available');
+  }
+
+  const sourceData = parser.getSourceData();
+  if (!sourceData) {
+    throw new Error('Source data not available');
+  }
+
+  // Парсим fileId для определения типа и пути
+  let fileContent: any = null;
+
+  if (fileId.startsWith('import_')) {
+    // Это импортированный файл
+    const cleanId = fileId.replace('import_', '');
+    const originalPath = cleanId.replace(/_/g, '/');
+    
+    // Ищем в sources сначала
+    for (const [uri, source] of Object.entries(sourceData.sources)) {
+      if (typeof source === 'object' && source !== null) {
+        const sourceObj = source as any;
+        if (sourceObj.uri === originalPath || uri === cleanId) {
+          fileContent = sourceObj.manifest;
+          break;
+        }
+      }
+    }
+    
+    // Если не найден в sources, попробуем загрузить через datasets
+    if (!fileContent) {
+      try {
+        const datasetsInstance = datasets(app, roleId);
+        const result = await datasetsInstance.request(originalPath);
+        if (result && (result as any).data) {
+          fileContent = (result as any).data;
+        }
+      } catch (e) {
+        logger.error(`Failed to load file content for ${originalPath}: ${e}`, LOGGER_NAME);
+      }
+    }
+  }
+
+  if (!fileContent) {
+    throw new Error(`File not found: ${fileId}`);
+  }
+
+  return fileContent;
+}
+
 interface ExpressWithStorage extends Express {
   storage: any;
 }
@@ -51,6 +124,12 @@ interface ChatStartParams {
 interface ChatMessageParams {
   sessionId: string;
   message: string;
+  files?: Array<{
+    id: string;
+    title: string;
+    content: any;
+    type: string;
+  }>;
 }
 
 interface ChatEndParams {
@@ -158,9 +237,36 @@ export default (app: ExpressWithStorage) => {
 
   app.post('/new/chat/message', async(req: RequestWithBenefits, res: Response) => {
     await handleReq(app, req, res, async(req, res) => {
-      const {sessionId, message}: ChatMessageParams = req.body;
+      const {sessionId, message, files}: ChatMessageParams = req.body;
       setupResponseStream(res);
-      for await (const chunk of chat.message(message, sessionId))
+      
+      // Если есть файлы, загружаем их содержимое
+      let messageWithFiles = message;
+      if (files && files.length > 0) {
+        const fileContents = [];
+        for (const file of files) {
+          try {
+            const fileData = await getFileContent(app, file.id, req.userProfile?.roleId);
+            if (fileData) {
+              fileContents.push({
+                name: file.title,
+                content: fileData,
+                type: file.type
+              });
+            }
+          } catch (error) {
+            logger.error(`Error loading file ${file.id}: ${error}`, LOGGER_NAME);
+          }
+        }
+        
+        if (fileContents.length > 0) {
+          messageWithFiles = `${message}\n\n[Прикрепленные файлы:]\n${fileContents.map(f => 
+            `- ${f.name} (${f.type}):\n\`\`\`\n${JSON.stringify(f.content, null, 2)}\n\`\`\``
+          ).join('\n\n')}`;
+        }
+      }
+      
+      for await (const chunk of chat.message(messageWithFiles, sessionId))
         sendChunk(res, chunk);
       endStream(res);
     });
@@ -171,6 +277,145 @@ export default (app: ExpressWithStorage) => {
       const {sessionId}: ChatEndParams = req.body;
       await chat.endChat(sessionId);
       res.end();
+    });
+  });
+
+  // API для получения списка доступных файлов из озера данных
+  app.get('/new/chat/files', async(req: RequestWithBenefits, res: Response) => {
+    await handleReq(app, req, res, async(req, res) => {
+      try {
+        const manifest = app.storage?.manifest;
+        if (!manifest) {
+          res.status(500).json({error: 'Manifest not loaded'});
+          return;
+        }
+
+        // Получаем только файлы, импортированные через ROOT_MANIFEST и dochub.yaml
+        const files: Array<{id: string, title: string, path: string, type: string}> = [];
+        
+        const parser = app.storage?.parser;
+        if (!parser || !parser.getSourceData) {
+          res.status(500).json({error: 'Parser not available'});
+          return;
+        }
+
+        const sourceData = parser.getSourceData();
+        if (!sourceData) {
+          res.status(500).json({error: 'Source data not available'});
+          return;
+        }
+
+        // Получаем файлы из sources (импортированные через ROOT_MANIFEST и dochub.yaml)
+        if (sourceData.sources) {
+          for (const [uri, source] of Object.entries(sourceData.sources)) {
+            if (typeof source === 'object' && source !== null) {
+              const sourceObj = source as any;
+              if (sourceObj.uri && sourceObj.manifest) {
+                // Пропускаем виртуальные источники
+                if (sourceObj.uri.startsWith('file:///$')) {
+                  continue;
+                }
+                
+                const fileName = sourceObj.uri.split('/').pop() || sourceObj.uri;
+                const fileType = getFileType(fileName);
+                
+                files.push({
+                  id: `import_${uri.replace(/[\/\\]/g, '_')}`,
+                  title: fileName,
+                  path: sourceObj.uri,
+                  type: fileType
+                });
+              }
+            }
+          }
+        }
+
+        // Получаем список импортов из rootImports и imports
+        const allImports = [
+          ...(sourceData.rootImports || []),
+          ...(sourceData.imports || [])
+        ];
+
+        // Добавляем файлы из списка импортов, если они еще не добавлены
+        for (const importUri of allImports) {
+          if (typeof importUri === 'string' && !importUri.startsWith('file:///$')) {
+            const fileName = importUri.split('/').pop() || importUri;
+            const fileId = `import_${importUri.replace(/[\/\\]/g, '_')}`;
+            
+            // Проверяем, что файл еще не добавлен
+            if (!files.find(f => f.id === fileId)) {
+              files.push({
+                id: fileId,
+                title: fileName,
+                path: importUri,
+                type: getFileType(fileName)
+              });
+            }
+          }
+        }
+
+        logger.log(`Found ${files.length} importable files for chat`, LOGGER_NAME, 'debug');
+
+        res.json({files: files.sort((a, b) => a.title.localeCompare(b.title))});
+        return;
+      } catch (error) {
+        logger.error(`Error getting files list: ${error}`, LOGGER_NAME);
+        res.status(500).json({error: 'Failed to get files list'});
+        return;
+      }
+    });
+  });
+
+  // API для получения содержимого файла
+  app.get('/new/chat/files/:fileId', async(req: RequestWithBenefits, res: Response) => {
+    await handleReq(app, req, res, async(req, res) => {
+      try {
+        const {fileId} = req.params;
+        
+        const fileContent = await getFileContent(app, fileId, req.userProfile?.roleId);
+        
+        // Получаем имя файла из ID
+        let fileName = '';
+        if (fileId.startsWith('import_')) {
+          const cleanId = fileId.replace('import_', '');
+          const originalPath = cleanId.replace(/_/g, '/');
+          fileName = originalPath.split('/').pop() || originalPath;
+        } else {
+          fileName = fileId;
+        }
+
+        res.json({
+          id: fileId,
+          title: fileName,
+          content: fileContent,
+          type: typeof fileContent
+        });
+        return;
+      } catch (error) {
+        logger.error(`Error getting file content: ${error}`, LOGGER_NAME);
+        res.status(500).json({error: 'Failed to get file content'});
+        return;
+      }
+    });
+  });
+
+  // Endpoint для очистки файлов сессии
+  app.post('/new/chat/cleanup-files', async (req: RequestWithBenefits, res: Response) => {
+    await handleReq(app, req, res, async (req, res) => {
+      try {
+        const { sessionId } = req.body;
+        if (!sessionId) {
+          res.status(400).json({error: 'Session ID required'});
+          return;
+        }
+
+        const deletedCount = await chat.cleanupSessionFiles(sessionId);
+        res.json({ deletedCount });
+      } catch (error) {
+        logger.error(`Error cleaning up session files: ${error}`, LOGGER_NAME);
+        res.status(500).json({error: 'Failed to cleanup session files'});
+        return;
+      }
     });
   });
 };

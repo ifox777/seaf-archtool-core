@@ -43,6 +43,7 @@ export interface ReactAgentConfig {
   jsonataParams?: any;
   jsonataOrigin?: any;
   pullDataTool?: PullDataToolFn;
+  allowFileUpload?: boolean;
 }
 
 

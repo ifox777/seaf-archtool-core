@@ -10,7 +10,7 @@
           fill="currentColor"
           class="clear-icon">
           <path
-            d="M8.34 4.77a1.5 1.5 0 0 1 2.12 0l8.77 8.77a1.5 1.5 0 0 1 0 2.12l-5.3 5.3a1.5 1.5 0 0 1-2.12 0l-8.77-8.77a1.5 1.5 0 0 1 0-2.12l5.3-5.3Zm1.06 1.06-5.3 5.3 8.77 8.77 5.3-5.3-8.77-8.77Z M18.5 15.5l-8.8-8.8"/>
+            d="M8.34 4.77a1.5 1.5 0 0 1 2.12 0l8.77 8.77a1.5 1.5 0 0 1 0 2.12l-5.3 5.3a1.5 1.5 0 0 1-2.12 0l-8.77-8.77a1.5 1.5 0 0 1 0-2.12l5.3-5.3Zm1.06 1.06-5.3 5.3 8.77 8.77 5.3-5.3-8.77-8.77Z M18.5 15.5l-8.8-8.8" />
         </svg>
       </button>
       <!-- Перебираем сообщения и выводим их -->
@@ -31,30 +31,50 @@
               <path
                 id="secondary"
                 d="M17,4v8a1,1,0,0,1-1,1H7L3,17V4A1,1,0,0,1,4,3H16A1,1,0,0,1,17,4Z"
-                style="fill: rgb(44, 169, 188); stroke-width: 2;"/>
+                style="fill: rgb(44, 169, 188); stroke-width: 2;" />
               <path
                 id="primary"
                 d="M8,17h9l4,4V7a1,1,0,0,0-1-1H17"
-                style="fill: none; stroke: rgb(0, 0, 0); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;"/>
+                style="fill: none; stroke: rgb(0, 0, 0); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;" />
               <path
                 id="primary-2"
                 data-name="primary"
                 d="M17,4v8a1,1,0,0,1-1,1H7L3,17V4A1,1,0,0,1,4,3H16A1,1,0,0,1,17,4Z"
-                style="fill: none; stroke: rgb(0, 0, 0); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;"/>
+                style="fill: none; stroke: rgb(0, 0, 0); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;" />
             </svg>
           </div>
           <div v-if="msg.text" class="message-content">
-            <div v-html="renderMarkdown(msg.text)"/>
+            <div v-html="renderMarkdown(msg.text, msg.attachedFiles)" />
+            <!-- Отображение токенов если включен счетчик -->
+            <div v-if="showTokenCounter && msg.tokens" class="token-counter">
+              <span class="token-info">
+                <span class="token-label">Токены:</span>
+                <span class="token-total">{{ msg.tokens.total || 0 }}</span>
+                <span class="token-details">
+                  (запрос: {{ msg.tokens.prompt || 0 }}, ответ: {{ msg.tokens.completion || 0 }})
+                </span>
+              </span>
+            </div>
+            <!-- Отладочная информация -->
+            <div v-if="showTokenCounter" class="token-counter" style="background: #fff3cd; border-color: #ffeaa7;">
+              <span class="token-info">
+                <span class="token-label">🔧 Debug:</span>
+                <span class="token-total">showTokenCounter: {{ showTokenCounter }}</span>
+                <span class="token-details">
+                  (msg.tokens: {{ msg.tokens ? 'есть' : 'нет' }})
+                </span>
+              </span>
+            </div>
           </div>
           <div v-else-if="msg.thinking" class="thinking-message">
             <div class="thinking-header" v-on:click="toggleThinking(index)">
               Анализ запроса пользователя
               <span class="toggle-thinking-icon">{{ thinkingCollapsed[index] ? '▼' : '▲' }}</span>
             </div>
-            <div v-if="!thinkingCollapsed[index]" class="thinking-content" v-html="renderMarkdown(msg.thinking)"/>
+            <div v-if="!thinkingCollapsed[index]" class="thinking-content" v-html="renderMarkdown(msg.thinking, msg.attachedFiles)" />
           </div>
           <div v-else class="loading-message">
-            <div class="loading-spinner"/>
+            <div class="loading-spinner" />
             <span>Думаю...</span>
           </div>
         </div>
@@ -63,6 +83,99 @@
 
     <!-- Контейнер для ввода сообщения -->
     <div class="input-container">
+      <!-- Лента прикрепленных файлов -->
+      <div v-if="attachedFiles.length > 0" class="attached-files-ribbon">
+        <div class="attached-files-header">
+          <span class="attached-files-title">Прикрепленные файлы:</span>
+          <button class="clear-all-files" title="Удалить все файлы" v-on:click="clearAllAttachedFiles">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+            </svg>
+          </button>
+        </div>
+        <div class="attached-files-list">
+          <div 
+            v-for="file in attachedFiles" 
+            v-bind:key="file.id"
+            class="attached-file-item">
+            <div class="attached-file-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />
+              </svg>
+            </div>
+            <div class="attached-file-info">
+              <span class="attached-file-name">{{ file.title }}</span>
+              <span class="attached-file-type">{{ getFileExtension(file.title) || file.type }}</span>
+            </div>
+            <button class="remove-attached-file" title="Удалить файл" v-on:click="removeAttachedFile(file)">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- Автодополнение файлов (показывается только если allowFileUpload = true) -->
+      <div v-if="activeToggle && activeToggle.allowFileUpload && showFileAutocomplete" class="file-autocomplete">
+        <div class="file-search">
+          <div class="search-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M15.5 14h-.79l-.28-.27A6.51 6.51 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+            </svg>
+          </div>
+          <input 
+            ref="fileSearchInput"
+            v-model="fileSearchQuery"
+            class="file-search-input"
+            placeholder="Поиск файлов..."
+            v-on:input="filterFiles"
+            v-on:keydown.enter.prevent="selectFirstFile"
+            v-on:keydown.escape="hideFileAutocomplete"
+            v-on:keydown.up.prevent="navigateFiles(-1)"
+            v-on:keydown.down.prevent="navigateFiles(1)">
+          <button class="search-close" v-on:click="hideFileAutocomplete">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+            </svg>
+          </button>
+        </div>
+        <div class="file-results">
+          <div v-if="loadingFiles" class="file-loading">
+            <div class="loading-spinner" />
+            <span>Загрузка файлов...</span>
+          </div>
+          <div v-else-if="filteredFiles.length === 0" class="file-empty">
+            <div class="empty-icon">📄</div>
+            <span>{{ fileSearchQuery ? 'Файлы не найдены' : 'Начните вводить название файла' }}</span>
+          </div>
+          <div v-else class="file-list">
+            <div 
+              v-for="(file, index) in filteredFiles.slice(0, 8)" 
+              v-bind:key="file.id"
+              class="file-item"
+              v-bind:class="{ 
+                'highlighted': highlightedFileIndex === index
+              }"
+              v-on:click="selectFile(file)"
+              v-on:mouseenter="highlightedFileIndex = index">
+              <div class="file-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />
+                </svg>
+              </div>
+              <div class="file-info">
+                <div class="file-name">{{ file.title }}</div>
+                <div class="file-path">{{ file.path }}</div>
+              </div>
+              <div class="file-type-badge">{{ getFileExtension(file.title) || file.type }}</div>
+            </div>
+            <div v-if="filteredFiles.length > 8" class="more-results">
+              и еще {{ filteredFiles.length - 8 }} файл(ов)...
+            </div>
+          </div>
+        </div>
+      </div>
+      
       <div class="input-row">
         <textarea
           ref="messageInput"
@@ -71,7 +184,8 @@
           placeholder="Введите сообщение..."
           v-on:input="resizeInput"
           v-on:keydown.enter.exact.prevent="sendMessage"
-          v-on:keydown.enter.shift.exact.prevent="newLine"/>
+          v-on:keydown.enter.shift.exact.prevent="newLine"
+          v-on:keyup="checkForAtSymbol" />
         <button class="send-button" v-on:click="sendMessage">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -79,7 +193,7 @@
             fill="currentColor"
             class="send-icon">
             <path
-              d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z"/>
+              d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" />
           </svg>
         </button>
       </div>
@@ -123,13 +237,38 @@
         toggles: [],
         chatService: null,
         storageKeyPrefix: 'augmented-chat-new-data',
-        thinkingCollapsed: {}
+        thinkingCollapsed: {},
+        // Поддержка файлов
+        showFileAutocomplete: false,
+        availableFiles: [],
+        filteredFiles: [],
+        selectedFile: null,
+        selectedFiles: [],
+        attachedFiles: [], // Файлы, прикрепленные к текущей сессии
+        loadingFiles: false,
+        fileSearchQuery: '',
+        selectedFileIndex: -1,
+        highlightedFileIndex: 0,
+        atPosition: -1
       };
     },
     computed: {
       visibleMessages() {
         const activeToggle = this.toggles.find(t => t.active);
         return activeToggle?.messagesList?.filter(msg => msg.role !== 'system');
+      },
+      activeToggle() {
+        return this.toggles.find(t => t.active);
+      },
+      
+      showTokenCounter() {
+        const result = process.env.VUE_APP_DOCHUB_LLM_COUNTER === 'y';
+        console.log('🔧 showTokenCounter check:', {
+          envVar: process.env.VUE_APP_DOCHUB_LLM_COUNTER,
+          result: result,
+          allEnvVars: Object.keys(process.env).filter(key => key.startsWith('VUE_APP_DOCHUB'))
+        });
+        return result;
       }
     },
     async created() {
@@ -158,6 +297,7 @@
               supervisor: scenario.supervisor,
               agents: scenario.agents,
               model: scenario.model,
+              allowFileUpload: scenario.allowFileUpload || false,
               profanityCheck: scenario.profanity_check,
               temperature: scenario.temperature,
               topP: scenario.top_p,
@@ -174,11 +314,31 @@
         const activeToggle = this.toggles[0];
         activeToggle.active = true;
         this.openSession(activeToggle);
+        
+        // Загружаем файлы если поддерживается загрузка файлов
+        if (activeToggle.allowFileUpload) {
+          await this.loadFiles();
+        }
 
         console.log('Initialized toggles:', this.toggles);
       }
     },
     methods: {
+      // Метод для подсвечивания файловых ссылок в тексте сообщений
+      highlightFileReferences(text, attachedFiles = []) {
+        if (!text || typeof text !== 'string') return text;
+        
+        // Заменяем @filename на стилизованные теги
+        return text.replace(/@([^\s]+)/g, (match, filename) => {
+          // Проверяем, есть ли такой файл в списке прикрепленных к сообщению
+          const file = attachedFiles.find(f => f.title === filename);
+          if (file) {
+            return `<span class="file-reference-in-message" data-file-id="${file.id}" data-file-title="${file.title}">${match}</span>`;
+          }
+          return match;
+        });
+      },
+      
       toggleThinking(index) {
         if (this.thinkingCollapsed[index] === undefined) {
           this.$set(this.thinkingCollapsed, index, true);
@@ -200,14 +360,31 @@
         const activeToggle = this.toggles.find(t => t.active);
         if (!activeToggle || !activeToggle.sessionId) return;
 
+        // Отправляем ВСЕ файлы из ленты прикрепленных файлов (только метаданные)
+        const files = this.attachedFiles.map(file => ({
+          id: file.id,
+          title: file.title,
+          type: file.type
+        }));
+
         activeToggle.messagesList.push({
           text: userMessage,
           role: 'user',
-          mine: true
+          mine: true,
+          attachedFiles: [...this.attachedFiles] // Сохраняем копию прикрепленных файлов
         });
         this.saveToStorage(activeToggle);
         this.scrollToBottom();
         this.message = '';
+        this.selectedFiles = [];
+        this.attachedFiles = []; // Очищаем ленту файлов после отправки
+        
+        // Очищаем файлы в GigaChat API
+        try {
+          await this.chatService.cleanupSessionFiles(activeToggle.sessionId);
+        } catch (error) {
+          console.warn('Не удалось очистить файлы в GigaChat:', error);
+        }
         this.$nextTick(() => {
           if (this.$refs.messageInput) {
             this.$refs.messageInput.style.height = 'auto';
@@ -223,7 +400,7 @@
         let thinkingMessageIndex;
 
         try {
-          const stream = this.chatService.message(userMessage, activeToggle.sessionId);
+          const stream = this.chatService.message(userMessage, activeToggle.sessionId, files);
           for await (const chunk of stream) {
             if (chunk.content) {
               activeToggle.messagesList[assistantMessageIndex].text =
@@ -247,6 +424,19 @@
               }
               this.saveToStorage(activeToggle);
               this.scrollToBottom();
+            }
+            
+            // Обрабатываем токены отдельно
+            if (chunk.tokens) {
+              console.log('🔧 Получены токены:', chunk.tokens);
+              this.$set(activeToggle.messagesList[assistantMessageIndex], 'tokens', chunk.tokens);
+              this.saveToStorage(activeToggle);
+              this.scrollToBottom();
+              
+              // Принудительно обновляем Vue для отображения токенов
+              this.$nextTick(() => {
+                this.$forceUpdate();
+              });
             }
           }
         } catch (error) {
@@ -328,7 +518,7 @@
           this.saveToStorage(activeToggle);
         }
       },
-      renderMarkdown(text) {
+      renderMarkdown(text, attachedFiles = []) {
         // Если текст начинается и заканчивается тройными обратными кавычками,
         // извлекаем содержимое и обрабатываем его отдельно
         const codeBlockRegex = /^```[\s\S]*?\n([\s\S]*?)```$/;
@@ -358,6 +548,9 @@
           return marked(content);
         });
 
+        // Подсвечиваем файловые ссылки с учетом прикрепленных файлов
+        rendered = this.highlightFileReferences(rendered, attachedFiles);
+
         return rendered;
       },
       async openSession(activeToggle) {
@@ -384,6 +577,190 @@
         }
         activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig, activeToggle.sessionId);
         this.saveToStorage(activeToggle);
+      },
+      
+      // Методы для работы с автодополнением файлов
+      checkForAtSymbol() {
+        // Показываем автодополнение только если разрешена загрузка файлов
+        if (!this.activeToggle?.allowFileUpload) {
+          return;
+        }
+        
+        const cursorPos = this.$refs.messageInput?.selectionStart || 0;
+        const textBeforeCursor = this.message.substring(0, cursorPos);
+        const lastAtPos = textBeforeCursor.lastIndexOf('@');
+        
+        if (lastAtPos !== -1) {
+          // Проверяем, что после @ нет пробела (значит это начало автодополнения)
+          const textAfterAt = textBeforeCursor.substring(lastAtPos + 1);
+          if (!textAfterAt.includes(' ') && !textAfterAt.includes('\n')) {
+            this.atPosition = lastAtPos;
+            this.fileSearchQuery = textAfterAt;
+            this.showFileAutocomplete = true;
+            this.highlightedFileIndex = 0;
+            this.filterFiles();
+            return;
+          }
+        }
+        
+        this.hideFileAutocomplete();
+      },
+      
+      hideFileAutocomplete() {
+        this.showFileAutocomplete = false;
+        this.fileSearchQuery = '';
+        this.selectedFileIndex = -1;
+        this.highlightedFileIndex = 0;
+        this.atPosition = -1;
+        this.$refs.messageInput?.focus();
+      },
+      
+      async loadFiles() {
+        this.loadingFiles = true;
+        try {
+          const response = await fetch('/new/chat/files');
+          if (response.ok) {
+            const data = await response.json();
+            this.availableFiles = data.files || [];
+            this.filteredFiles = [...this.availableFiles];
+          } else {
+            console.error('Ошибка загрузки файлов:', response.statusText);
+            this.availableFiles = [];
+            this.filteredFiles = [];
+          }
+        } catch (error) {
+          console.error('Ошибка загрузки файлов:', error);
+          this.availableFiles = [];
+          this.filteredFiles = [];
+        } finally {
+          this.loadingFiles = false;
+        }
+      },
+      
+      filterFiles() {
+        if (!this.fileSearchQuery) {
+          this.filteredFiles = [...this.availableFiles];
+        } else {
+          const query = this.fileSearchQuery.toLowerCase();
+          this.filteredFiles = this.availableFiles.filter(file => 
+            file.title.toLowerCase().includes(query) || 
+            file.path.toLowerCase().includes(query)
+          );
+        }
+        this.highlightedFileIndex = 0;
+      },
+      
+      navigateFiles(direction) {
+        if (this.filteredFiles.length === 0) return;
+        
+        this.highlightedFileIndex += direction;
+        if (this.highlightedFileIndex < 0) {
+          this.highlightedFileIndex = this.filteredFiles.length - 1;
+        } else if (this.highlightedFileIndex >= this.filteredFiles.length) {
+          this.highlightedFileIndex = 0;
+        }
+      },
+      
+      selectFirstFile() {
+        if (this.filteredFiles.length > 0) {
+          this.selectFile(this.filteredFiles[this.highlightedFileIndex]);
+        }
+      },
+      
+      selectFile(file) {
+        this.selectedFile = file;
+        this.insertFileReference(file);
+        this.addAttachedFile(file);
+        this.hideFileAutocomplete();
+      },
+      
+      insertFileReference(file) {
+        const beforeAt = this.message.substring(0, this.atPosition);
+        const afterAt = this.message.substring(this.atPosition + 1 + this.fileSearchQuery.length);
+        const fileRef = `@${file.title}`;
+        
+        this.message = beforeAt + fileRef + afterAt;
+        
+        // Добавляем файл в список выбранных для визуального выделения
+        this.selectedFiles = this.selectedFiles || [];
+        if (!this.selectedFiles.find(f => f.id === file.id)) {
+          this.selectedFiles.push(file);
+        }
+        
+        // Устанавливаем курсор после вставленной ссылки
+        this.$nextTick(() => {
+          const newCursorPos = beforeAt.length + fileRef.length;
+          this.$refs.messageInput?.setSelectionRange(newCursorPos, newCursorPos);
+          this.$refs.messageInput?.focus();
+        });
+      },
+      
+      removeFile() {
+        this.selectedFile = null;
+      },
+      
+      extractFileReferences(message) {
+        const fileRefs = [];
+        const atRegex = /@([^\s]+)/g;
+        let match;
+        
+        while ((match = atRegex.exec(message)) !== null) {
+          const fileName = match[1];
+          const file = this.availableFiles.find(f => f.title === fileName);
+          if (file) {
+            fileRefs.push(file);
+          }
+        }
+        
+        return fileRefs;
+      },
+      
+      getFileExtension(fileName) {
+        if (!fileName) return '';
+        const parts = fileName.split('.');
+        if (parts.length > 1) {
+          return parts[parts.length - 1].toUpperCase();
+        }
+        return '';
+      },
+      
+      
+      // Методы для управления прикрепленными файлами
+      addAttachedFile(file) {
+        if (!this.attachedFiles.find(f => f.id === file.id)) {
+          this.attachedFiles.push(file);
+        }
+      },
+      
+      removeAttachedFile(file) {
+        const index = this.attachedFiles.findIndex(f => f.id === file.id);
+        if (index !== -1) {
+          this.attachedFiles.splice(index, 1);
+        }
+        
+        // Удаляем ссылку на файл из сообщения
+        const fileRef = `@${file.title}`;
+        this.message = this.message.replace(new RegExp(fileRef.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '');
+        
+        // Фокусируем текстовое поле
+        this.$nextTick(() => {
+          this.$refs.messageInput?.focus();
+        });
+      },
+      
+      clearAllAttachedFiles() {
+        // Удаляем все ссылки на файлы из сообщения
+        for (const file of this.attachedFiles) {
+          const fileRef = `@${file.title}`;
+          this.message = this.message.replace(new RegExp(fileRef.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '');
+        }
+        
+        this.attachedFiles = [];
+        
+        // Фокусируем текстовое поле
+        this.$nextTick(() => {
+          this.$refs.messageInput?.focus();
+        });
       }
     }
   };
@@ -763,4 +1140,416 @@
   color: #555;
   line-height: 1.4;
 }
+
+/* Стили для автодополнения файлов - красивый интерфейс как в Cursor */
+.file-autocomplete {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #e1e4e8;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  z-index: 1000;
+  margin-bottom: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+}
+
+.file-search {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #e1e4e8;
+  gap: 12px;
+}
+
+.search-icon {
+  color: #6a737d;
+  flex-shrink: 0;
+}
+
+.search-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.file-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  color: #24292e;
+  outline: none;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.file-search-input::placeholder {
+  color: #6a737d;
+}
+
+.search-close {
+  background: none;
+  border: none;
+  color: #6a737d;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.search-close:hover {
+  background: #e1e4e8;
+  color: #586069;
+}
+
+.search-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.file-results {
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5da transparent;
+}
+
+.file-results::-webkit-scrollbar {
+  width: 6px;
+}
+
+.file-results::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.file-results::-webkit-scrollbar-thumb {
+  background: #d1d5da;
+  border-radius: 3px;
+}
+
+.file-results::-webkit-scrollbar-thumb:hover {
+  background: #b1b5ba;
+}
+
+.file-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 20px;
+  color: #6a737d;
+  font-size: 14px;
+}
+
+.loading-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #e1e4e8;
+  border-top: 2px solid #2ca9bc;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.file-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 20px;
+  color: #6a737d;
+  font-size: 14px;
+}
+
+.empty-icon {
+  font-size: 24px;
+  opacity: 0.6;
+}
+
+.file-list {
+  padding: 8px 0;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  gap: 12px;
+  border-left: 3px solid transparent;
+}
+
+.file-item:hover {
+  background-color: #f1f8ff;
+}
+
+.file-item.highlighted {
+  background-color: #0366d6;
+  color: white;
+  border-left-color: #0366d6;
+}
+
+.file-item.highlighted .file-name {
+  color: white;
+}
+
+.file-item.highlighted .file-path {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.file-item.highlighted .file-type-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.file-item.highlighted .file-icon {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.file-icon {
+  color: #6a737d;
+  flex-shrink: 0;
+}
+
+.file-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-name {
+  font-weight: 500;
+  color: #24292e;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+.file-path {
+  font-size: 12px;
+  color: #6a737d;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.file-type-badge {
+  background: #f1f3f4;
+  color: #5f6368;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+
+.more-results {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: #6a737d;
+  text-align: center;
+  border-top: 1px solid #e1e4e8;
+  background: #f8f9fa;
+  font-style: italic;
+}
+
+/* Стили для ленты прикрепленных файлов */
+.attached-files-ribbon {
+  background: #f8f9fa;
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.attached-files-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.attached-files-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #586069;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.clear-all-files {
+  background: none;
+  border: none;
+  color: #6a737d;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.clear-all-files:hover {
+  background: #e1e4e8;
+  color: #d73a49;
+}
+
+.clear-all-files svg {
+  width: 14px;
+  height: 14px;
+}
+
+.attached-files-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.attached-file-item {
+  display: flex;
+  align-items: center;
+  background: white;
+  border: 1px solid #e1e4e8;
+  border-radius: 16px;
+  padding: 6px 8px 6px 10px;
+  gap: 6px;
+  transition: all 0.15s ease;
+  max-width: 200px;
+}
+
+.attached-file-item:hover {
+  border-color: #0366d6;
+  box-shadow: 0 1px 3px rgba(3, 102, 214, 0.1);
+}
+
+.attached-file-icon {
+  color: #6a737d;
+  flex-shrink: 0;
+}
+
+.attached-file-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.attached-file-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.attached-file-name {
+  font-size: 11px;
+  font-weight: 500;
+  color: #24292e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.attached-file-type {
+  font-size: 9px;
+  color: #6a737d;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  line-height: 1;
+}
+
+.remove-attached-file {
+  background: none;
+  border: none;
+  color: #6a737d;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 50%;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.remove-attached-file:hover {
+  background: #d73a49;
+  color: white;
+}
+
+.remove-attached-file svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Стили для файловых ссылок в сообщениях чата */
+.message-content :deep(.file-reference-in-message) {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 2px 6px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-block;
+  margin: 0 2px;
+  box-shadow: 0 1px 3px rgba(102, 126, 234, 0.3);
+  white-space: nowrap;
+}
+
+.message-content :deep(.file-reference-in-message)::before {
+  content: '📎';
+  margin-right: 3px;
+}
+
+/* Стили для счетчика токенов */
+.token-counter {
+  margin-top: 8px;
+  padding: 6px 12px;
+  background: #f8f9fa;
+  border: 1px solid #e1e4e8;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #586069;
+}
+
+.token-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.token-label {
+  font-weight: 600;
+  color: #24292e;
+}
+
+.token-total {
+  font-weight: 700;
+  color: #0366d6;
+  background: #e3f2fd;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.token-details {
+  color: #6a737d;
+  font-size: 10px;
+}
+
 </style>

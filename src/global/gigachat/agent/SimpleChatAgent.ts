@@ -33,6 +33,7 @@ import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 import {SessionMessage} from '@global/gigachat/session/type/SessionMessage';
 import {Chat} from 'gigachat/interfaces';
 import {SimpleAgentConfig} from '@global/gigachat/agent/type/SimpleAgentConfig';
+import {GigaChatFilesService, GigaChatFilesServiceImpl, FileAttachment} from '../files';
 
 const LOGGER_NAME = 'SimpleChatAgent';
 
@@ -40,10 +41,16 @@ export class SimpleChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
   gigachat: GigaChat;
   gigachatOptions: GigachatOptionsFn;
+  filesService: GigaChatFilesService;
 
-  constructor(sessionManager: SessionStorageRepository, gigachatOptions: GigachatOptionsFn) {
+  constructor(
+    sessionManager: SessionStorageRepository, 
+    gigachatOptions: GigachatOptionsFn,
+    filesService?: GigaChatFilesService
+  ) {
     this.sessionManager = sessionManager;
     this.gigachatOptions = gigachatOptions;
+    this.filesService = filesService || new GigaChatFilesServiceImpl(gigachatOptions);
   }
 
   type: AgentType = 'simple';
@@ -70,13 +77,34 @@ export class SimpleChatAgent implements AiAgent {
     return sessionSerializable.id;
   }
 
-  async* handleMessage(message: string, sessionId: string): AsyncIterable<ContentChunk> {
+  async* handleMessage(message: string, sessionId: string, attachments?: FileAttachment[]): AsyncIterable<ContentChunk> {
     if (!this.gigachat) {
       this.gigachat = new GigaChat(await this.gigachatOptions());
     }
     const session = await this.sessionManager.get(sessionId);
     session.messages.push({type: 'human', content: message});
     await this.sessionManager.update(session);
+    
+    // Обрабатываем файловые вложения
+    let attachmentIds: string[] = [];
+    if (attachments && attachments.length > 0) {
+      try {
+        logger.log(`Processing ${attachments.length} file attachments for session ${sessionId}`, LOGGER_NAME, 'debug');
+        const result = await this.filesService.processAttachments(attachments, sessionId);
+        
+        if (result.failed.length > 0) {
+          logger.warn(`Failed to process ${result.failed.length} files: ${result.failed.map(f => f.error).join(', ')}`, LOGGER_NAME);
+        }
+        
+        attachmentIds = result.attachmentIds;
+        logger.log(`Successfully processed ${result.processed.length} files, got GigaChat file IDs: ${attachmentIds.join(', ')}`, LOGGER_NAME, 'debug');
+        
+      } catch (error) {
+        logger.error(`Error processing file attachments: ${error.message}`, LOGGER_NAME);
+        // Продолжаем без файлов при ошибке
+      }
+    }
+    
     const gigachatMessages = mapMessagesForModel(session.messages);
     const agentConfig = session.config as SimpleAgentConfig;
     const streamConfig: Chat = {
@@ -89,10 +117,68 @@ export class SimpleChatAgent implements AiAgent {
       n: agentConfig.n,
       repetition_penalty: agentConfig.repetitionPenalty
     };
+    
+    // Добавляем файлы в последнее сообщение пользователя, если есть
+    if (attachmentIds.length > 0 && gigachatMessages.length > 0) {
+      const lastUserMessage = gigachatMessages[gigachatMessages.length - 1];
+      if (lastUserMessage.role === 'user') {
+        (lastUserMessage as any).attachments = attachmentIds;
+        logger.log(`Added ${attachmentIds.length} file attachments to user message`, LOGGER_NAME, 'debug');
+      }
+    }
+    
+    // Логируем запрос к LLM
+    logger.log(`Sending request to GigaChat API:`, LOGGER_NAME, 'debug');
+    logger.log(`Model: ${streamConfig.model}`, LOGGER_NAME, 'debug');
+    logger.log(`Temperature: ${streamConfig.temperature}, Top-p: ${streamConfig.top_p}`, LOGGER_NAME, 'debug');
+    logger.log(`Max tokens: ${streamConfig.max_tokens}`, LOGGER_NAME, 'debug');
+    logger.log(`Messages count: ${gigachatMessages.length}`, LOGGER_NAME, 'debug');
+    logger.log(`Attachments: ${attachmentIds.length} files`, LOGGER_NAME, 'debug');
+    logger.log(`Request config: ${JSON.stringify(streamConfig, null, 2)}`, LOGGER_NAME, 'debug');
+    
+    let totalTokens = 0;
+    let responseTokens = 0;
+    let lastChunkWithTokens = null;
+    
     for await (const chunk of this.gigachat.stream(streamConfig)) {
       const content = chunk?.choices[0].delta.content;
       session.messages.push({type: 'ai', content});
-      yield {content};
+      
+      // Считаем токены из ответа (если доступно)
+      if (chunk && 'usage' in chunk && chunk.usage) {
+        totalTokens = (chunk.usage as any).total_tokens || 0;
+        responseTokens = (chunk.usage as any).completion_tokens || 0;
+        lastChunkWithTokens = chunk;
+      }
+      
+      // Передаем токены только если это последний chunk с usage
+      const tokens = (chunk && 'usage' in chunk && chunk.usage) ? {
+        total: (chunk.usage as any).total_tokens || 0,
+        prompt: (chunk.usage as any).prompt_tokens || 0,
+        completion: (chunk.usage as any).completion_tokens || 0
+      } : undefined;
+      
+      yield {content, tokens};
+    }
+    
+    // Если токены были получены, отправляем их в последнем chunk'е
+    if (lastChunkWithTokens && totalTokens > 0) {
+      const finalTokens = {
+        total: totalTokens,
+        prompt: (lastChunkWithTokens.usage as any).prompt_tokens || 0,
+        completion: responseTokens
+      };
+      logger.log(`Sending final tokens to frontend: ${JSON.stringify(finalTokens)}`, LOGGER_NAME, 'debug');
+      yield {tokens: finalTokens};
+    } else {
+      logger.log(`No tokens to send - lastChunkWithTokens: ${!!lastChunkWithTokens}, totalTokens: ${totalTokens}`, LOGGER_NAME, 'debug');
+    }
+    
+    // Логируем статистику токенов
+    if (totalTokens > 0) {
+      logger.log(`GigaChat API response - Total tokens: ${totalTokens}, Response tokens: ${responseTokens}`, LOGGER_NAME, 'debug');
+    } else {
+      logger.log(`GigaChat API response completed (token count not available)`, LOGGER_NAME, 'debug');
     }
   }
 

@@ -30,6 +30,7 @@ import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
 import {AgentEntry} from '@global/gigachat/agent/type/AgentEntry';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
+import {GigaChatFilesService, GigaChatFilesServiceImpl, FileAttachment} from './files';
 
 const LOGGER_NAME = 'ChatService';
 
@@ -37,18 +38,25 @@ export class ChatServiceImpl implements ChatService {
   sessionManager: SessionStorageRepository;
   chatAgentsMap: Map<AgentType, AiAgent>;
   gigachatOptions: GigachatOptionsFn;
+  filesService: GigaChatFilesService;
   private enabledAgents?: Set<AgentType>;
 
-  constructor(sessionManager: SessionStorageRepository, gigachatOptions: GigachatOptionsFn, enabledAgents?: AgentType[]) {
+  constructor(
+    sessionManager: SessionStorageRepository, 
+    gigachatOptions: GigachatOptionsFn, 
+    enabledAgents?: AgentType[],
+    filesService?: GigaChatFilesService
+  ) {
     this.sessionManager = sessionManager;
+    this.gigachatOptions = gigachatOptions;
+    this.filesService = filesService || new GigaChatFilesServiceImpl(gigachatOptions);
     this.enabledAgents = enabledAgents ? new Set(enabledAgents) : undefined;
     this.chatAgentsMap = new Map([
-      ['simple', new SimpleChatAgent(sessionManager, gigachatOptions)]
+      ['simple', new SimpleChatAgent(sessionManager, gigachatOptions, this.filesService)]
     ]);
     if (this.enabledAgents && !this.enabledAgents.has('simple')) {
       this.chatAgentsMap.delete('simple');
     }
-    this.gigachatOptions = gigachatOptions;
   }
 
   registerAgent(agent: AiAgent): void {
@@ -72,7 +80,7 @@ export class ChatServiceImpl implements ChatService {
     }
   }
 
-  async* message(message: string, sessionId: string): AsyncIterable<ContentChunk> {
+  async* message(message: string, sessionId: string, attachments?: FileAttachment[]): AsyncIterable<ContentChunk> {
     if (!message || !sessionId) {
       const missingFields = [];
       if (!message) missingFields.push('message');
@@ -87,13 +95,15 @@ export class ChatServiceImpl implements ChatService {
     if (!agent) {
       throw new Error(`Agent for type '${session.type}' is not registered`);
     }
-    logger.log('Processing simple chat message: ' + JSON.stringify({
+    logger.log('Processing chat message: ' + JSON.stringify({
       sessionId,
       message,
       messagesCount: session.messages.length,
-      hasSystemPrompt: session.messages.some(msg => msg.type === 'system')
+      hasSystemPrompt: session.messages.some(msg => msg.type === 'system'),
+      attachmentsCount: attachments?.length || 0
     }), LOGGER_NAME, 'debug');
-    for await (const m of agent.handleMessage(message, sessionId))
+    
+    for await (const m of agent.handleMessage(message, sessionId, attachments))
       yield m;
   }
 
@@ -101,7 +111,29 @@ export class ChatServiceImpl implements ChatService {
     const session = await this.sessionManager.get(sessionId);
     const agent = this.chatAgentsMap.get(session.type);
     logger.log(`Finishing chat session: ${sessionId}`, LOGGER_NAME, 'debug');
+    
+    // Очищаем файлы сессии
+    try {
+      const deletedCount = await this.filesService.cleanupSessionFiles(sessionId);
+      if (deletedCount > 0) {
+        logger.log(`Cleaned up ${deletedCount} files for session ${sessionId}`, LOGGER_NAME, 'debug');
+      }
+    } catch (error) {
+      logger.warn(`Failed to cleanup files for session ${sessionId}: ${error.message}`, LOGGER_NAME);
+    }
+    
     await agent.endChat(sessionId);
+  }
+
+  async cleanupSessionFiles(sessionId: string): Promise<number> {
+    try {
+      const deletedCount = await this.filesService.cleanupSessionFiles(sessionId);
+      logger.log(`Cleaned up ${deletedCount} files for session ${sessionId}`, LOGGER_NAME, 'debug');
+      return deletedCount;
+    } catch (error) {
+      logger.warn(`Failed to cleanup files for session ${sessionId}: ${error.message}`, LOGGER_NAME);
+      return 0;
+    }
   }
 
   async getAgentsList(): Promise<AgentEntry[]> {
