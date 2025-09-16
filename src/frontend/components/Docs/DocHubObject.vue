@@ -167,6 +167,8 @@
   };
 </script>
 
-<style>
-
+<style scoped>
+.dochub-object >>> .v-window {
+  overflow: auto;
+}
 </style>

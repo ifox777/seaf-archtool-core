@@ -17,69 +17,74 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
 
   Contributors:
-      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 -->
 <template>
-  <div class="content-container content-container_checkbox" v-bind:style="stylesToApply">
+  <label class="wrapper" v-bind:style="stylesToApply">
     <input
-      v-model="inputValue"
+      class="checkbox focus-element"
       type="checkbox"
-      class="checkbox"
+      v-bind:checked="checked"
       v-bind:disabled="disabled"
-      v-on:change="updateInput">
-  </div>
+      v-on:keydown.space.prevent="$event.target.click()"
+      v-on:change="handleChange">
+  </label>
 </template>
 
 <script>
-  import { getStylesToApply } from '../../lib/helpers';
+  import { getStylesToApply } from '../../../lib/helpers';
 
   export default {
+    model: {
+      prop: 'checked',
+      event: 'change'
+    },
     props: {
-      value: {
-        type: Boolean,
+      checked: {
+        type: [Boolean, null],
         required: false,
-        default: () => false
+        default: false
       },
       disabled: {
         type: Boolean,
-        required: true
+        required: false,
+        default: false
       },
       styles: {
         type: Object,
-        required: true
+        required: false,
+        default: () => ({})
       }
-    },
-    data() {
-      return {
-        inputValue: this.value
-      };
     },
     computed: {
       stylesToApply() {
-        return getStylesToApply(this.inputValue, this.styles);
-      }
-    },
-    watch: {
-      value() {
-        this.inputValue = this.value;
+        return getStylesToApply(this.value, this.styles);
       }
     },
     methods: {
-      updateInput() {
-        this.$emit('input', this.inputValue);
+      handleChange(e) {
+        this.$emit('change', e.target.checked);
       }
     }
   };
 </script>
 
 <style scoped>
+.wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
 .checkbox {
   cursor: pointer;
+  margin: 0;
   width: 18px;
   height: 18px;
 }
 
 .checkbox:focus {
-  outline-color: var(--color-primary);
+  outline-color: var(--color-focus);
 }
 </style>

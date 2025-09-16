@@ -175,6 +175,13 @@ export default {
       return this.ideSettings?.render.server;
     } else return envValue;
   },
+  get s3CloudUrl(): string {
+    if (this.isPlugin(Plugins.idea)) {
+      const url = this.ideSettings?.s3Cloud ?? '';
+      return `${url}`;
+    }
+    return '';
+  },
   // Определяет тип запроса к серверу рендеринга
   get plantUmlRequestType(): TEnvValue {
     if (!this.ideSettings?.isEnterprise) {

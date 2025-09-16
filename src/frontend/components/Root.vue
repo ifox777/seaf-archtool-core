@@ -35,8 +35,9 @@
 <template>
   <v-app
     id="keep"
+    class="app"
     v-bind:class="{'no-select-text': isDrawerResize}">
-    <header-component v-on:handleDrawer="handleDrawer" />
+    <header-component class="app-header" v-on:handleDrawer="handleDrawer" />
     <v-navigation-drawer
       ref="drawer"
       v-model="drawer"
@@ -49,7 +50,7 @@
       <menu-component />
     </v-navigation-drawer>
     <plugin-init v-if="isNotInited" />
-    <v-main v-else style="min-height:100%" class="router-view">
+    <v-main v-else class="router-view scroll-bar">
       <problems v-if="isCriticalError" />
       <router-view v-else />
     </v-main>
@@ -154,8 +155,23 @@
 @import '~vuetify/dist/vuetify.min.css';
 @import '~swagger-ui/dist/swagger-ui.css';
 
+.app > .v-application--wrap {
+  height: 100vh;
+  display: flex !important;
+  flex-direction: column;
+}
+
+.app-header.v-toolbar {
+  flex-grow: 0;
+}
+
 .swagger-ui {
   width: 100%;
+}
+
+.router-view {
+  overflow: auto;
+  flex-shrink: 1 !important;
 }
 
 .router-view > div > div {

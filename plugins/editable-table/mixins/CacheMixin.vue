@@ -17,34 +17,86 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
 
   Contributors:
-      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 -->
+
 <script>
-  const CACHE_INTERVAL_TIME = 3000;
+  const CACHE_INTERVAL_TIME = 1250;
+  const SAVING_MARK_KEY = 'isEditableTableSaveReload';
+  const PAGE_LIST_CACHE_KEY = 'editableTablePages';
 
   export default {
     data() {
       return {
-        storageKey: window.location.href,
-        cacheIntervalID: null
+        storageKey: this.createStorageKey(),
+        debounceTimeout: null
       };
     },
-
+    watch: {
+      tableData: {
+        handler(newValue, oldValue) {
+          if(this.tableOptions.editable && oldValue && newValue) {
+            this.cacheData();
+          }
+        },
+        deep: true
+      }
+    },
     methods: {
-      startCaching() {
-        this.cacheIntervalID = setInterval(() => {
-          sessionStorage.setItem(this.storageKey, JSON.stringify(this.tableData));
-        }, CACHE_INTERVAL_TIME);
-      },
-      stopCaching() {
-        clearInterval(this.cacheIntervalID);
-      },
       getFromCache() {
         const data = sessionStorage.getItem(this.storageKey);
-        return JSON.parse(data);
+        return data ? JSON.parse(data) : null;
       },
+
+      markStorageAboutTableSaving() {
+        sessionStorage.setItem(SAVING_MARK_KEY, 'true');
+      },
+
+      createStorageKey() {
+        const basePath = this.profile.$base;
+        const urlHash = window.location.hash.endsWith('#/root/')
+          ? window.location.hash.split('#/root/')[0]
+          : window.location.hash;
+
+        return `${basePath}/${urlHash}`;
+      },
+
+      cacheData() {
+        clearTimeout(this.debounceTimeout);
+        this.debounceTimeout = setTimeout(this.writeToStorage, CACHE_INTERVAL_TIME);
+        if(!this.tableOptions.hasChange) {
+          this.updateCacheWithEditedTables();
+        }
+      },
+      
+      writeToStorage() {
+        const jsonData = JSON.stringify({
+          data: this.tableData,
+          createdRows: this.createdRows
+        });
+        sessionStorage.setItem(this.storageKey, jsonData);
+      },
+
+      updateCacheWithEditedTables() {
+        const storage = sessionStorage.getItem(PAGE_LIST_CACHE_KEY);
+        const cacheList = storage 
+          ? JSON.parse(storage).filter(id => id !== this.storageKey) 
+          : [];
+        cacheList.push(this.storageKey);
+        sessionStorage.setItem(PAGE_LIST_CACHE_KEY, JSON.stringify(cacheList));
+
+        this.tableOptions.hasChange = true;
+      },
+
       clearCache() {
+        clearTimeout(this.debounceTimeout);
         sessionStorage.removeItem(this.storageKey);
+
+        const storage = sessionStorage.getItem(PAGE_LIST_CACHE_KEY);
+        const cacheList = storage 
+          ? JSON.parse(storage).filter(id => id !== this.storageKey) 
+          : [];
+        sessionStorage.setItem(PAGE_LIST_CACHE_KEY, JSON.stringify(cacheList));
       }
     }
   };

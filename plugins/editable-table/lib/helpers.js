@@ -17,8 +17,11 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
 
   Contributors:
-      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 */
+
+import { createInvalidOptionListError } from './tableDataValidate';
+import { FILTRATION_MODES } from './const';
 
 export function deepMerge(target, source) {
   for (let key in source) {
@@ -60,40 +63,64 @@ export function mergeHeaders(targetList, sourceList) {
   return targetList;
 }
 
-export function formatHeaderOptions(optionList) {
+export function formatHeaderSelectorOptionList(optionList, headerID) {
   let formatedOptions;
-  if(Array.isArray(optionList)) {
-    formatedOptions = [];
-    for (let i = 0; i < optionList.length; i++) {
-      const { value, text } = optionList[i];
-      if (!value) return null;
-      formatedOptions.push({ value, text: text ?? value });
-    }
-  } else if(optionList && typeof optionList === 'object') {
+  if (Array.isArray(optionList)) {
+    formatedOptions = optionList
+      .filter(({ value }) =>
+        typeof value === 'boolean' ? true : Boolean(value)
+      )
+      .map((item) => (item.text ? item : { ...item, text: item.value }));
+  } else if (optionList && typeof optionList === 'object') {
     formatedOptions = {};
 
-    for(let key in optionList) {
-      if(Array.isArray(optionList[key])) {
-        formatedOptions[key] = formatHeaderOptions(optionList[key]);
+    for (let key in optionList) {
+      if (Array.isArray(optionList[key])) {
+        formatedOptions[key] = formatHeaderSelectorOptionList(optionList[key]);
       } else {
-        return null;
+        createInvalidOptionListError(headerID);
       }
     }
-  } 
+  } else {
+    createInvalidOptionListError(headerID);
+  }
+
   return formatedOptions;
+}
+
+export function filterValuesByOptions(value, options) {
+  const getValuesProps = (list) => list.map(({ value }) => value);
+
+  const optionValues = Array.isArray(options)
+    ? getValuesProps(options)
+    : Object.values(options).reduce(
+        (acc, value) => acc.concat(getValuesProps(value)),
+        []
+      );
+
+  if (typeof value === 'string' || typeof value === 'boolean') {
+    return optionValues.includes(value) ? value : null;
+  } else if (Array.isArray(value)) {
+    return value.filter((item) => optionValues.includes(item));
+  }
+  return null;
 }
 
 export function checkIsValueEmpty(value) {
   return (
     value === undefined ||
     value === null ||
-    value === '' ||
+    (typeof value === 'string' && value.trim() === '') ||
     (Array.isArray(value) && value.length === 0)
   );
 }
 
-export function getMultipleRowSorter(sortList) {
+export function getMultipleRowSorter(sortList, exceptions = []) {
   return (rowA, rowB) => {
+    if (exceptions.includes(rowA[0])) {
+      return 1;
+    }
+
     const a = rowA[1];
     const b = rowB[1];
 
@@ -119,59 +146,14 @@ export function getMultipleRowSorter(sortList) {
         first = Number(a[value]);
         second = Number(b[value]);
       } else {
-        first = a[value].toLowerCase();
-        second = b[value].toLowerCase();
+        first = `${a[value]}`.toLowerCase();
+        second = `${b[value]}`.toLowerCase();
       }
 
       if (first < second) return direction === 'inc' ? -1 : 1;
       if (first > second) return direction === 'inc' ? 1 : -1;
     }
   };
-}
-
-export function checkRowIsPassedFiltering(rowObject, filteres, headers) {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
-  const [_, row] = rowObject;
-  for (let i = 0; i < headers.length; i++) {
-    const { headerID, type } = headers[i];
-
-    const filterValue = filteres[headerID];
-    const currentValue = row[headerID];
-
-    if (checkIsValueEmpty(filterValue)) {
-      continue;
-    }
-
-    if (checkIsValueEmpty(currentValue)) {
-      return false;
-    }
-
-    let isPassed;
-    switch (type) {
-      case 'text':
-        isPassed = currentValue
-          .toLowerCase()
-          .includes(filterValue.toLowerCase());
-        break;
-      case 'select':
-        isPassed = filterValue === currentValue;
-        break;
-      case 'multiple-select':
-        isPassed = filterValue.every((current) =>
-          currentValue.includes(current)
-        );
-        break;
-      case 'checkbox':
-        isPassed = filterValue === String(currentValue);
-        break;
-    }
-
-    if (!isPassed) {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 export function getStylesToApply(value, styles) {
@@ -237,6 +219,117 @@ function parseRegExp(str) {
   const [pattern, flags] = str.split('/').slice(1);
   return new RegExp(pattern, flags);
 }
+
 function checkByRegExp(value, regExp) {
   return value.match(parseRegExp(regExp)) !== null;
 }
+
+export const getFilteredTableData = (
+  items,
+  filters,
+  headers,
+  exceptions = []
+) => {
+  return items.filter(([rowID, row]) => {
+    if (exceptions.includes(rowID)) {
+      return true;
+    }
+
+    for (let i = 0; i < headers.length; i++) {
+      const { headerID, filterable, type } = headers[i];
+
+      const filter = filters[headerID];
+      if (!filter || !filterable) continue;
+
+      const currentValue = row[headerID];
+      const { value: filterValue, filtrationMode } = filter;
+
+      if (filtrationMode === FILTRATION_MODES.empty) {
+        if (checkIsValueEmpty(currentValue)) {
+          continue;
+        } else {
+          return false;
+        }
+      } else if (filtrationMode === FILTRATION_MODES.notEmpty) {
+        if (checkIsValueEmpty(currentValue)) {
+          return false;
+        } else {
+          continue;
+        }
+      } else if (checkIsValueEmpty(currentValue)) {
+        return false;
+      } else if (checkIsValueEmpty(filter?.value)) {
+        continue;
+      } else if (filtrationMode === FILTRATION_MODES.correspondsPartially) {
+        if (type === 'multiple-select') {
+          if (filterValue.every((current) => currentValue.includes(current))) {
+            continue;
+          } else {
+            return false;
+          }
+        }
+
+        let value = currentValue;
+        if (type === 'link') {
+          value = currentValue
+            .map(({ text, href }) => text ?? href)
+            .join(' ')
+            .trim();
+        }
+
+        if (`${value}`.toLowerCase().includes(`${filterValue}`.toLowerCase())) {
+          continue;
+        } else {
+          return false;
+        }
+      } else if (filtrationMode === FILTRATION_MODES.correspondsFully) {
+        if (type === 'multiple-select') {
+          if (
+            filterValue.length === currentValue.length &&
+            filterValue.every((current) => currentValue.includes(current))
+          ) {
+            continue;
+          } else {
+            return false;
+          }
+        } else if (type === 'checkbox') {
+          if (filterValue === currentValue) {
+            continue;
+          } else {
+            return false;
+          }
+        } else {
+          if (
+            `${filterValue}`.toLocaleLowerCase() ===
+            `${currentValue}`.toLocaleLowerCase()
+          ) {
+            continue;
+          } else {
+            return false;
+          }
+        }
+      } else if (filtrationMode === FILTRATION_MODES.regExp) {
+        if (type !== 'text') continue;
+        try {
+          if (checkByRegExp(currentValue, filterValue)) {
+            continue;
+          } else {
+            return false;
+          }
+        } catch (e) {
+          continue;
+        }
+      } else if (filtrationMode === FILTRATION_MODES.oneOfMany) {
+        const hasFilterElement = (
+          Array.isArray(currentValue) ? currentValue : [currentValue]
+        ).some((el) => filterValue.includes(el));
+        if (hasFilterElement) {
+          continue;
+        } else {
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+};

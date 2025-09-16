@@ -34,6 +34,11 @@
         modal: false
       };
     },
+    watch: {
+      modal(newValue) {
+        if(!newValue) this.$refs?.button?.focus();
+      }
+    },
     methods: {
       setModal(bool) {
         this.modal = bool;
@@ -47,7 +52,12 @@
 
 <template>
   <div>
-    <button title="Загрузить файл" class="data__upload" v-on:click="modal = true">
+    <button 
+      ref="button" 
+      title="Загрузить файл"
+      class="data__upload focus-element" 
+      v-on:click="modal = true"
+      v-on:keydown.space.prevent="$event.target.click()">
       <icon-upload />
     </button>
     <action-file-modal v-bind:modal="modal" v-on:modal="setModal" v-on:upload="upload" />

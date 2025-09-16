@@ -36,7 +36,6 @@
 
 <template>
   <v-app-bar
-    app
     clipped-left
     color="#00755D"
     dark

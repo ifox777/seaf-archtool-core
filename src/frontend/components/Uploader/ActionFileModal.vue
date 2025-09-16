@@ -54,7 +54,7 @@
   import InputText from './InputText.vue';
   import UploadFiles from './UploadFiles.vue';
   import { uploadFile } from './lib/helpers/api.helper.js';
-  import { FILE_UPLOAD } from './lib/constants/api.constants.js';
+  import env from '@front/helpers/env.ts';
 
   export default {
     name: 'FileUploadModal',
@@ -117,7 +117,8 @@
         }
       },
       async uploadUserFile(requestData) {
-        return await uploadFile(FILE_UPLOAD, requestData, {
+        const fileUploadUrl = `${env.s3CloudUrl}/upload`;
+        return await uploadFile(fileUploadUrl, requestData, {
           successMsg: (info) => {
             const { descriptor: { uploadCloudInfo: { serviceUrl } } } = info;
             return `Файл «${serviceUrl}» успешно загружен`;

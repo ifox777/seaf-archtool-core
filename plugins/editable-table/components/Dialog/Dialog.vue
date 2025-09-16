@@ -1,4 +1,4 @@
-/*
+<!--
   Copyright (C) 2023 Sber
 
   Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,11 +14,35 @@
   limitations under the License.
 
   Maintainers:
-      Temnyakov Nikolay <temnjakovn@gmail.com>, Sber
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber
 
   Contributors:
-      Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2025
-*/
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+-->
 
-export const API_ROOT = 'http://localhost:8088/api/';
-export const FILE_UPLOAD = API_ROOT + 'upload';
+<template>
+  <v-dialog
+    v-model="isActive"
+    max-width="600"
+    persistent>
+    <v-card>
+      <slot />
+    </v-card>
+  </v-dialog>
+</template>
+
+<script>
+  export default {
+    props: {
+      isActive: {
+        type: Boolean,
+        requred: true
+      }
+    },
+    data() {
+      return {
+        dialog: true
+      };
+    }
+  };
+</script>
