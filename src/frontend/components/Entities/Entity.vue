@@ -31,6 +31,7 @@
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2024
       Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 -->
 
 <template>
@@ -111,15 +112,22 @@
       toSwitchPres() {
         const items = this.profile?.presentations || {};
         const result = [];
-        Object.keys(items).map((id) => {
+        if (this.profile?.presentation_context_menu_filter?.omitAll) {
+          return result;
+        }
+        Object.keys(items).forEach((id) => {
           if (id === this.currentPresentation) return;
           const schema = items[id].params;
-          if (!schema || !this.isInvalidParamsToPres(schema))
+          if (!schema || !this.isInvalidParamsToPres(schema)) {
+            if (this.profile?.presentation_context_menu_filter?.omit?.includes(id) || items[id].contextMenu === 'omit') {
+              return;
+            }
             result.push({
               id,
               title: items[id].title || id,
               on: () => this.onSelectedPres(id)
             });
+          }
         });
         return result;
       },
