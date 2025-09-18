@@ -215,6 +215,19 @@ export default (app) => {
         });
     });
 
+    // флаг меняется только с перезапуском, так что вычисляем его один раз
+    const enableVersionChecker = process.env.VUE_APP_VERSION_CHECKER_ENABLE !== 'false';
+    // Возвращает версии
+    app.get('/core/storage/versions', async function(req, res) {
+        if (!helpers.isServiceReady(app, res)) return;
+        res.status(200).json({
+            metamodels: app.storage.parser.metamodels,
+            archHash: app.storage.hash,
+            coreVersion: process.env.npm_package_version,
+            enableChecker: enableVersionChecker
+        });
+    });
+
     // Возвращает результат работы валидаторов
     app.get('/core/storage/problems/', async function(req, res) {
         if (!helpers.isServiceReady(app, res)) return;

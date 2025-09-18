@@ -253,6 +253,20 @@ const coreFunctions = {
     mergedeep: mergeDeep,
     jsonschema: jsonSchema
 };
+
+/**
+ * Метод для добавления функции со стороны frontend или backend. Когда одна функция работает по-разному в этих режимах
+ * Важно соблюдать корректность поведения функции в обоих режимах, чтобы поведение было ожидаемо
+ * @param name - название функции
+ * @param func - тело функция
+ */
+export function appendCoreFunctions(name, func) {
+    if (coreFunctions[name]) {
+        this.logger.error(`WARN: some add func '${name}' twice, check source code by func name`, LOG_TAG);
+    }
+    coreFunctions[name] = func;
+}
+
 function getDatasetDriver() {
   this.logger.error('ERROR: Cant get dataset driver from jsonata driver core', LOG_TAG);
 }

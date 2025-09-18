@@ -75,6 +75,17 @@ export default {
       }
     }
   },
+  get pluginName(): Plugins | undefined {
+    if (!this.isPlugin()) {
+      return undefined;
+    } else if (this.isPlugin(Plugins.idea)) {
+      return Plugins.idea;
+    } else if (this.isPlugin(Plugins.vscode)) {
+      return Plugins.vscode;
+    } else {
+      return undefined;
+    }
+  },
   // Адрес backend сервере
   get backendURL(): string {
     return this.dochub?.VUE_APP_DOCHUB_BACKEND_URL || (window?.origin && (window?.origin !== 'null') ? window?.origin : 'http://localhost:3030/');
@@ -87,7 +98,9 @@ export default {
     return (this.isBackendMode && process.env.VUE_APP_DOCHUB_SMART_ANTS_MODE) ? process.env.VUE_APP_DOCHUB_SMART_ANTS_MODE.toLowerCase() : 'front';
   },
   get isBackendMode() {
-    return !this.isPlugin() && (process.env.VUE_APP_DOCHUB_BACKEND_URL || ((process.env.VUE_APP_DOCHUB_MODE || '').toLowerCase() === 'backend'));
+    const backendUrl = process.env.VUE_APP_DOCHUB_BACKEND_URL;
+    const mode = (process.env.VUE_APP_DOCHUB_MODE || '').toLowerCase().trim();
+    return !this.isPlugin() && (backendUrl || (mode === 'backend'));
   },
   get isRolesMode(): boolean {
     return (process.env.VUE_APP_DOCHUB_ROLES_MODEL || 'N').toUpperCase() === 'Y';
@@ -240,5 +253,11 @@ export default {
   },
   get pluginVersion(): string | null {
     return this.ideSettings?.pluginVersion;
+  },
+  get pluginMode(): string | null {
+    if (!this.isPlugin() || !this.ideSettings) {
+      return undefined;
+    }
+    return this.ideSettings.isEnterprise ? 'enterprise' : 'personal';
   }
 };

@@ -51,6 +51,7 @@ import middlewareHeaders from './middlewares/headers.mjs';
 import middlewareAccess from './middlewares/access.mjs';
 import manifestMutator from './controllers/manifestMutator.mjs';
 import recorder from './utils/logger/perf-recorder.mjs';
+import {registerJsonataVersionFunction} from './helpers/jsonata/versionsFunc.mjs';
 
 const LOG_TAG = 'server';
 
@@ -71,6 +72,8 @@ middlewareHeaders(app);
 
 // Подключаем контроль доступа
 middlewareAccess(app);
+
+registerJsonataVersionFunction();
 
 // Основной цикл приложения
 const mainLoop = async function() {

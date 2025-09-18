@@ -50,6 +50,7 @@
           <header-logo />
           <v-toolbar-title>SEAF</v-toolbar-title>
         </div>
+        <product-version />
         <v-btn v-if="isBackShow" icon v-on:click="back">
           <v-icon>arrow_back</v-icon>
         </v-btn>
@@ -112,6 +113,7 @@
   import MenuIcon from './MenuIcon';
   import requests from '@front/helpers/requests';
   import oidcClient from '@front/auth/oidc-client.js';
+  import ProductVersion from './Version/ProductVersion';
 
   export default {
     name: 'Header',
@@ -120,7 +122,8 @@
       MenuIcon,
       InitialAvatar,
       AccountIcon,
-      UserProfile
+      UserProfile,
+      ProductVersion
     },
     data() {
       return {

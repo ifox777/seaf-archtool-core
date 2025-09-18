@@ -31,6 +31,9 @@ import {
 } from './helpers.mjs';
 import {extractFrontmatter} from '@global/manifest/tools/yamlHeader.mjs';
 import { validateManifestData } from './manifestValidator.mjs';
+import globalLogger from '@global/logger/logger.mjs';
+
+const LOG_TAG = 'parser3.index.mjs';
 
 class PackageError extends Error {
   constructor(uri, message) {
@@ -73,6 +76,7 @@ export class Parser {
     this.rootImports = [];
     this.imports = [];
     this.sources = {};
+    this.metamodels = {};
 
     this.sourceMap = {};
     this.mergeMap = {};
@@ -82,6 +86,7 @@ export class Parser {
     this.errors = {};
 
     this.isManifestBuilded = false;
+    this.afterLoadedCallbacks = [];
   }
 
   // ***************************** ОБРАБОТКА ОШИБОК *****************************
@@ -250,12 +255,24 @@ export class Parser {
       let startIndex = this.imports.indexOf(uri) + this.imports.length + 1;
       this.imports.splice(startIndex, 0, ...imports);
       Object.assign(this.sources, sources);
+      Object.assign(this.metamodels, this._getMetamodelVersions());
       this.rootImports.push(uri);
     } catch (e) {
       if(this.strictMode) throw e;
       this.registerError(e, e?.uri || uri);
     }
   };
+
+  _getMetamodelVersions() {
+    return Object.values(this.sources)
+        .filter( el => { return el.manifest.$package; })
+        .map(el => {
+          const pkg = el.manifest.$package;
+          const key = Object.keys(pkg)[0];
+          return { [key]: pkg[key].version };
+        })
+        .reduce((acc, curr) => ({ ...acc, ...curr }), {});
+  }
 
   // ****************************** ОБХОД ДЕРЕВА ********************************
   // ****************************************************************************
@@ -749,6 +766,7 @@ export class Parser {
     this.rootImports = [];
     this.imports = [];
     this.sources = {};
+    this.metamodels = {};
 
     this.sourceMap = {};
     this.mergeMap = {};
@@ -759,6 +777,17 @@ export class Parser {
     this.isManifestBuilded = false;
   }
 
+  registerAfterLoadedCallback(name, func) {
+    if (typeof func === 'function') {
+      this.afterLoadedCallbacks.push({
+        name: name,
+        func: func
+      });
+    } else {
+      globalLogger.log(`Функция ${name} переданная для регистрации как callback после загрущки не является функцией и не может быть зарегистрирована`, LOG_TAG, 'warn');
+    }
+  }
+
   startLoad() {
     this.onStartReload && this.onStartReload(parser);
   }
@@ -766,6 +795,13 @@ export class Parser {
   stopLoad() {
     this.build();
     this.onReloaded && this.onReloaded(this);
+    this.afterLoadedCallbacks.forEach(cb => {
+      try {
+        cb.func();
+      } catch (err) {
+        globalLogger.log(`Ошибка при вызове afterLoadedCallback ${cb.name}: ${err?.stack}`, LOG_TAG, 'warn');
+      }
+    });
   }
 
   checkAwaitedPackages() {
