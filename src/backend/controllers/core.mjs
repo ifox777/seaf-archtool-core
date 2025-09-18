@@ -80,7 +80,7 @@ export default (app) => {
         const query = (request.query.length === 36) && queries.QUERIES[request.query]
             ? `(${queries.makeQuery(queries.QUERIES[request.query], request.params)})`
             : request.query;
-        logger.log(`Call jsonata query - makeJSONataQueryResponse with params: query - ${query}, res - ${res}, params - ${request.params}, roleId - ${req.userProfile?.roleId}`, LOG_TAG, 'info');
+        logger.log(`Call jsonata query - makeJSONataQueryResponse with params: query - ${JSON.stringify(query)}, res - ${res}, params - ${JSON.stringify(request.params)}, roleId - ${req.userProfile?.roleId}`, LOG_TAG, 'info');
         await jsonata.makeJSONataQueryResponse(app, query, res, request.params, request.subject, req.userProfile?.roleId);
         const jsonLog = JSON.stringify({
             userName: req.userProfile?.userName,

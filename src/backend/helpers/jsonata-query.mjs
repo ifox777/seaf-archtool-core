@@ -41,10 +41,10 @@ export async function makeJSONataQueryResponse(app, query, res, params, subject,
   let key;
   if (isRolesMode()) {
     key = { query, params, subject, roleId };
-    logger.log(`makeJSONataQueryResponse - isRolemode is true, key is ${key}`, LOG_TAG, 'info');
+    logger.log(`makeJSONataQueryResponse - isRolemode is true, key is ${JSON.stringify(key)}`, LOG_TAG, 'info');
   } else {
     key = { query, params, subject };
-    logger.log(`makeJSONataQueryResponse - isRolemode is false, key is ${key}`, LOG_TAG, 'info');
+    logger.log(`makeJSONataQueryResponse - isRolemode is false, key is ${JSON.stringify(key)}`, LOG_TAG, 'info');
   }
   logger.log(`cache.pullFromCache - app.storage.hash is ${app.storage.hash}, key is ${JSON.stringify(key)}`, LOG_TAG, 'info');
   return await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async () => {
@@ -52,10 +52,10 @@ export async function makeJSONataQueryResponse(app, query, res, params, subject,
     if (isRolesMode()) {
       context = app.storage.manifests[roleId];
       storeManager.resetCustomFunctions(context);
-      logger.log(`cache.pullFromCache isRoleMode() true - context is ${context}`, LOG_TAG, 'info');
+      logger.log(`cache.pullFromCache isRoleMode() true - context is ${JSON.stringify(context)}`, LOG_TAG, 'info');
     } else {
       context = app.storage.manifest;
-      logger.log(`cache.pullFromCache isRoleMode() false - context is ${context}`, LOG_TAG, 'info');
+      logger.log(`cache.pullFromCache isRoleMode() false - context is ${JSON.stringify(context)}`, LOG_TAG, 'info');
     }
     return await datasets(app).parseSource(
       context,

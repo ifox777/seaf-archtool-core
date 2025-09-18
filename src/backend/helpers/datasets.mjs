@@ -82,7 +82,7 @@ export default function(app, roleId) {
 						return await this.parentParseSource(context, data, subject, params, baseURI);
 					});
 				} else {
-					logger.log(`call parseSource - context: ${context}, data: ${data}, subject: ${subject}, params: ${params}, baseURI: ${baseURI}`, 'datasets', 'info');
+					logger.log(`call parseSource - context: ${JSON.stringify(context)}, data: ${JSON.stringify(data)}, subject: ${JSON.stringify(subject)}, params: ${JSON.stringify(params )}, baseURI: ${baseURI}`, 'datasets', 'info');
 					return await this.parentParseSource(context, data, subject, params, baseURI);
 				}
 			}
