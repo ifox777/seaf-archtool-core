@@ -40,6 +40,14 @@ class PackageError extends Error {
   }
 }
 
+class SyntaxError extends Error {
+  constructor(uri, message) {
+    super(message);
+    this.name = 'syntax';
+    this.uri = uri;
+  }
+}
+
 class SourceItem {
   constructor({ owner, uri, data }) {
     this.uri = uri;
@@ -54,7 +62,12 @@ class SourceItem {
 }
 
 export class Parser {
-  constructor() {
+  constructor(options = {}) {
+    const {
+      strictMode = false
+    } = options;
+    
+    this.strictMode = strictMode;
     this.parserVersion = 'v3';
 
     this.rootImports = [];
@@ -130,7 +143,7 @@ export class Parser {
       ? this.onPullSource(uri,  baseURI ?? '/', this)
       : this.cache.request(uri, '/');
 
-    return new Promise((res) => {
+    return new Promise((res, rej) => {
       request
         .then((response) => {
           let data;
@@ -147,10 +160,19 @@ export class Parser {
             validateManifestData(data);
             res(data);
           } else {
-            throw new SyntaxError('Файл пустой или содержит ошибку в манифесте');
+            throw new SyntaxError(sourceUri, 'Файл пустой или содержит ошибку в манифесте');
           }
         })
         .catch((err) => {
+
+          if(this.strictMode) {
+            // todo: систематизировать ошибки в парсере [ERA-1330]
+            const error = err instanceof SyntaxError || err instanceof PackageError || err.response
+              ? err 
+              : new SyntaxError(sourceUri, 'Файл пустой или содержит ошибку в манифесте');
+            rej(error);
+          }
+
           this.isManifestBuilded
             ? this.errors[sourceUri] = err
             : this.registerError(err, sourceUri);
@@ -197,6 +219,9 @@ export class Parser {
           });
         });
       })
+      .catch((err) => {
+        root.rej(err);
+      })
       .finally(() => {
         root.isRootImport = false;
 
@@ -227,6 +252,7 @@ export class Parser {
       Object.assign(this.sources, sources);
       this.rootImports.push(uri);
     } catch (e) {
+      if(this.strictMode) throw e;
       this.registerError(e, e?.uri || uri);
     }
   };

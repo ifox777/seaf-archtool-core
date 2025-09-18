@@ -34,5 +34,11 @@ export default function generateDatasetErrorDesc(id, error) {
     if (error.token) {
         output += `\nОшибочный токен: ${error.token}.`;
     }
+    if (error?.response?.data) {
+        output += `\n${error?.response?.data}.`;
+    }
+    if (error?.uri) {
+        output += `\n${error?.uri}.`;
+    }
     return output;
 }
