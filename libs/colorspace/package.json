@@ -28,10 +28,5 @@
   "dependencies": {
     "color": "5.0.2",
     "text-hex": "1.0.x"
-  },
-  "devDependencies": {
-    "assume": "2.1.x",
-    "mocha": "5.2.x",
-    "pre-commit": "1.2.x"
   }
 }
