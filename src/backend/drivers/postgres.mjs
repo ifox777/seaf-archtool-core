@@ -83,7 +83,7 @@ export class PostgresCacheDriver {
     await this.pool.query(query, [key + '%']);
   }
 
-  async clearLikeAndNot(key, notKey) {
+  async retainClear(key, notKey) {
     const query = `DELETE FROM ${this.tableName} WHERE id LIKE $1 and not id LIKE $2`;
     await this.pool.query(query, [key + '%', notKey + '%']);
   }

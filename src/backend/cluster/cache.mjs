@@ -131,8 +131,8 @@ export class ClusterCache {
     async clearCache(hash) {
         try {
           if (cacheDriver instanceof PostgresCacheDriver) {
-            await cacheDriver.clearLikeAndNot(CLUSTER_MANIFEST, CLUSTER_MANIFEST + hash);
-            await cacheDriver.clearLikeAndNot(CLUSTER_CACHE_PREFIX, CLUSTER_CACHE_PREFIX + hash);
+            await cacheDriver.retainClear(CLUSTER_MANIFEST, CLUSTER_MANIFEST + hash);
+            await cacheDriver.retainClear(CLUSTER_CACHE_PREFIX, CLUSTER_CACHE_PREFIX + hash);
           } else {
             let cursor = 0;
             do {
