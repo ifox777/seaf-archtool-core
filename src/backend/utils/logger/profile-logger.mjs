@@ -21,6 +21,10 @@
 */
 
 import { createLogger, format, transports } from 'winston';
+import colorspace from 'colorspace';
+
+//TODO выпилить вместе со временным импортом, когда colorspace или winston подтянуться по color без уязвимостей
+await colorspace.initColor();
 
 const loggingLevels = {
 	levels: {

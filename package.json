@@ -42,6 +42,7 @@
     "babel-plugin-prismjs": "2.1.0",
     "babel-runtime": "6.26.0",
     "compression": "1.8.1",
+    "colorspace": "file:./libs/colorspace",
     "core-js": "3.26.1",
     "cors": "2.8.5",
     "dateformat": "3.0.3",
@@ -131,7 +132,7 @@
   },
   "overrides": {
     "cacheable-request": "13.0.8",
-    "color": "5.0.2",
+    "colorspace": "file:./libs/colorspace",
     "cross-spawn": "7.0.6",
     "markdown-it": "14.1.0",
     "nth-check": "2.1.1",
