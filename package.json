@@ -61,6 +61,7 @@
     "object-hash": "3.0.0",
     "oidc-client-ts": "2.4.0",
     "openapi-ui": "1.0.4",
+    "pg": "8.16.3",
     "prismjs": "1.30.0",
     "redis": "4.6.10",
     "semver": "7.7.1",

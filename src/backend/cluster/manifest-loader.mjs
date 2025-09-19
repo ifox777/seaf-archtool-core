@@ -18,11 +18,11 @@
 
   Contributors:
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
-      Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2024, 2025
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 */
 
-import redis from '../drivers/redis.mjs';
+import { ClusterCache } from './cache.mjs';
 import storeManager from '../storage/manager.mjs';
 import { logger } from '../utils/logger/index.mjs';
 import { parentPort } from 'node:worker_threads';
@@ -31,7 +31,6 @@ import { CLUSTER_MANIFEST } from './constants.mjs';
 const LOG_TAG = 'manifest_loader';
 
 logger.log(`Manifest loader process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
-const redisClient = await redis();
 
 storeManager.reloadManifest(null).then(async(result) => {
     logger.log('Loading manifest in manifest loader is finished', LOG_TAG, 'info');
@@ -40,8 +39,9 @@ storeManager.reloadManifest(null).then(async(result) => {
     await storeManager.applyManifest(app, result, true, true);
     logger.log('Manifest loader successfully applied manifest', LOG_TAG, 'verbose');
     app.storage.parser = app.storage.parser.getSourceData();
-    await redisClient.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
-    logger.log(`Manifest loader successfully set manifest to redis: ${app.storage.hash}`, LOG_TAG, 'verbose');
+    const cacheDriver = await (new ClusterCache()).getClusterCache();
+    await cacheDriver.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
+    logger.log(`Manifest loader successfully set manifest to cache: ${app.storage.hash}`, LOG_TAG, 'verbose');
     parentPort.postMessage({ manifestHash: app.storage.hash });
     process.exit(0);
 }).catch((error) => {

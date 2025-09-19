@@ -33,6 +33,7 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 */
 
 import prototype from '../../global/manifest/services/cache.mjs';
@@ -45,6 +46,7 @@ import path from 'path';
 import fs from 'fs';
 import md5 from 'md5';
 import createRedisClient from '../drivers/redis.mjs';
+import createPostgresClient from '../drivers/postgres.mjs';
 import { performance } from 'node:perf_hooks';
 
 const LOG_TAG = 'manifest-cache';
@@ -55,6 +57,7 @@ const __dirname = path.dirname(__filename);
 const cacheMode = (process.env.VUE_APP_DOCHUB_DATALAKE_CACHE || 'none').toLocaleLowerCase();
 
 const redisClient = cacheMode === 'redis' ? await createRedisClient() : null;
+const pgClient = cacheMode === 'postgres' ? await createPostgresClient() : null;
 
 export function loadFromAssets(filename) {
     const source = path.resolve(__dirname, '../../assets/' + filename);
@@ -98,6 +101,10 @@ export default Object.assign(prototype, {
             keys.map((key) => redisClient.del(key));
             await this.clearMemoryCache();
             break;
+        case 'postgres':
+          await pgClient.clear(`SEAF.cache.${prefix || ''}`);
+          await this.clearMemoryCache();
+          break;
         default: {
           const cacheDir = path.resolve(__dirname, '../../../', cacheMode);
           fs.readdir(cacheDir, (err, files) => {
@@ -150,6 +157,23 @@ export default Object.assign(prototype, {
 
             const md5Key = `SEAF.cache.${prefix || 'unknown'}.${md5(key)}`;
 
+            let pullWithDriver = async function(cache, driver) {
+              result = memoryCache[md5Key]?.deref();
+              if (!result) {
+                result = await driver.get(md5Key);
+                if (result) {
+                  result = cache.cacheToObject(result)?.value;
+                } else {
+                  const startTime = performance.now();
+                  result = await resolve();
+                  logger.log(`${key} \n Time: ${performance.now() - startTime}ms`, LOG_TAG, 'debug');
+                  await driver.set(md5Key, cache.objectToCache({value: result}));
+                }
+                // eslint-disable-next-line no-undef
+                memoryCache[md5Key] = result && typeof result === 'object' ? new WeakRef(result) : null;
+              }
+            };
+
             switch (cacheMode) {
               case 'none':
                 result = resolve && await resolve() || undefined;
@@ -159,20 +183,10 @@ export default Object.assign(prototype, {
                   || (resolve && (memoryCache[md5Key] = await resolve()));
                 break;
               case 'redis':
-                  result = memoryCache[md5Key]?.deref();
-                  if (!result) {
-                      result = await redisClient.get(md5Key);
-                      if (result) {
-                          result = this.cacheToObject(result)?.value;
-                      } else {
-                          const startTime = performance.now();
-                          result = await resolve();
-                          logger.log(`${key} \n Time: ${performance.now() - startTime}ms`, LOG_TAG, 'debug');
-                          await redisClient.set(md5Key, this.objectToCache({value: result}));
-                      }
-                      // eslint-disable-next-line no-undef
-                      memoryCache[md5Key] = result && typeof result === 'object' ? new WeakRef(result) : null;
-                  }
+                await pullWithDriver(this, redisClient);
+                break;
+              case 'postgres':
+                await pullWithDriver(this, pgClient);
                 break;
               default: {
                 const hash = md5(key);
