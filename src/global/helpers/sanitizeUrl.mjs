@@ -26,7 +26,7 @@ export default function sanitizeUrl(input) {
         return false;
     }
 
-    const processedInput = decodeURI(input.trim()).replace(/[^a-zA-Zа-яА-Я0-9\-._~:/?#[\]@!$&'()*+,;=%]/g, '');
+    const processedInput = decodeURI(input.trim()).replace(/[^a-zA-Zа-яА-Я0-9\-._~:/?#[\]@!$&'()*+,;=% ]/g, '');
 
     const url = new URL(processedInput);
         
