@@ -169,6 +169,6 @@
 
 <style scoped>
 .dochub-object >>> .v-window {
-  overflow: auto;
+  overflow: visible;
 }
 </style>

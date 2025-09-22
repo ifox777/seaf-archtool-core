@@ -23,10 +23,12 @@
 
 <template>
   <div class="scroll-container">
-    <div ref="content" class="content">
-      <slot />
+    <div ref="content" class="content" v-on:scroll="onScroll">
+      <div ref="content-body">
+        <slot />
+      </div>
     </div>
-    <div class="scroll-bar" v-on:scroll="onScroll">
+    <div ref="scroll-bar" class="scroll-bar" v-on:scroll="onScroll">
       <div ref="content-shadow" class="content-shadow" />
     </div>
   </div>
@@ -34,20 +36,34 @@
 
 <script>
   export default {
-    mounted() {
-      this.resize();
+    data() {
+      return {
+        observer: new ResizeObserver((entries) => {
+          for(let i = 0; i < entries.length; i++) {
+            const contentShadow = this.$refs['content-shadow'];
+
+            if(contentShadow instanceof HTMLElement) {
+              const { scrollWidth } = entries[i].target;
+              contentShadow.style.width = `${scrollWidth}px`;
+            }
+          }
+        })
+      };
     },
-    updated() {
-      this.resize();
+    mounted() {
+      this.observer.observe(this.$refs['content-body']);
     },
     methods: {
       onScroll(e) {
-        this.$refs.content.scrollLeft = e.target.scrollLeft;
-      },
-      resize() {
-        const { scrollWidth } = this.$refs.content;
-        const contentShadow = this.$refs['content-shadow'];
-        contentShadow.style.width = `${scrollWidth}px`;
+        const { scrollLeft } = e.target;
+
+        const element = e.target === this.$refs.content
+          ? this.$refs['scroll-bar']
+          : this.$refs.content;
+        
+        if(element.scrollLeft !== scrollLeft) {
+          element.scrollLeft = e.target.scrollLeft;
+        }
       }
     }
   };
@@ -59,12 +75,13 @@
 }
 
 .scroll-bar {
+  padding-top: 4px;
   width: content;
   overflow: auto;
 
   position: sticky;
   bottom: 2px;
-  z-index: 8;
+  z-index: 10;
 }
 
 .content-shadow {

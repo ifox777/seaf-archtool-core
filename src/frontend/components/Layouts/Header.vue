@@ -36,6 +36,7 @@
 
 <template>
   <v-app-bar
+    app
     clipped-left
     color="#00755D"
     dark
@@ -66,12 +67,12 @@
           <!-- Подключаем новый компонент отображения профиля -->
           <component
             v-bind:is="
-            authenticated
-              ? 'InitialAvatar'
-              : 'AccountIcon'
-          "
+              authenticated
+                ? 'InitialAvatar'
+                : 'AccountIcon'
+            "
             v-bind:user="currentUser"
-            v-on:click="loginout"/>
+            v-on:click="loginout" />
         </v-toolbar-title>
         <v-spacer />
         <v-btn v-if="isCriticalError" icon title="Есть критические ошибки!" v-on:click="gotoProblems">

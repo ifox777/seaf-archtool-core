@@ -36,8 +36,10 @@
   <v-app
     id="keep"
     class="app"
+    clipped-left
     v-bind:class="{'no-select-text': isDrawerResize}">
-    <header-component class="app-header" v-on:handleDrawer="handleDrawer" />
+    <header-component v-on:handleDrawer="handleDrawer" />
+
     <v-navigation-drawer
       ref="drawer"
       v-model="drawer"
@@ -49,11 +51,14 @@
       style="z-index: 999">
       <menu-component />
     </v-navigation-drawer>
+
     <plugin-init v-if="isNotInited" />
+
     <v-main v-else class="router-view scroll-bar">
       <problems v-if="isCriticalError" />
       <router-view v-else />
     </v-main>
+
     <template v-if="isLoading">
       <div class="loading-splash" />
       <v-progress-circular
@@ -155,14 +160,29 @@
 @import '~vuetify/dist/vuetify.min.css';
 @import '~swagger-ui/dist/swagger-ui.css';
 
-.app > .v-application--wrap {
+.app {
   height: 100vh;
-  display: flex !important;
-  flex-direction: column;
 }
 
-.app-header.v-toolbar {
-  flex-grow: 0;
+.v-main__wrap {
+  overflow: auto;
+  max-height: 100%;
+}
+
+.v-main__wrap::-webkit-scrollbar-track {
+  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+  background-color: #F5F5F5;
+}
+.v-main__wrap::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+  background-color: #F5F5F5;
+}
+.v-main__wrap::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, .3);
+  background-color: rgba(0, 117, 94, 0.75);
 }
 
 .swagger-ui {
@@ -170,8 +190,7 @@
 }
 
 .router-view {
-  overflow: auto;
-  flex-shrink: 1 !important;
+  max-height: 100%;
 }
 
 .router-view > div > div {
