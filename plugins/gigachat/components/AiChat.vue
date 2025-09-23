@@ -283,30 +283,69 @@
           console.log('Получены подключенные агенты:', agents);
           const agentKeys = new Set(agents.map((v) => v.type));
           this.toggles = Object.entries(this.profile.scenarios)
-            .filter(([, scenario]) => agentKeys.has(scenario.type))
-            .map(([key, scenario]) => ({
-              key,
-              label: scenario.title,
-              active: false,
-              systemPrompt: scenario.system_prompt || this.profile.system_prompt,
-              source: scenario.source,
-              origin: scenario.origin,
-              type: scenario.type,
-              query: scenario.query,
-              tools: scenario.tools,
-              supervisor: scenario.supervisor,
-              agents: scenario.agents,
-              model: scenario.model,
-              allowFileUpload: scenario.allowFileUpload || false,
-              profanityCheck: scenario.profanity_check,
-              temperature: scenario.temperature,
-              topP: scenario.top_p,
-              maxTokens: scenario.max_tokens,
-              n: scenario.n,
-              repetitionPenalty: scenario.repetition_penalty,
-              sessionId: null,
-              messagesList: null
-            }));
+            .filter(([key, scenario]) => {
+              // Для predefined сценариев проверяем особым образом
+              if (key === 'predefined') {
+                return agentKeys.has('predefined');
+              }
+              return agentKeys.has(scenario.type);
+            })
+            .map(([key, scenario]) => {
+              // Для predefined агентов создаем отдельные тогглы для каждого агента
+              if (key === 'predefined') {
+                return Object.entries(scenario).map(([agentKey, agentName]) => ({
+                  key: agentKey,
+                  label: agentName, // Название тоггла из значения
+                  active: false,
+                  systemPrompt: scenario.system_prompt || this.profile.system_prompt,
+                  source: scenario.source,
+                  origin: scenario.origin,
+                  type: 'predefined',
+                  query: scenario.query,
+                  tools: scenario.tools,
+                  supervisor: scenario.supervisor,
+                  agents: scenario.agents,
+                  model: scenario.model,
+                  allowFileUpload: scenario.allowFileUpload || false,
+                  profanityCheck: scenario.profanity_check,
+                  temperature: scenario.temperature,
+                  topP: scenario.top_p,
+                  maxTokens: scenario.max_tokens,
+                  n: scenario.n,
+                  repetitionPenalty: scenario.repetition_penalty,
+                  predefinedAgents: { [agentKey]: agentName }, // Один агент на тоггл
+                  sessionId: null,
+                  messagesList: null
+                }));
+              }
+              
+              // Для обычных сценариев
+              return [{
+                key,
+                label: scenario.title,
+                active: false,
+                systemPrompt: scenario.system_prompt || this.profile.system_prompt,
+                source: scenario.source,
+                origin: scenario.origin,
+                type: scenario.type,
+                query: scenario.query,
+                tools: scenario.tools,
+                supervisor: scenario.supervisor,
+                agents: scenario.agents,
+                model: scenario.model,
+                allowFileUpload: scenario.allowFileUpload || false,
+                profanityCheck: scenario.profanity_check,
+                temperature: scenario.temperature,
+                topP: scenario.top_p,
+                maxTokens: scenario.max_tokens,
+                n: scenario.n,
+                repetitionPenalty: scenario.repetition_penalty,
+                predefinedAgents: null,
+                sessionId: null,
+                messagesList: null
+              }];
+            })
+            .flat(); // Flatten массив тогглов
         } catch (error) {
           console.error('Ошибка при инициализации списка агентов:', error);
         }
@@ -574,6 +613,11 @@
         // Для react-агента добавляем инструменты и те же параметры
         if (activeToggle.type === 'react' && Array.isArray(activeToggle.tools)) {
           agentConfig.tools = activeToggle.tools;
+        }
+        
+        // Для predefined-агента добавляем предопределённых агентов
+        if (activeToggle.type === 'predefined' && activeToggle.predefinedAgents) {
+          agentConfig.predefinedAgents = activeToggle.predefinedAgents;
         }
         activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig, activeToggle.sessionId);
         this.saveToStorage(activeToggle);

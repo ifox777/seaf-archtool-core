@@ -22,5 +22,6 @@
 
 import {SimpleAgentConfig} from "@global/gigachat/agent/type/SimpleAgentConfig";
 import {ReactAgentConfig} from "@global/gigachat/agent/type/ReactAgentConfig";
+import {PredefinedAgentConfig} from "@global/gigachat/agent/type/PredefinedAgentConfig";
 
-export type AgentConfig = SimpleAgentConfig | ReactAgentConfig; // объединяем конфиги simple/react
+export type AgentConfig = SimpleAgentConfig | ReactAgentConfig | PredefinedAgentConfig; // объединяем конфиги simple/react/predefined

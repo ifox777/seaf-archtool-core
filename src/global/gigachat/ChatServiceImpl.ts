@@ -25,6 +25,7 @@ import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageRepository';
 import {AiAgent} from '@global/gigachat/agent/AiAgent';
 import {SimpleChatAgent} from '@global/gigachat/agent/SimpleChatAgent';
+import {PredefinedChatAgent} from '@global/gigachat/agent/PredefinedChatAgent';
 import logger from '@global/logger/logger.mjs';
 import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
 import {AgentEntry} from '@global/gigachat/agent/type/AgentEntry';
@@ -52,10 +53,14 @@ export class ChatServiceImpl implements ChatService {
     this.filesService = filesService || new GigaChatFilesServiceImpl(gigachatOptions);
     this.enabledAgents = enabledAgents ? new Set(enabledAgents) : undefined;
     this.chatAgentsMap = new Map([
-      ['simple', new SimpleChatAgent(sessionManager, gigachatOptions, this.filesService)]
+      ['simple', new SimpleChatAgent(sessionManager, gigachatOptions, this.filesService)],
+      ['predefined', new PredefinedChatAgent(sessionManager)]
     ]);
     if (this.enabledAgents && !this.enabledAgents.has('simple')) {
       this.chatAgentsMap.delete('simple');
+    }
+    if (this.enabledAgents && !this.enabledAgents.has('predefined')) {
+      this.chatAgentsMap.delete('predefined');
     }
   }
 

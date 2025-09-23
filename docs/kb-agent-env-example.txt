@@ -1,0 +1,45 @@
+# Пример файла переменных окружения для KB агента
+
+# GigaChat credentials (обязательно)
+VUE_APP_GIGACHAT_CREDENTIAL=your_gigachat_credential_here
+VUE_APP_GIGACHAT_DEFAULT_MODEL=GigaChat
+
+# RAG API сервис (по умолчанию localhost:8000)
+RAG_API_BASE_URL=http://localhost:8000
+RAG_API_TIMEOUT=60000
+
+# Путь к внешнему файлу конфигурации KB агента (необязательно)
+# Если не указан, используется встроенная конфигурация
+
+# ВАЖНО: Относительные пути резолвятся от process.cwd() в runtime!
+# Это означает:
+# - В разработке: process.cwd() = корень проекта
+# - В продакшене: process.cwd() = папка запуска приложения
+
+# Примеры для разных окружений:
+
+# 1. Разработка (от корня проекта)
+KB_AGENT_CONFIG_PATH=./configs/kb-agent-prompts.yaml
+
+# 2. Docker контейнер (абсолютный путь)
+# KB_AGENT_CONFIG_PATH=/app/configs/kb-agent-prompts.yaml
+
+# 3. Продакшен сервер (абсолютный путь)
+# KB_AGENT_CONFIG_PATH=/opt/dochub/configs/kb-agent-prompts.yaml
+
+# 4. Относительно папки запуска
+# KB_AGENT_CONFIG_PATH=configs/kb-agent-prompts.yaml
+
+# Настройки KB агента (опционально)
+KB_AGENT_TEMPERATURE=0.1
+KB_AGENT_MAX_TOKENS=2000
+KB_AGENT_MODEL=GigaChat
+
+# Настройки RAG поиска
+RAG_SIMILARITY_THRESHOLD=0.7
+RAG_MAX_RESULTS=5
+RAG_TEXT_WEIGHT=0.3
+RAG_VECTOR_WEIGHT=0.7
+
+# Конфигурация истории чата
+CHAT_HISTORY_MAX_MESSAGES=10

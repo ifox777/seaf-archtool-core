@@ -20,4 +20,4 @@
       Alexander Romashin, Sber - 2025
 */
 
-export type AgentType = "simple" | "react";
+export type AgentType = "simple" | "react" | "predefined";

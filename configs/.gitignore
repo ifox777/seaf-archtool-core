@@ -1,0 +1,12 @@
+# Игнорируем кастомизированные конфигурации
+*-custom.yaml
+*-production.yaml
+*-local.yaml
+
+# Игнорируем резервные копии
+*.backup.*
+*.bak
+
+# Оставляем только примеры
+!README.md
+!kb-agent-prompts.yaml

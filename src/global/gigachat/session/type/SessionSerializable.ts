@@ -31,4 +31,7 @@ export type SessionSerializable = {
   messages: SessionMessage[];
   created: number;
   lastAccess:  number;
+  // Для predefined агентов
+  predefinedAgentInstance?: any;
+  selectedPredefinedAgent?: string;
 }
