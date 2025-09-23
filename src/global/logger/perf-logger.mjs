@@ -20,8 +20,6 @@
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
-const PERFORMANCE_LOGGER_LEVEL = 'debug';
-
 export class PerformanceLogger {
     constructor(logger, recorder) {
         this.logger = logger;
@@ -62,16 +60,17 @@ class CommonLogger {
         this.stats.startMemory = this.getMemory();
     }
     
-    setEnd(message, tag) {
+    setEnd() {
         this.stats.endTime = this.getTimeStamp();
         this.stats.endMemory = this.getMemory();
-        if (message) {
-            this.logger.groupCollapsed(message, tag, PERFORMANCE_LOGGER_LEVEL);
-            this.logger.log(`Execution time: ${(this.stats.endTime - this.stats.startTime).toFixed(2)} ms`, tag, PERFORMANCE_LOGGER_LEVEL);
-            this.logger.log(`Heap usage change: ${((this.stats.endMemory - this.stats.startMemory) / 1024).toFixed(2)} KB`, tag, PERFORMANCE_LOGGER_LEVEL);
-            this.logger.log(`Current heap usage: ${((this.stats.endMemory / 1024 / 1024).toFixed(2))} MB`, tag, PERFORMANCE_LOGGER_LEVEL);
-            this.logger.groupEnd();
-        }
+    }
+
+    statAsText() {
+        return [
+            {title: 'Execution time:', obj: `${(this.stats.endTime - this.stats.startTime).toFixed(2)} ms`},
+            {title: 'Heap usage change:', obj: `${((this.stats.endMemory - this.stats.startMemory) / 1024).toFixed(2)} KB`},
+            {title: 'Current heap usage:', obj: `${((this.stats.endMemory / 1024 / 1024).toFixed(2))} MB`}
+        ];
     }
 }
 
@@ -82,7 +81,12 @@ class RequestLogger extends CommonLogger {
     }
 
     setEnd() {
-        super.setEnd(`URI: ${this.uri}`, 'request-perf');
+        super.setEnd();
+        this.logger.debug('request-perf', () => [
+            `URI: ${this.uri}`,
+            ...super.statAsText()
+            ]
+        );
     }
 }
 
@@ -96,7 +100,12 @@ class JsonataLogger extends CommonLogger {
 
     setEnd(result) {
         super.setEnd();
-        this.logger.traceJsonataFunction(this.functionId, this.stats, this.params, result);
+        this.logger.debug('jsonata-perf', () => [
+            `JSONata function: ${this.functionId}`,
+            this.params ? {title: 'Parameters:', obj: this.params} : undefined,
+            result ? {title: 'Result:', obj: result} : undefined,
+            ...super.statAsText()
+        ]);
         this.recorder?.reportJsonata(this.functionId, this.stats.endTime - this.stats.startTime);
     }
 }
@@ -111,11 +120,15 @@ class DatasetLogger extends CommonLogger {
     setStart() {
         super.setStart();
         this.recorder?.addDataset(this.dataset);
-        this.logger.log(`Dataset ${this.dataset} loading...`, 'datasets-perf', 'debug');
+        this.logger.debug('datasets-perf', () => `Dataset ${this.dataset} loading...`);
     }
 
     setEnd() {
-        super.setEnd(`Dataset ${this.dataset} loaded`, 'datasets-perf');
+        super.setEnd();
+        this.logger.debug('datasets-perf', () => [
+            `Dataset ${this.dataset} loaded`,
+            ...super.statAsText()
+        ]);
         this.recorder?.removeDataset(this.dataset);
     }
 }
