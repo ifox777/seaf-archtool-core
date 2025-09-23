@@ -155,10 +155,15 @@ export class SimpleChatAgent implements AiAgent {
     let totalTokens = 0;
     let responseTokens = 0;
     let lastChunkWithTokens = null;
+    let fullResponse = ''; // Накапливаем полный ответ
     
     for await (const chunk of this.gigachat.stream(streamConfig)) {
       const content = chunk?.choices[0].delta.content;
-      session.messages.push({type: 'ai', content});
+      
+      // Накапливаем полный ответ вместо добавления каждого чанка как отдельное сообщение
+      if (content) {
+        fullResponse += content;
+      }
       
       // Считаем токены из ответа (если доступно)
       if (chunk && 'usage' in chunk && chunk.usage) {
@@ -175,6 +180,12 @@ export class SimpleChatAgent implements AiAgent {
       } : undefined;
       
       yield {content, tokens};
+    }
+    
+    // После завершения стрима добавляем полный ответ в сессию как одно сообщение
+    if (fullResponse) {
+      session.messages.push({type: 'ai', content: fullResponse});
+      await this.sessionManager.update(session);
     }
     
     // Если токены были получены, отправляем их в последнем chunk'е

@@ -747,12 +747,17 @@
           // Инициализируем агента
           const sessionId = await this.initializeAgent(docId, scenarioId, agentParams);
           
-          // Обрабатываем каждую строку таблицы
+          // Обрабатываем каждую строку таблицы последовательно
           const rows = Object.entries(this.tableData);
           let processedCount = 0;
           
-          for (const [rowId, rowData] of rows) {
+          console.log(`Начинаем обработку ${rows.length} строк с агентом в сессии ${sessionId}`);
+          
+          for (let i = 0; i < rows.length; i++) {
+            const [rowId, rowData] = rows[i];
             try {
+              console.log(`Обрабатываем строку ${i + 1}/${rows.length}: ${rowId}`);
+              
               // Формируем запрос с подстановками
               let formattedRequest = request;
               input_headers.forEach(inputHeader => {
@@ -763,8 +768,12 @@
                 );
               });
 
-              // Отправляем запрос агенту
+              console.log(`Отправляем запрос агенту для строки ${rowId}: ${formattedRequest}`);
+              
+              // Отправляем запрос агенту и ждем полного ответа
               const response = await this.sendMessageToAgent(sessionId, formattedRequest);
+              
+              console.log(`Получен ответ для строки ${rowId}: ${response}`);
               
               // Если ответ не "None", записываем в ячейку
               if (response && response.trim() !== 'None') {
@@ -777,6 +786,9 @@
                 
                 this.$set(this.tableData[rowId], headerID, cleanResponse);
                 processedCount++;
+                console.log(`Записан результат в строку ${rowId}: ${cleanResponse}`);
+              } else {
+                console.log(`Пропускаем строку ${rowId}, ответ пустой или "None"`);
               }
             } catch (error) {
               console.error(`Ошибка при обработке строки ${rowId}:`, error);
@@ -861,20 +873,29 @@
       async sendMessageToAgent(sessionId, message) {
         let responseChunks = [];
         
-        const stream = this.chatService.message(message, sessionId);
-        for await (const chunk of stream) {
-          if (chunk.content) {
-            responseChunks.push(chunk.content);
+        console.log(`Отправляем сообщение в сессию ${sessionId}: ${message}`);
+        
+        try {
+          const stream = this.chatService.message(message, sessionId);
+          
+          for await (const chunk of stream) {
+            console.log(`Получен чанк:`, chunk);
+            if (chunk.content) {
+              responseChunks.push(chunk.content);
+            }
           }
+          
+          // Собираем все чанки
+          const fullResponse = responseChunks.join('').trim();
+          
+          console.log(`Полный ответ от агента: "${fullResponse}"`);
+          
+          return fullResponse;
+          
+        } catch (error) {
+          console.error(`Ошибка при отправке сообщения агенту:`, error);
+          throw error;
         }
-        
-        // Собираем все чанки и убираем лишние пробелы
-        const fullResponse = responseChunks
-          .join('')  // Соединяем все чанки
-          .trim()    // Убираем пробелы в начале и конце
-          .replace(/\s+/g, ''); // Убираем все пробелы внутри строки
-        
-        return fullResponse;
       }
     }
   };
@@ -907,3 +928,4 @@
   margin: 0;
 }
 </style>
+
