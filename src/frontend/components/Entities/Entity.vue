@@ -59,7 +59,7 @@
 
   import { uploadDocument } from './EntityUpload';
   import {startPageEvent} from '@front/clickstream/pageEvent.ts';
-  import {logComponentTree} from '@front/helpers/logger.ts';
+  import {logComponentTree} from '@front/logger/loggerExtension';
 
   export default {
     name: 'Entity',

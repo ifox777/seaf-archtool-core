@@ -38,13 +38,12 @@ import addFormats from 'ajv-formats';
 import source from '../datasets/source.mjs';
 import { BaseEntities } from '../../global/entities/entities.mjs';
 import { PerformanceLogger } from '../logger/perf-logger.mjs';
-import logger from '../../global/logger/logger.mjs';
 import manifestParser from '../manifest/parser3/index.mjs';
-
-// import ajv_localize from 'ajv-i18n/localize/ru';
-// const ajv_localize = require('ajv-i18n/localize/ru');
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'jsonata-driver';
+const logger = getLoggerWithTag(LOG_TAG);
+const loggerWithoutTag = getLogger();
 
 // Расширенные функции JSONata
 function wcard(id, template) {
@@ -94,8 +93,25 @@ function mergeDeep(sources) {
     return mergeDeep({}, sources);
 }
 
+let jsonValidatorLog = getLoggerWithTag('jsonValidator');
 function jsonSchema(schema) {
-    const rules = new ajv({ allErrors: true, unicodeRegExp: false, allowUnionTypes: true, verbose: true });
+    const rules = new ajv(
+        { allErrors: true,
+            unicodeRegExp: false,
+            allowUnionTypes: true,
+            verbose: true,
+            logger: {
+                log: (args) => {
+                    jsonValidatorLog.info(() => JSON.stringify(args));
+                },
+                warn: (args) => {
+                    jsonValidatorLog.verbose(() => JSON.stringify(args));
+                },
+                error: (args) => {
+                    jsonValidatorLog.verbose(() => JSON.stringify(args));
+                }
+            }
+        });
     addFormats(rules);
     rules.addKeyword('$rels');
     const validator = rules.compile(schema);
@@ -242,8 +258,7 @@ function lookup(source, key) {
 }
 
 function log(content, tag) {
-    const message = this.logger.groupCollapsed ? JSON.stringify(content, null, 2) : JSON.stringify(content);
-    this.logger.log(message, tag, 'verbose');
+    loggerWithoutTag.verbose(tag, () => JSON.stringify(content, null, 2));
 }
 
 const coreFunctions = {
@@ -262,20 +277,21 @@ const coreFunctions = {
  */
 export function appendCoreFunctions(name, func) {
     if (coreFunctions[name]) {
-        this.logger.error(`WARN: some add func '${name}' twice, check source code by func name`, LOG_TAG);
+        logger.error(() =>`WARN: some add func '${name}' twice, check source code by func name`);
     }
     coreFunctions[name] = func;
 }
 
 function getDatasetDriver() {
-  this.logger.error('ERROR: Cant get dataset driver from jsonata driver core', LOG_TAG);
+  logger.error(() => 'ERROR: Cant get dataset driver from jsonata driver core');
 }
 
+const PERF_LOG_ENABLE = process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.toLowerCase() === 'on';
 export default {
     // Функция должна возвращать коллекцию пользовательских функций JSONata
     customFunctions: null,
     logger: logger,
-    performanceLogger: new PerformanceLogger(logger),
+    performanceLogger: PERF_LOG_ENABLE ? new PerformanceLogger(loggerWithoutTag) : null,
     getDatasetDriver,
     // Создает объект запроса JSONata
     //  expression - JSONata выражение
@@ -307,11 +323,11 @@ export default {
                         this.core.registerFunction('parsesource', parseSource.bind(this));
                         for (const functionId in coreFunctions) {
                             this.core.registerFunction(functionId, function() {
-                                if (process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.toLowerCase() !== 'on') return coreFunctions[functionId](...arguments);
-                                const logger = performanceLogger?.getJsonataLogger(functionId, arguments);
-                                logger?.setStart();
+                                if (!PERF_LOG_ENABLE) return coreFunctions[functionId](...arguments);
+                                const jsonataPerfLogger = performanceLogger?.getJsonataLogger(functionId, arguments);
+                                jsonataPerfLogger?.setStart();
                                 const output = coreFunctions[functionId](...arguments);
-                                logger?.setEnd(output);
+                                jsonataPerfLogger?.setEnd(output);
                                 return output;
                             });
                         }
@@ -340,7 +356,12 @@ export default {
                         const doStat = (result) => {
                             obj.trace.end = (new Date()).getTime();
                             obj.trace.exposition = this.trace.end - this.trace.start;
-                            this.logger.jsonataTrace(obj, result);
+                            logger.debug(() => [
+                                `JSONata tracer expression (${obj.trace.exposition / 1000} seconds)`,
+                                {title: 'Statistics', obj: obj.trace},
+                                {title: 'Query', obj: obj.expression},
+                                result ? {title: 'Result', obj: result} : null
+                            ]);
                         };
                         this.core.evaluate(context)
                             .then((result) => {
@@ -354,7 +375,11 @@ export default {
                     });
 
                 } catch (e) {
-                    this.logger.jsonataError(e, this.expression);
+                    logger.error(() => [
+                        'JSONata error:',
+                        {title: 'Error', obj: e.message},
+                        {title: 'Expression', obj: this.expression.slice(0, e.position) + '%c' + this.expression.slice(e.position)}
+                    ], e);
                     throw e;
                 }
             }

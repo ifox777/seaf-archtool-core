@@ -21,13 +21,14 @@
 */
 
 import {v4 as uuid4} from 'uuid';
-import logger from '@global/logger/logger.mjs';
 import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageRepository';
 import {SessionConfig} from '@global/gigachat/session/type/SessionConfig';
 import {SessionSerializable} from '@global/gigachat/session/type/SessionSerializable';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const SESSION_EXPIRE_MILLISECONDS = 15 * 60 * 1000;
 const LOGGER_NAME = 'LocalSessionStorage';
+const logger = getLoggerWithTag(LOGGER_NAME);
 
 export class LocalSessionStorageImpl implements SessionStorageRepository {
   private storage = new Map<string, SessionSerializable>();
@@ -43,7 +44,7 @@ export class LocalSessionStorageImpl implements SessionStorageRepository {
       lastAccess: Date.now()
     };
     this.storage.set(session.id, session);
-    logger.log(`Session created: ${session.id}`, LOGGER_NAME, 'debug');
+    logger.debug(() => `Session created: ${session.id}`);
     return session;
   }
 
@@ -52,7 +53,7 @@ export class LocalSessionStorageImpl implements SessionStorageRepository {
     if (session) {
       if (Date.now() - session.lastAccess > SESSION_EXPIRE_MILLISECONDS) {
         this.storage.delete(sessionId);
-        logger.log(`Session removed: ${sessionId}`, LOGGER_NAME, 'debug');
+        logger.debug(() => `Session removed: ${sessionId}`);
         return null;
       }
       session.lastAccess = Date.now();

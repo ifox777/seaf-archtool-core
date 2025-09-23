@@ -3,9 +3,10 @@ import {SessionConfig} from '@global/gigachat/session/type/SessionConfig';
 import {SessionSerializable} from '@global/gigachat/session/type/SessionSerializable';
 import redis from '@back/drivers/redis.mjs';
 import {v4 as uuid4} from 'uuid';
-import logger from '@global/logger/logger.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOGGER_NAME = 'RedisSessionStorage';
+const logger = getLoggerWithTag(LOGGER_NAME);
 const SESSION_KEY_PREFIX = 'gigachat_session_';
 const SESSION_EXPIRE_SECONDS = 15 * 60;
 
@@ -25,7 +26,7 @@ export class RedisSessionStorageImpl implements SessionStorageRepository {
     const key = `${SESSION_KEY_PREFIX}${session.id}`;
     if(!this.redis) this.redis = await redis();
     await this.redis.set(key, JSON.stringify(session), {'EX': SESSION_EXPIRE_SECONDS});
-    logger.log(`Session created: ${session.id}`, LOGGER_NAME, 'debug');
+    logger.debug(() => `Session created: ${session.id}`);
     return session;
   }
 

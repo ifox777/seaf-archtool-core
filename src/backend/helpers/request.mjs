@@ -41,14 +41,17 @@ import yaml from 'yaml';
 import uriTool from './uri.mjs';
 import gitlab from './gitlab.mjs';
 import bitbucket from './bitbucket.mjs';
-import { performanceLogger, logger } from '../utils/logger/index.mjs';
+import { performanceLogger } from '../utils/logger/index.mjs';
 import xml from '../../global/helpers/xmlparser.mjs';
 import './env.mjs';
 import https from 'node:https';
 import http from 'node:http';
 import { hasStaticEtag } from '../helpers/env.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const REQUEST_TAG = 'request';
+const logger = getLoggerWithTag(REQUEST_TAG);
+
 if (global.$httpRepeater.maxSockets) {
     https.globalAgent.maxSockets = http.globalAgent.maxSockets = global.$httpRepeater.maxSockets;
 }
@@ -155,7 +158,7 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
                 contentType && response.setHeader('content-type', contentType);
                 return result.data.pipe(response);
             } catch (e) {
-                logger.error(`Error of request [${url}] with error [${e.message}]`, REQUEST_TAG);
+                logger.error(() => `Error of request [${url}] with error [${e.message}]`);
                 response.status(e?.response?.status || 500);
                 response.json({
                     error: 'Error of request to original source.'

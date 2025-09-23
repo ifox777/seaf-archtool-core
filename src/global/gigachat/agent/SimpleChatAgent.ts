@@ -24,7 +24,6 @@ import {AiAgent} from '@global/gigachat/agent/AiAgent';
 import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageRepository';
 import {GigaChat} from 'gigachat';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
-import logger from '@global/logger/logger.mjs';
 import {Message} from 'gigachat/interfaces/message';
 import {PullDataToolFn} from '@global/gigachat/agent/type/PullDataToolFn';
 import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
@@ -33,8 +32,10 @@ import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 import {SessionMessage} from '@global/gigachat/session/type/SessionMessage';
 import {Chat} from 'gigachat/interfaces';
 import {SimpleAgentConfig} from '@global/gigachat/agent/type/SimpleAgentConfig';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOGGER_NAME = 'SimpleChatAgent';
+const logger = getLoggerWithTag(LOGGER_NAME);
 
 export class SimpleChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
@@ -58,9 +59,9 @@ export class SimpleChatAgent implements AiAgent {
       return sessionId;
     }
     if (config.jsonataQuery) {
-      logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
+      logger.debug(() => `Enriching system prompt with JSONata query: ${config.jsonataQuery}`);
       systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool);
-      logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, 'debug');
+      logger.debug(() => `Enriched system prompt: ${systemPrompt}`);
     }
     const sessionSerializable = await this.sessionManager.create({
       systemPrompt,
@@ -102,7 +103,7 @@ export class SimpleChatAgent implements AiAgent {
       const queryResult = await pullDataTool(jsonataQuery);
       return formatContextPrompt(systemPrompt, queryResult);
     } catch (error) {
-      logger.error(`Error executing JSONata query: ${error}`, LOGGER_NAME);
+      logger.error(() => `Error executing JSONata query: ${error}`);
       return systemPrompt;
     }
   }

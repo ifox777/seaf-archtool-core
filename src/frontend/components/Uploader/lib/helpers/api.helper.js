@@ -22,10 +22,13 @@
 */
 
 import {handledRequest} from '@front/helpers/backend.api.helper.js';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+const logger = getLoggerWithTag('f/c/U/l/h/api.helper');
 
 const notifySuccess = (successMsg, data) => {
     const msgText = typeof successMsg === 'function' ? successMsg(data) : successMsg;
-   console.log({ text: msgText, type: 'success' });
+    logger.info(() => msgText);
 };
 
 export async function uploadFile(url, formData, statusMapping) {

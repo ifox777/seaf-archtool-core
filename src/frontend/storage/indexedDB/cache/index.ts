@@ -26,11 +26,13 @@ import { get, add, put } from '../core/data';
 
 import config from './config.json';
 import { TCacheData } from '../types/idb.types';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+const logger = getLoggerWithTag('f/s/i/c/index');
 
 async function storeName() {
   const user = await window['OidcUserManager'].getUser();
-  // eslint-disable-next-line no-console
-  console.log(user?.profile?.roles);
+  logger.info(() => `storeName roles = ${user?.profile?.roles}`);
 
   return env.rootManifest || 'dochub';
 }

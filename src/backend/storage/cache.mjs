@@ -38,7 +38,6 @@
 
 import prototype from '../../global/manifest/services/cache.mjs';
 import request from '../helpers/request.mjs';
-import { logger } from '../utils/logger/index.mjs';
 import uriTool from '../helpers/uri.mjs';
 import { fileURLToPath } from 'url';
 import yaml from 'yaml';
@@ -48,8 +47,10 @@ import md5 from 'md5';
 import createRedisClient from '../drivers/redis.mjs';
 import createPostgresClient from '../drivers/postgres.mjs';
 import { performance } from 'node:perf_hooks';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'manifest-cache';
+const logger = getLoggerWithTag(LOG_TAG);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,7 +63,7 @@ const pgClient = cacheMode === 'postgres' ? await createPostgresClient() : null;
 export function loadFromAssets(filename) {
     const source = path.resolve(__dirname, '../../assets/' + filename);
 
-    logger.log(`Import base metamodel from  [${source}].`, LOG_TAG, 'info');
+    logger.info(() => `Import base metamodel from  [${source}].`);
     return fs.readFileSync(source, { encoding: 'utf8', flag: 'r' });
 }
 
@@ -110,7 +111,7 @@ export default Object.assign(prototype, {
           fs.readdir(cacheDir, (err, files) => {
             if (err) throw err;
             for (const file of files) {
-              fs.unlink(`${cacheDir}/${file}`, err => logger.error(err, LOG_TAG));
+              fs.unlink(`${cacheDir}/${file}`, err => logger.error(() => err?.stack));
             }
           });
         }
@@ -132,7 +133,7 @@ export default Object.assign(prototype, {
             title: errorType[type] || 'Неизвестная ошибка',
             items: []
         });
-        logger.error(`${title}: ${description} [${location}]`, LOG_TAG);
+        logger.error(() => `${title}: ${description} [${location}]`);
         this.errors[type].items.push({
             uid, title, location, correction, description
         });
@@ -166,7 +167,7 @@ export default Object.assign(prototype, {
                 } else {
                   const startTime = performance.now();
                   result = await resolve();
-                  logger.log(`${key} \n Time: ${performance.now() - startTime}ms`, LOG_TAG, 'debug');
+                  logger.debug(() => `${key} \n Time: ${performance.now() - startTime}ms`);
                   await driver.set(md5Key, cache.objectToCache({value: result}));
                 }
                 // eslint-disable-next-line no-undef
@@ -199,8 +200,8 @@ export default Object.assign(prototype, {
             }
 
             if (res) {
-                logger.log(`__dirname:_${__dirname}`, LOG_TAG, 'verbose');
-                logger.log(`fileName: ${fileName}`, LOG_TAG, 'verbose');
+                logger.verbose(() => `__dirname:_${__dirname}`);
+                logger.verbose(() => `fileName: ${fileName}`);
                 if (fileName) {
                     result = this.cacheToObject(fs.readFileSync(fileName, { encoding: 'utf8' }));
                 }
@@ -245,7 +246,7 @@ export default Object.assign(prototype, {
                 content.imports.push(process.env.VUE_APP_DOCHUB_ROOT_MANIFEST);
             }
 
-            logger.log(`Root manifest is [${content.imports.join('], [')}].`, LOG_TAG);
+            logger.info(() => `Root manifest is [${content.imports.join('], [')}].`);
             result = {
                 data: content
             };
@@ -256,7 +257,7 @@ export default Object.assign(prototype, {
                 this.registerError('net', md5(url), 'Request error', url, 'See details in error log of backed server', e.message);
                 throw e;
             }
-            logger.log(`Source [${url}] is imported.`, LOG_TAG, 'verbose');
+            logger.verbose(() => `Source [${url}] is imported.`);
         }
         return result;
     }

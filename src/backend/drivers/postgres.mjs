@@ -22,10 +22,11 @@
 
 
 // Подключение и работа с Postgres
-import { logger } from '../utils/logger/index.mjs';
 import { Pool } from 'pg';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'postgres-driver';
+const logger = getLoggerWithTag(LOG_TAG);
 
 
 export class PostgresCacheDriver {
@@ -48,12 +49,12 @@ export class PostgresCacheDriver {
       try {
         await client.query(createTableQuery);
       } catch (err) {
-        logger.error(`Error on cache table creation: ${err.toString()}`, LOG_TAG);
+        logger.error(() => `Error on cache table creation: ${err.toString()}`);
       } finally {
         client.end();
       }
     } catch (err) {
-      logger.error(`Error on connection establish: ${err.toString()}`, LOG_TAG);
+      logger.error(() => `Error on connection establish: ${err.toString()}`);
     }
   }
 
@@ -104,7 +105,7 @@ export default async function() {
   });
   await driver.init();
 
-  logger.log('Postgres driver successfully initialized', LOG_TAG, 'info');
+  logger.info(() => 'Postgres driver successfully initialized');
 
   return driver;
 }

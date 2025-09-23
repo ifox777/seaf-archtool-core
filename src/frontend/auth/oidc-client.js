@@ -21,28 +21,28 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
 */
 
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+const logger = getLoggerWithTag('f/a/oidc-client');
+
 export default {
     login() {
       const currentUrl = window.location.href;
       window.OidcUserManager.signinRedirect({ state: currentUrl })
         .then(() => {
-          // eslint-disable-next-line no-console
-          console.log('Redirecting to login...');
+            logger.info(() => 'Redirecting to login...');
         })
         .catch(error => {
-          // eslint-disable-next-line no-console
-          console.error('Login error:', error);
+            logger.error(() => 'Login error:', error);
         });
     },
     logout() {
         window.OidcUserManager.signoutRedirect()
             .then(() => {
-                // eslint-disable-next-line no-console
-                console.log('User logged out');
+                logger.info(() => 'User logged out');
             })
             .catch(error => {
-                // eslint-disable-next-line no-console
-                console.error(error);
+                logger.error(() => 'Logout error:', error);
             });
     },
     async signinCallback() {
@@ -55,16 +55,14 @@ export default {
           window.location.reload();
         }
       } catch (err) {
-        // eslint-disable-next-line no-console
-        console.error('Signin callback error:', err);
+        logger.error(() => 'Signin callback error:', err);
       }
     },
     async getAccessToken() {
       const user = await window.OidcUserManager.getUser();
 
       if (user?.expired) {
-        // eslint-disable-next-line no-console
-        console.warn('Token is missing or expired. Logging out...');
+        logger.warn(() => 'Token is missing or expired. Logging out...');
         this.logout();
         return null;
       }

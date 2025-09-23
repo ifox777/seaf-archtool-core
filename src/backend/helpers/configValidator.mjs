@@ -30,9 +30,10 @@
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2025
 */
 
-import {logger} from '../utils/logger/index.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG =  'config-validator';
+const logger = getLoggerWithTag(LOG_TAG);
 
 const regex = {
     iss: /^https?:\/\/[^\s/]+(?:\/[^\s]*)?$/,       // Проверяем базовый URL с необязательным путем
@@ -46,7 +47,7 @@ function parseEnvJson(key) {
     try {
         return JSON.parse(process.env[key] || '[]');
     } catch (e) {
-        logger.log(`Invalid JSON in ${key}: ${e.message}`);
+        logger.info(() => `Invalid JSON in ${key}: ${e.message}`);
         return [];
     }
 }
@@ -56,27 +57,27 @@ function validateAuthUserConfig(config) {
         let valid = true;
 
         if (typeof entry.iss !== 'string' || !regex.iss.test(entry.iss)) {
-            logger.log(`Invalid "iss" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.iss}`, LOG_TAG, 'error');
+            logger.error(() => `Invalid "iss" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.iss}`);
             valid = false;
         }
 
         if (typeof entry.surname !== 'string' || !regex.alphanum.test(entry.surname)) {
-            logger.log(`Invalid "surname" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.surname}`, LOG_TAG, 'error');
+            logger.error(() => `Invalid "surname" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.surname}`);
             valid = false;
         }
 
         if (typeof entry.name !== 'string' || !regex.alphanum.test(entry.name)) {
-            logger.log(`Invalid "name" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.name}`, LOG_TAG, 'error');
+            logger.error(() => `Invalid "name" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.name}`);
             valid = false;
         }
 
         if (typeof entry.role !== 'string' || !regex.alphanum.test(entry.role)) {
-            logger.log(`Invalid "role" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.role}`, LOG_TAG, 'error');
+            logger.error(() => `Invalid "role" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.role}`);
             valid = false;
         }
 
         if (typeof entry.userId !== 'string' || !regex.alphanum.test(entry.userId)) {
-            logger.log(`Invalid "userId" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.userId}`, LOG_TAG, 'error');
+            logger.error(() => `Invalid "userId" in VUE_APP_DOCHUB_AUTH_USER_CONFIG (entry ${idx}): ${entry.userId}`);
             valid = false;
         }
 
@@ -91,7 +92,7 @@ function validateRolesConfig(config) {
         const validLabel = !entry.label || regex.label.test(entry.label);
 
         if (!validRole || !validLabel) {
-            logger.error(`Invalid configuration in .env file at parameter: VUE_APP_DOCHUB_ROLES_CONFIG (entry ${idx}). The entry value is invalid: ${JSON.stringify(entry)}. Please verify that the entry conforms to the expected structure and all required fields are provided.`, LOG_TAG, 'error');
+            logger.error(() => `Invalid configuration in .env file at parameter: VUE_APP_DOCHUB_ROLES_CONFIG (entry ${idx}). The entry value is invalid: ${JSON.stringify(entry)}. Please verify that the entry conforms to the expected structure and all required fields are provided.`);
         }
 
         return true;
@@ -101,7 +102,7 @@ function validateRolesConfig(config) {
 function validateLogoutConfig(config) {
 
     if (!Array.isArray(config)) {
-        logger.error(`VUE_DOCHUB_AUTH_LOGOUT_CONFIG must be an array, got: ${typeof config}`, LOG_TAG, 'error');
+        logger.error(() => `VUE_DOCHUB_AUTH_LOGOUT_CONFIG must be an array, got: ${typeof config}`);
         return [];
     }
 
@@ -111,23 +112,23 @@ function validateLogoutConfig(config) {
         let valid = true;
 
         if (typeof entry.iss !== 'string' || !regex.iss.test(entry.iss)) {
-            logger.error(`Invalid "iss" in VUE_DOCHUB_AUTH_LOGOUT_CONFIG (entry ${idx}): ${entry.iss}`, LOG_TAG, 'error');
+            logger.error(() => `Invalid "iss" in VUE_DOCHUB_AUTH_LOGOUT_CONFIG (entry ${idx}): ${entry.iss}`);
             valid = false;
         }
 
         if (typeof entry.logoutPath !== 'string' || !regex.path.test(entry.logoutPath)) {
-            logger.error(`Invalid "logoutPath" in VUE_DOCHUB_AUTH_LOGOUT_CONFIG (entry ${idx}): ${entry.logoutPath}`, LOG_TAG, 'error');
+            logger.error(() => `Invalid "logoutPath" in VUE_DOCHUB_AUTH_LOGOUT_CONFIG (entry ${idx}): ${entry.logoutPath}`);
             valid = false;
         }
 
         if (typeof entry.type !== 'string' || !allowedTypes.includes(entry.type)) {
-            logger.error(`Invalid "type" in VUE_DOCHUB_AUTH_LOGOUT_CONFIG (entry ${idx}). Expected one of ${JSON.stringify(allowedTypes)}, got: ${entry.type}`, LOG_TAG, 'error');
+            logger.error(() => `Invalid "type" in VUE_DOCHUB_AUTH_LOGOUT_CONFIG (entry ${idx}). Expected one of ${JSON.stringify(allowedTypes)}, got: ${entry.type}`);
             valid = false;
         }
 
         if (entry.type === 'clientId') {
             if (typeof entry.clientId !== 'string' || !regex.alphanum.test(entry.clientId)) {
-                logger.error(`Invalid or missing "clientId" in VUE_DOCHUB_AUTH_LOGOUT_CONFIG (entry ${idx}) for type="clientId": ${entry.clientId}`, LOG_TAG, 'error');
+                logger.error(() => `Invalid or missing "clientId" in VUE_DOCHUB_AUTH_LOGOUT_CONFIG (entry ${idx}) for type="clientId": ${entry.clientId}`);
                 valid = false;
             }
         }

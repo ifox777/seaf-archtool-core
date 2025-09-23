@@ -35,10 +35,11 @@
 
 import validators from '../../global/rules/validators.mjs';
 import datasets from './datasets.mjs';
-import { logger } from '../utils/logger/index.mjs';
 import {loadValidatedConfigs} from '@back/helpers/configValidator.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'validators';
+const logger = getLoggerWithTag(LOG_TAG);
 
 const waitForStackToClear = async(context) => {
 	return new Promise((resolve) => {
@@ -52,7 +53,7 @@ const waitForStackToClear = async(context) => {
 
 const configs = loadValidatedConfigs();
 
-logger.log(`Validated Configs: ${configs}`, LOG_TAG, 'debug');
+logger.debug(() => `Validated Configs: ${configs}`);
 
 // Выполняет валидаторы и накладывает исключения
 export default async function(app) {
@@ -61,9 +62,9 @@ export default async function(app) {
 		app.storage.problems.push(validator);
 	};
 	let storageManifest = app.storage.manifest;
-	logger.log('Executing validators...', LOG_TAG, 'info');
+	logger.info(() => 'Executing validators...');
 	const context = validators(datasets(app), storageManifest, pushValidator, pushValidator);
 
 	await waitForStackToClear(context);
-	logger.log('Done.', LOG_TAG, 'info');
+	logger.info(() => 'Done.');
 }

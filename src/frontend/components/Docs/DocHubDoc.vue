@@ -100,6 +100,9 @@
   import DocNetwork from './DocNetwork.vue';
   import DocSmartants from './DocSmartAnts.vue';
   import Spinner from '@front/components/Controls/Spinner.vue';
+  import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+  const logger = getLoggerWithTag('DocHubDoc');
 
   // Встроенные типы документов
   const inbuiltTypes = {
@@ -299,6 +302,13 @@
       //  params - значение переменной $params в запросе
       //  context - контекст запроса (по умолчанию равен manifest)
       pullData(expression, self_, params, context) {
+        logger.verbose(() => [
+          'Pull data method',
+          {title: 'expression', obj: expression},
+          {title: 'self_', obj: self_},
+          {title: 'params', obj: params},
+          {title: 'context', obj: context}
+        ]);
         if (!expression) {
           return this.dataProvider.releaseData(this.resolvePath(), params || this.params);
         }

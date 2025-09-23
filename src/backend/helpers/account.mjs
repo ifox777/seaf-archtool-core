@@ -30,9 +30,10 @@
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2025
 */
 
-import {logger} from '../utils/logger/index.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG =  'account';
+const logger = getLoggerWithTag(LOG_TAG);
 
 const defaultFieldMapping = {
     name: '',
@@ -43,30 +44,34 @@ const defaultFieldMapping = {
 
 const parseConfigEnv = (configEnvVar) => {
     const raw = process.env[configEnvVar];
+    logger.debug(() => [
+        `envName: ${configEnvVar}`,
+        `raw Data: ${raw}`
+    ]);
 
     if (!raw) {
-        logger.log(`Environment variable ${configEnvVar} is not set`, LOG_TAG, 'error');
+        logger.error(() => `Environment variable ${configEnvVar} is not set`);
         return null;
     }
 
     try {
         return JSON.parse(raw);
     } catch (error) {
-        logger.log(`Failed to parse JSON in ${configEnvVar}: ${error.message}`, LOG_TAG, 'error');
+        logger.error(() => `Failed to parse JSON in ${configEnvVar}: ${error.message}`);
         return null;
     }
 };
 
 const getConfigForIssuer = (parsedConfig, issuer, configType) => {
     if (!Array.isArray(parsedConfig)) {
-        logger.log(`${configType} configuration is not an array`, LOG_TAG, 'error');
+        logger.error(() => `${configType} configuration is not an array`);
         return null;
     }
 
     const providerConfig = parsedConfig.find((p) => p.iss === issuer);
 
     if (!providerConfig) {
-        logger.log(`${configType} config not found for issuer "${issuer}"`, LOG_TAG, 'error');
+        logger.error(() => `${configType} config not found for issuer "${issuer}"`);
         return null;
     }
     return providerConfig;
@@ -81,6 +86,7 @@ export const getUserConfigForIssuer = (issuer) => {
 };
 
 export const getLogoutConfigForIssuer = (issuer) => {
+    logger.debug(() => `VUE_DOCHUB_AUTH_LOGOUT_CONFIG_PARSED = ${VUE_DOCHUB_AUTH_LOGOUT_CONFIG_PARSED}`);
     return getConfigForIssuer(VUE_DOCHUB_AUTH_LOGOUT_CONFIG_PARSED, issuer, 'Logout');
 };
 
@@ -133,6 +139,7 @@ export const extractUserData = (payload) => {
 
         const iss = payload['iss'];
         const config = getUserConfigForIssuer(iss) || defaultFieldMapping;
+        logger.debug(() => `user data config: ${JSON.stringify(config)}`);
 
         const userId = payload[config.userId] || defaultFieldMapping.userId;
         const name = payload[config.name] || defaultFieldMapping.name;

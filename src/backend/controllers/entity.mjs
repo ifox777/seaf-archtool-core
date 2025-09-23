@@ -43,9 +43,10 @@ import ajv from 'ajv';
 import mustache from 'mustache';
 import request from '../helpers/request.mjs';
 import md5 from 'md5';
-import { logger } from '../utils/logger/index.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'entity-handler';
+const logger = getLoggerWithTag(LOG_TAG);
 
 export default function(app) {
 
@@ -125,7 +126,7 @@ export default function(app) {
             const data = await cache.pullFromCache(app.storage.hash, cacheKey, async()=> {
                 return await datasets(app).releaseData(path, entityParams);
             }).catch(() => {
-                logger.log('Entity fetch failed', LOG_TAG, 'error');
+                logger.error(() => 'Entity fetch failed');
             });
 
             // Если шаблон есть, рендерим его
@@ -145,11 +146,10 @@ export default function(app) {
                 error: e
             });
         }
-        const jsonLog = JSON.stringify({
-          userName: req.userProfile?.userName,
-          time: Date.now() - start,
-          originalUrl: req.originalUrl
-        });
-        logger.log(jsonLog, LOG_TAG, 'debug');
+        logger.debug(() => JSON.stringify({
+            userName: req.userProfile?.userName,
+            time: Date.now() - start,
+            originalUrl: req.originalUrl
+        }));
     });
 }

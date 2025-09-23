@@ -23,6 +23,7 @@
 <script>
   import yaml from 'yaml';
   import env, { Plugins } from '@front/helpers/env';
+  import {logger} from '../index';
 
   export default {
     methods: {
@@ -38,11 +39,7 @@
             return data;
           })
           .catch((err) => {
-            // eslint-disable-next-line no-console
-            console.log(
-              `Не удалось получить данные из файла "${path}". При сохранении, будет создан новый файл`,
-              err
-            );
+            logger.error( () => `Не удалось получить данные из файла "${path}". При сохранении, будет создан новый файл`, err);
             return null;
           });
       },

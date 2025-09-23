@@ -22,4 +22,5 @@
 
 import plugin from './index.vue';
 
+export const logger = DocHub.documents.getLoggerWithTag('editable-table');
 DocHub.documents.register('editable-table', plugin);

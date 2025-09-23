@@ -23,11 +23,13 @@
 import express, {Express, Request, Response} from 'express';
 import {chatService} from '@back/helpers/gigachat/ChatServiceConfigurer';
 import helpers from '@back/controllers/helpers.mjs';
-import {logger} from '@back/utils/logger/index.mjs';
 import {ChatService} from '@global/gigachat/ChatService';
 import {makeJSONataQueryResponse} from '@back/helpers/jsonata-query.mjs';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+const logger = getLoggerWithTag('gigachat');
 
 interface ExpressWithStorage extends Express {
   storage: any;
@@ -63,7 +65,7 @@ type reqHandlerFn = (req: RequestWithBenefits, res: Response) => Promise<void>;
 const handleReq = async(app: ExpressWithStorage, req: RequestWithBenefits, res: Response, handler: reqHandlerFn) => {
   try {
     if (!helpers.isServiceReady(app, res)) {
-      logger.error('Error handling request: Service is not ready');
+      logger.error(() => 'Error handling request: Service is not ready');
       res.status(502).json({
         error: 'Service is not ready'
       });
@@ -71,7 +73,7 @@ const handleReq = async(app: ExpressWithStorage, req: RequestWithBenefits, res: 
     }
     await handler(req, res);
   } catch (error) {
-    logger.error('Error handling request:', error);
+    logger.error(() => `Error handling request: ${error}`);
     res.status(500).json({
       error: error.message
     });

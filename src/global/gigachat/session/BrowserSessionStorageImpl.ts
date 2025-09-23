@@ -24,12 +24,13 @@ import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageR
 import {SessionConfig} from '@global/gigachat/session/type/SessionConfig';
 import {SessionSerializable} from '@global/gigachat/session/type/SessionSerializable';
 import {v4 as uuid4} from 'uuid';
-import logger from '@global/logger/logger.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const SESSION_EXPIRE_MILLISECONDS = 15 * 60 * 1000;
 const SESSION_KEY_PREFIX = 'gigachat_session_';
 
 const LOGGER_NAME = 'BrowserSessionStorage';
+const logger = getLoggerWithTag(LOGGER_NAME);
 
 export class BrowserSessionStorageImpl implements SessionStorageRepository {
 
@@ -44,7 +45,7 @@ export class BrowserSessionStorageImpl implements SessionStorageRepository {
       lastAccess: Date.now()
     };
     saveToSessionStorage(session);
-    logger.log(`Session created: ${session.id}`, LOGGER_NAME, 'debug');
+    logger.debug(() => `Session created: ${session.id}`);
     return session;
   }
 
@@ -53,7 +54,7 @@ export class BrowserSessionStorageImpl implements SessionStorageRepository {
     if (session) {
       if (Date.now() - session.lastAccess > SESSION_EXPIRE_MILLISECONDS) {
         removeFromSessionStorage(sessionId);
-        logger.log(`Session removed: ${sessionId}`, LOGGER_NAME, 'debug');
+        logger.debug(() => `Session removed: ${sessionId}`);
         return null;
       }
       session.lastAccess = Date.now();
