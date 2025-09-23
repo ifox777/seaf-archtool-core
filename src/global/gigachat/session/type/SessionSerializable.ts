@@ -31,4 +31,5 @@ export type SessionSerializable = {
   messages: SessionMessage[];
   created: number;
   lastAccess:  number;
+  pendingLogs?: Array<{content: any, tag?: string, timestamp: number}>;
 }

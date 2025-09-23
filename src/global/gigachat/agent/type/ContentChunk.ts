@@ -27,5 +27,6 @@ export type ContentChunk = {
     total?: number,
     prompt?: number,
     completion?: number
-  }
+  },
+  logs?: Array<{content: any, tag?: string, timestamp: number}>
 };

@@ -64,16 +64,22 @@ export class SimpleChatAgent implements AiAgent {
       await this.sessionManager.touch(sessionId);
       return sessionId;
     }
-    if (config.jsonataQuery) {
-      logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
-      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool, (config as SimpleAgentConfig).jsonataParams);
-      logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, 'debug');
-    }
     const sessionSerializable = await this.sessionManager.create({
       systemPrompt,
       type: this.type,
       agentConfig: config
     });
+    
+    if (config.jsonataQuery) {
+      logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
+      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool, (config as SimpleAgentConfig).jsonataParams, (config as SimpleAgentConfig).jsonataOrigin, sessionSerializable.id);
+      logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, 'debug');
+      
+      // Обновляем системный промпт в сессии
+      sessionSerializable.messages[0].content = systemPrompt;
+      await this.sessionManager.update(sessionSerializable);
+    }
+    
     return sessionSerializable.id;
   }
 
@@ -83,7 +89,17 @@ export class SimpleChatAgent implements AiAgent {
     }
     const session = await this.sessionManager.get(sessionId);
     session.messages.push({type: 'human', content: message});
-    await this.sessionManager.update(session);
+    
+    // Отправляем накопленные логи (если есть) при первом сообщении
+    const pendingLogs = session.pendingLogs;
+    if (pendingLogs && pendingLogs.length > 0) {
+      // Отправляем логи и очищаем их из сессии
+      session.pendingLogs = [];
+      await this.sessionManager.update(session);
+      yield { logs: pendingLogs };
+    } else {
+      await this.sessionManager.update(session);
+    }
     
     // Обрабатываем файловые вложения
     let attachmentIds: string[] = [];
@@ -182,10 +198,28 @@ export class SimpleChatAgent implements AiAgent {
     }
   }
 
-  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string, pullDataTool: PullDataToolFn, jsonataParams?: any): Promise<string> {
+  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string, pullDataTool: PullDataToolFn, jsonataParams?: any, jsonataOrigin?: any, sessionId?: string): Promise<string> {
     if (!jsonataQuery) return systemPrompt;
     try {
-      const queryResult = await pullDataTool(jsonataQuery, jsonataParams);
+      const queryResponse = await pullDataTool(jsonataQuery, jsonataParams, jsonataOrigin);
+      
+      // Проверяем, возвращает ли pullDataTool объект с result и logs
+      let queryResult: any;
+      if (queryResponse && typeof queryResponse === 'object' && 'result' in queryResponse) {
+        queryResult = queryResponse.result;
+        // Сохраняем логи в сессии для отправки при первом сообщении
+        if (queryResponse.logs && Array.isArray(queryResponse.logs) && sessionId) {
+          const session = await this.sessionManager.get(sessionId);
+          if (session) {
+            session.pendingLogs = queryResponse.logs;
+            await this.sessionManager.update(session);
+          }
+        }
+      } else {
+        // Обратная совместимость: если возвращается просто результат
+        queryResult = queryResponse;
+      }
+      
       return formatContextPrompt(systemPrompt, queryResult);
     } catch (error) {
       logger.error(`Error executing JSONata query: ${error}`, LOGGER_NAME);
