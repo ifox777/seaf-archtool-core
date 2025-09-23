@@ -214,6 +214,7 @@
 <script>
   import {marked} from 'marked';
   import {chatService} from '@front/helpers/gigachat/ChatServiceConfigurer';
+  import datasets from '@front/helpers/datasets';
 
   export default {
     name: 'AiChat',
@@ -477,6 +478,13 @@
                 this.$forceUpdate();
               });
             }
+            
+            // Обрабатываем логи JSONata
+            if (chunk.logs && Array.isArray(chunk.logs)) {
+              chunk.logs.forEach((logEntry) => {
+                console.log(`[gigachat-log]${logEntry.tag ? `[${logEntry.tag}]` : ''}:`, logEntry.content);
+              });
+            }
           }
         } catch (error) {
           console.error('Ошибка при отправке сообщения:', error);
@@ -599,7 +607,7 @@
         }
         const agentConfig = {
           jsonataQuery: activeToggle.query,
-          pullDataTool: this.pullData.bind(this),
+          pullDataTool: this.createPullDataToolWrapper(activeToggle),
           jsonataParams: this.params || (this.$route && this.$route.query) || null,
           jsonataOrigin: activeToggle.origin || null,
           model: activeToggle.model,
@@ -805,6 +813,117 @@
         this.$nextTick(() => {
           this.$refs.messageInput?.focus();
         });
+      },
+
+      // Создает wrapper для pullDataTool, который поддерживает origin и логи в режиме плагина
+      createPullDataToolWrapper(activeToggle) {
+        return async(query, params, originArg) => {
+          // Определяем origin - приоритет: tool-origin, затем конфигурационный
+          const origin = originArg || activeToggle.origin;
+          
+          // Если есть origin с датасетами, пробуем использовать backend API в плагине
+          if (origin && typeof origin === 'string' && !origin.startsWith('(') && !origin.startsWith('$')) {
+            // Это идентификатор датасета, проверяем доступность через backend
+            try {
+              console.log('Trying backend API for dataset:', origin);
+              const env = this.$root.$env || window.env;
+              if (env && env.backendURL && env.backendURL !== window.origin) {
+                // Пробуем получить данные через backend API
+                const datasetResponse = await fetch(`${env.backendURL}/core/storage/jsonata/datasets."${origin}"`, {
+                  headers: {
+                    'Accept': 'application/json'
+                  }
+                });
+                
+                if (datasetResponse.ok) {
+                  console.log('Backend dataset available, using backend API');
+                  const originData = await datasetResponse.json();
+                  
+                  // Выполняем основной запрос через backend
+                  const queryResponse = await fetch(`${env.backendURL}/core/storage/jsonata/${encodeURIComponent(`(${query})`)}?params=${encodeURIComponent(JSON.stringify(params || {}))}`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(originData)
+                  });
+                  
+                  if (queryResponse.ok) {
+                    const result = await queryResponse.json();
+                    console.log('Backend query executed successfully');
+                    // Backend пока не возвращает логи, но вернем в правильном формате
+                    return { result, logs: [] };
+                  }
+                }
+                console.log('Backend API failed, falling back to local execution');
+              }
+            } catch (error) {
+              console.warn('Backend API error, falling back to local execution:', error);
+            }
+          }
+          
+          // Fallback: локальное выполнение
+          console.log('Using local execution for pullDataTool');
+          
+          // Создаем массив для сбора логов
+          const logEntries = [];
+          
+          // Создаем кастомную функцию log для сбора логов
+          const logFunction = (content, tag) => {
+            const logEntry = {
+              content: content,
+              tag: tag,
+              timestamp: Date.now()
+            };
+            // Добавляем в массив логов
+            logEntries.push(logEntry);
+            // Выводим лог в консоль браузера
+            console.log(`[gigachat-log]${tag ? `[${tag}]` : ''}:`, content);
+            // Возвращаем значение как обычно для JSONata
+            return content;
+          };
+
+          try {
+            
+            if (origin) {
+              // Используем datasets().getData() как в DevTool для корректной обработки origin
+              const datasetDriver = datasets();
+              const manifest = this.$store.state.manifest;
+              
+              console.log('Using datasets().getData() with origin for query:', query);
+              console.log('Origin:', origin);
+              
+              const result = await datasetDriver.getData(manifest, {
+                origin: origin,
+                source: `(${query})`,
+                separateDatasets: true
+              }, params);
+              
+              // Возвращаем результат с логами (пока пустыми, так как getData не поддерживает логи)
+              return { result, logs: logEntries };
+            }
+            
+            // Обычный JSONata запрос без origin, но с поддержкой $log()
+            const datasetDriver = datasets();
+            const queryDriver = datasetDriver.jsonataDriver.expression(
+              `(${query})`, 
+              null, 
+              params, 
+              false, 
+              { log: logFunction }
+            );
+            const manifest = this.$store.state.manifest;
+            const result = await queryDriver.evaluate(manifest);
+            
+            // Возвращаем результат с логами
+            return { result, logs: logEntries };
+          } catch (error) {
+            console.error('Error in pullDataToolWrapper:', error);
+            // В случае ошибки возвращаем оригинальный результат от pullData
+            const result = await this.pullData(query, null, params);
+            return { result, logs: logEntries };
+          }
+        };
       }
     }
   };

@@ -200,34 +200,144 @@ export default (app: ExpressWithStorage) => {
         const resolvedParams = params ?? (config as any)?.jsonataParams ?? undefined;
         const origin = originArg ?? (config as any)?.jsonataOrigin;
         
+        // Создаем массив для сбора логов
+        const logEntries: Array<{content: any, tag?: string, timestamp: number}> = [];
+        
+        // Создаем кастомную функцию log для сбора логов
+        const logFunction = (content: any, tag?: string) => {
+          const logEntry = {
+            content: content,
+            tag: tag,
+            timestamp: Date.now()
+          };
+          // Добавляем в массив логов
+          logEntries.push(logEntry);
+          // Выводим лог в консоль сервера (для отладки)
+          console.log(`[gigachat-log]${tag ? `[${tag}]` : ''}: ${JSON.stringify(content, null, 2)}`);
+          // Возвращаем значение как обычно для JSONata
+          return content;
+        };
+        
         if (origin) {
           // Используем datasets API напрямую как в presentations
           const datasetsInstance = datasets(app, req.userProfile?.roleId);
           
           if (typeof origin === 'string') {
-            // Один датасет: используем releaseData
-            return await datasetsInstance.releaseData(`/datasets/${origin}`, resolvedParams);
-          } else if (Array.isArray(origin)) {
-            // Массив датасетов: загружаем все и объединяем
-            const originData = await Promise.all(origin.map(async(id) => {
-              return {[id]: await datasetsInstance.releaseData(`/datasets/${id}`, resolvedParams)};
-            }));
-            const mergedData = originData.reduce((acc, data) => ({...acc, ...data}), {});
-            // Выполняем JSONata запрос над объединенными данными
-            return await datasetsInstance.getData(mergedData, {source: `(${query})`}, resolvedParams);
-          } else if (typeof origin === 'object') {
-            // Объект датасетов: загружаем каждый по ключу
-            const originData = {};
-            for (const [key, id] of Object.entries(origin)) {
-              originData[key] = await datasetsInstance.releaseData(`/datasets/${id}`, resolvedParams);
+            // Тип 1: origin: "dataset_id" или JSONata запрос
+            let originData;
+            
+            if (origin.startsWith('(') || origin.startsWith('$')) {
+              // JSONata запрос - выполняем его в контексте манифеста
+              const manifest = req.userProfile?.roleId 
+                ? app.storage.manifests[req.userProfile.roleId] 
+                : app.storage.manifest;
+              originData = await datasetsInstance.parseSource(manifest, origin, undefined, resolvedParams);
+            } else {
+              // Идентификатор датасета
+              originData = await datasetsInstance.releaseData(`/datasets/${origin}`, resolvedParams);
             }
-            // Выполняем JSONata запрос над объединенными данными
-            return await datasetsInstance.getData(originData, {source: `(${query})`}, resolvedParams);
+            
+            // Выполняем основной запрос с кастомной функцией log
+            const queryDriver = datasetsInstance.jsonataDriver.expression(
+              `(${query})`, 
+              undefined, 
+              resolvedParams, 
+              false, 
+              { log: logFunction }
+            );
+            const result = await queryDriver.evaluate(originData);
+            
+            // Возвращаем результат с логами
+            return { result, logs: logEntries };
+          } else if (Array.isArray(origin)) {
+            // Массив датасетов или JSONata запросов: загружаем все и объединяем как объект с ключами-идентификаторами
+            const originData = {};
+            const manifest = req.userProfile?.roleId 
+              ? app.storage.manifests[req.userProfile.roleId] 
+              : app.storage.manifest;
+              
+            await Promise.all(origin.map(async(sourceValue) => {
+              if (typeof sourceValue === 'string') {
+                if (sourceValue.startsWith('(') || sourceValue.startsWith('$')) {
+                  // JSONata запрос - выполняем в контексте манифеста, используем запрос как ключ
+                  originData[sourceValue] = await datasetsInstance.parseSource(manifest, sourceValue, undefined, resolvedParams);
+                } else {
+                  // Идентификатор датасета
+                  originData[sourceValue] = await datasetsInstance.releaseData(`/datasets/${sourceValue}`, resolvedParams);
+                }
+              } else {
+                // Прямое значение - используем JSON представление как ключ
+                const key = JSON.stringify(sourceValue);
+                originData[key] = sourceValue;
+              }
+            }));
+            
+            // Выполняем JSONata запрос с кастомной функцией log
+            const queryDriver = datasetsInstance.jsonataDriver.expression(
+              `(${query})`, 
+              undefined, 
+              resolvedParams, 
+              false, 
+              { log: logFunction }
+            );
+            const result = await queryDriver.evaluate(originData);
+            
+            // Возвращаем результат с логами  
+            return { result, logs: logEntries };
+          } else if (typeof origin === 'object') {
+            // Тип 2: origin: {systems: "dataset_id", integrations: "dataset_id", manifest: "($)"}
+            // В контексте query ($) доступен объект: {systems: данные, integrations: данные, manifest: данные}
+            const originData = {};
+            const manifest = req.userProfile?.roleId 
+              ? app.storage.manifests[req.userProfile.roleId] 
+              : app.storage.manifest;
+              
+            for (const [key, sourceValue] of Object.entries(origin)) {
+              if (typeof sourceValue === 'string') {
+                if (sourceValue.startsWith('(') || sourceValue.startsWith('$')) {
+                  // JSONata запрос - выполняем в контексте манифеста
+                  originData[key] = await datasetsInstance.parseSource(manifest, sourceValue, undefined, resolvedParams);
+                } else {
+                  // Идентификатор датасета
+                  originData[key] = await datasetsInstance.releaseData(`/datasets/${sourceValue}`, resolvedParams);
+                }
+              } else {
+                // Прямое значение
+                originData[key] = sourceValue;
+              }
+            }
+            
+            // Выполняем JSONata запрос с кастомной функцией log
+            const queryDriver = datasetsInstance.jsonataDriver.expression(
+              `(${query})`, 
+              undefined, 
+              resolvedParams, 
+              false, 
+              { log: logFunction }
+            );
+            const result = await queryDriver.evaluate(originData);
+            
+            // Возвращаем результат с логами
+            return { result, logs: logEntries };
           }
         }
         
-        // Обычный JSONata запрос без origin
-        return await makeJSONataQueryResponse(app, query, undefined, resolvedParams, undefined, req.userProfile?.roleId);
+        // Обычный JSONata запрос без origin, но с поддержкой $log()
+        const datasetsInstance = datasets(app, req.userProfile?.roleId);
+        const queryDriver = datasetsInstance.jsonataDriver.expression(
+          `(${query})`, 
+          undefined, 
+          resolvedParams, 
+          false, 
+          { log: logFunction }
+        );
+        const manifest = req.userProfile?.roleId 
+          ? app.storage.manifests[req.userProfile.roleId] 
+          : app.storage.manifest;
+        const result = await queryDriver.evaluate(manifest);
+        
+        // Возвращаем результат с логами
+        return { result, logs: logEntries };
       }
       res.json({
         sessionId: await chat.startChat(systemPrompt, type, config, sessionId)

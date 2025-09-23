@@ -95,7 +95,21 @@ export class ReactChatAgent implements AiAgent {
       try {
         const parsedParams = validateParamsWithZod(toolDef.schema, toolCall.params || {});
         const query = substitutePlaceholders(toolDef.query, parsedParams);
-        const result = await config.pullDataTool(query, (config as any)?.jsonataParams, (toolDef as any)?.origin || (config as any)?.jsonataOrigin);
+        const queryResponse = await config.pullDataTool(query, (config as any)?.jsonataParams, (toolDef as any)?.origin || (config as any)?.jsonataOrigin);
+        
+        // Проверяем, возвращает ли pullDataTool объект с result и logs
+        let result: any;
+        if (queryResponse && typeof queryResponse === 'object' && 'result' in queryResponse) {
+          result = queryResponse.result;
+          // Передаем логи через ContentChunk (если есть)
+          if (queryResponse.logs && Array.isArray(queryResponse.logs)) {
+            yield { logs: queryResponse.logs };
+          }
+        } else {
+          // Обратная совместимость: если возвращается просто результат
+          result = queryResponse;
+        }
+        
         const content = `[react-tool:${toolDef.name}] ${safeStringify(result)}`;
         session.messages.push({type: 'ai', content});
         yield {content};
@@ -197,8 +211,24 @@ export class ReactChatAgent implements AiAgent {
         func: async (params) => {
           if (!config?.pullDataTool) throw new Error('pullDataTool недоступен');
           const q = substitutePlaceholders(t.query, params || {});
-          const r = await config.pullDataTool(q, (config as any)?.jsonataParams, (t as any)?.origin || (config as any)?.jsonataOrigin);
-          return safeStringify(r);
+          const queryResponse = await config.pullDataTool(q, (config as any)?.jsonataParams, (t as any)?.origin || (config as any)?.jsonataOrigin);
+          
+          // Проверяем, возвращает ли pullDataTool объект с result и logs
+          let result: any;
+          if (queryResponse && typeof queryResponse === 'object' && 'result' in queryResponse) {
+            result = queryResponse.result;
+            // Выводим логи в консоль браузера (если есть)
+            if (queryResponse.logs && Array.isArray(queryResponse.logs)) {
+              queryResponse.logs.forEach((logEntry: any) => {
+                console.log(`[gigachat-log]${logEntry.tag ? `[${logEntry.tag}]` : ''}: `, logEntry.content);
+              });
+            }
+          } else {
+            // Обратная совместимость: если возвращается просто результат
+            result = queryResponse;
+          }
+          
+          return safeStringify(result);
         }
       } as any));
 

@@ -31,6 +31,7 @@ export type SessionSerializable = {
   messages: SessionMessage[];
   created: number;
   lastAccess:  number;
+  pendingLogs?: Array<{content: any, tag?: string, timestamp: number}>;
   // Для predefined агентов
   predefinedAgentInstance?: any;
   selectedPredefinedAgent?: string;
