@@ -258,7 +258,8 @@ function lookup(source, key) {
 }
 
 function log(content, tag) {
-    loggerWithoutTag.verbose(tag, () => JSON.stringify(content, null, 2));
+    logger.debug(() => 'call jsonata log function');
+    loggerWithoutTag.info(tag, () => JSON.stringify(content, null, 2));
 }
 
 const coreFunctions = {
@@ -313,9 +314,11 @@ export default {
             // Исполняет запрос
             //  context - контекст исполнения запроса
             async evaluate(context) {
+                const traceId = Date.now();
                 try {
                     const performanceLogger = this.performanceLogger;
                     if (!this.core) {
+                        logger.debug(() => `traceId=${traceId}: this.core not exist, create it`);
                         this.core = jsonata(this.expression);
                         this.core.assign('self', self_);
                         this.core.assign('params', params);
@@ -348,6 +351,7 @@ export default {
                         }
                     }
 
+                    logger.debug(() => `traceId=${traceId}: start JSONata expression`);
                     return new Promise((success, reject) => {
                         obj.trace = {
                             start: (new Date()).getTime(),
@@ -356,8 +360,8 @@ export default {
                         const doStat = (result) => {
                             obj.trace.end = (new Date()).getTime();
                             obj.trace.exposition = this.trace.end - this.trace.start;
-                            logger.debug(() => [
-                                `JSONata tracer expression (${obj.trace.exposition / 1000} seconds)`,
+                            logger.verbose(() => [
+                                `traceId=${traceId}: JSONata tracer expression (${obj.trace.exposition / 1000} seconds)`,
                                 {title: 'Statistics', obj: obj.trace},
                                 {title: 'Query', obj: obj.expression},
                                 result ? {title: 'Result', obj: result} : null
@@ -376,7 +380,7 @@ export default {
 
                 } catch (e) {
                     logger.error(() => [
-                        'JSONata error:',
+                        `traceId=${traceId}: JSONata error:`,
                         {title: 'Error', obj: e.message},
                         {title: 'Expression', obj: this.expression.slice(0, e.position) + '%c' + this.expression.slice(e.position)}
                     ], e);

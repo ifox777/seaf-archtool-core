@@ -35,6 +35,7 @@
     checkSourceDataFormat,
     TableError
   } from '../lib/tableDataValidate';
+  import {logger} from "../index";
 
   export default {
     props: {
@@ -135,25 +136,31 @@
       },
 
       async init() {
+        logger.verbose(() => 'pullData');
         const sourceData = await this.pullData()
           .catch(({ message }) => {
             const description = `
               Произошла ошибка при расчете "source" или "origin":
               (для отладки воспользуйтесь логом "JSONata error")
             `;
+            logger.error(() => `${description}: ${message}`);
             throw new TableError(description, message);
           });
 
+        logger.verbose(() => 'checkSourceDataFormat');
         checkSourceDataFormat(sourceData);
 
         const { body: rawTableData, headers: sourceHeaders, title: sourceTitle } = sourceData;
 
+        logger.verbose(() => 'mergeHeaders');
         const mergedHeaders = mergeHeaders(this.profile.headers, sourceHeaders);
 
         if(sourceTitle) this.tableOptions.title = sourceTitle;
 
+        logger.verbose(() => 'formatTableHeaders');
         this.tableHeaders = await this.formatTableHeaders(mergedHeaders);
 
+        logger.verbose(() => 'getFromCache');
         const cache = this.getFromCache();
         if(cache) {
           this.tableData = cache.data;

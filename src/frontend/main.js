@@ -42,10 +42,14 @@ import env from '@front/helpers/env';
 import {requestToBackend} from '@front/helpers/backend.api.helper.js';
 import {initUiLogger} from '@front/logger/logger';
 import {getLoggerWithTag} from '@global/logger/v2/logger';
+// import {initPluginLogger} from '@front/logger/pluginLogger';
 
 const app = init(process.env);
 
+// TODO: надо подумать как и когда перенаправлять логи через papi в идеале 1 раз а не при каждой записи в лог
+//    возможно в связке с переделкой papi на promise чтобы после его инициализации выполнить initPluginLogger
 initUiLogger();
+
 const logger = getLoggerWithTag('main.js');
 
 document.addEventListener('DOMContentLoaded', async() => {

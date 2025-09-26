@@ -35,6 +35,9 @@
 
 import { Parser } from '../../global/manifest/parser3/index.mjs';
 import source from './source.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+let logger = getLoggerWithTag('g/d/driver');
 
 export default {
 	// Метод получения объекта данных по пути в структуре
@@ -72,9 +75,14 @@ export default {
 	//  params 		- параметры передающиеся в запрос
 	//  baseURI		- URI от которого будут строиться относительные пути
 	parseSource(context, data, subject, params, baseURI, trace) {
-		let logger = null;
+		let performanceLogger = null;
 		return new Promise((resolve, reject) => {
 			const sourceType = source.type(data, subject);
+			const traceId = Date.now();
+			logger.debug(() => [
+				`traceId=${traceId}: with sourceType: ${sourceType} start`,
+				{title: 'data', obj: data}
+			]);
 			switch(sourceType) {
 				case 'data-object':
 					resolve(JSON.parse(JSON.stringify(data)));
@@ -82,9 +90,23 @@ export default {
 				case 'jsonata-query': {
 					const exp = this.jsonataDriver.expression(data, subject, params, trace ?? this.traceJsonata);
 					exp.onError = reject;
+					logger.debug(() => [
+						`traceId=${traceId}: start exec jsonata query`,
+						{title: 'data', obj: data},
+						{title: 'context', obj: context}
+					]);
 					exp.evaluate(context)
-						.then((result) => resolve(result))
-						.catch(reject);
+						.then((result) => {
+							logger.debug(() => [
+								`traceId=${traceId}: end exec jsonata query with resolve`,
+								{title: 'result', obj: result ?? 'empty'}
+							]);
+							resolve(result);
+						})
+						.catch(e => {
+							logger.debug(() => `traceId=${traceId}: end exec jsonata query with reject`, e);
+							reject(e);
+						});
 				} break;
 				case 'jsonata-file': {
 					this.request(data, baseURI).then((response) => {
@@ -124,8 +146,8 @@ export default {
 					resolve(JSON.parse(decodeURIComponent(data.slice(7))));
 					break;
 				case 'id': {
-					logger = this.performanceLogger?.getDatasetLogger(data);
-					logger?.setStart();
+					performanceLogger = this.performanceLogger?.getDatasetLogger(data);
+					performanceLogger?.setStart();
 					const dataSet = this.pathResolver(`/datasets/${data}`);
 					if (dataSet && dataSet.subject) {
 						this.getData(context, dataSet.subject, params, dataSet.baseURI)
@@ -139,10 +161,12 @@ export default {
 						reject(errorMessage);
 					}
 				} break;
-				default:
+				default: {
+					logger.debug(() => `traceId=${traceId}: end with reject Ошибка источника данных [${sourceType}`);
 					reject(`Ошибка источника данных [${sourceType}: ${data}]`);
+				}
 			}
-		}).finally(() => logger?.setEnd());
+		}).finally(() => performanceLogger?.setEnd());
 	},
 
 	// Возвращает данные по субъекту
@@ -152,30 +176,85 @@ export default {
 	//  baseURI	- URI от которого будут строиться относительные пути
 	getData(context, subject, params, baseURI) {
 		return new Promise((resolve, reject) => {
+			const _traceId = Date.now();
+			logger.debug(() => [
+				`traceId=${_traceId}: call getData global impl start`,
+				{title: 'context', obj: context},
+				{title: 'subject', obj: subject},
+				{title: 'params', obj: params},
+				{title: 'baseURI', obj: baseURI}
+			]);
 			const exec = (origin) => {
+				logger.debug(() => [
+					`traceId=${_traceId}: getData method: call exec with origin`,
+					{title: 'origin', obj: origin}
+				]);
 				this.parseSource(origin, subject.source || (subject.data /* depricated */), subject, params, baseURI)
-					.then((data) => resolve(data))
-					.catch((e) => reject(e));
+					.then((data) => {
+						logger.debug(() => `traceId=${_traceId}: call getData global impl end with resolve`);
+						resolve(data);
+					})
+					.catch((e) => {
+						logger.debug(() => `traceId=${_traceId}: call getData global impl end with reject`, e);
+						reject(e);
+					});
 			};
 			if (subject.source || (subject.data /* depricated */)) {
 				if (subject.origin) {
+					logger.debug(() => `traceId=${_traceId}: getData method: subject.origin exist, check type`);
 					if (typeof subject.origin === 'string') {
+						logger.debug(() => [
+							`traceId=${_traceId}: getData method: subject.origin is string`,
+							{title: 'data', obj: subject.origin}
+						]);
 						this.parseSource(context, subject.origin, subject, params, baseURI)
 							.then((data) => exec(data))
 							.catch((e) => reject(e));
 					} else if ((typeof subject.origin === 'object') && !Array.isArray(subject.origin)) {
+						logger.debug(() => [
+							`traceId=${_traceId}: getData method: subject.origin is object`,
+							{title: 'subject.origin', obj: subject.origin}
+						]);
 						let counter = 0;
 						const data = {};
 						for (const key in subject.origin) {
 							++counter;
-							this.parseSource(context, subject.origin[key], subject, params, baseURI).then((content) => {
+							const source = subject.origin[key];
+							logger.debug(() => [
+								`traceId=${_traceId}: getData method: parse source with key '${key}', counter ${counter}`,
+								{title: 'source', obj: source}
+							]);
+							this.parseSource(context, source, subject, params, baseURI).then((content) => {
+								--counter;
+								logger.debug(() => [
+									`traceId=${_traceId}: getData method: parse source with key '${key}' complete, counter ${counter}`,
+									{title: 'result', obj: content}
+								]);
 								data[key] = content;
-								if (!--counter) exec(data);
-							}).catch((e) => reject(e));
+								if (!counter) exec(data);
+							}).catch((e) => {
+								logger.debug(() => [
+									`traceId=${_traceId}: getData method: parse source with key '${key}' error`, e
+								]);
+								reject(e);
+							});
 						}
-					} else reject(`Ошибка данных [${subject.source}]`);
-				} else exec(context);
-			} else resolve(null); // Нет данных
+					} else {
+						logger.debug(() => [
+							`traceId=${_traceId}: getData method: data error, subject.origin not string and not object`,
+							{title: 'source', obj: subject.source},
+							{title: 'origin', obj: subject.origin}
+						]);
+						reject(`Ошибка данных [${subject.source}]`);
+					}
+				} else {
+					logger.debug(() => `traceId=${_traceId}: getData method: subject.origin NOT exist, exec on context`);
+					exec(context);
+				}
+			} else {
+				logger.debug(() => `traceId=${_traceId}: getData method: no data, resolve with null`);
+				resolve(null); // Нет данных
+			}
 		});
 	},
 

@@ -24,6 +24,7 @@ import {ChangeLevelResult, ILogger, LogMessageFn} from '@global/logger/v2/logger
 import {logMessageToStringArray} from '@global/logger/v2/logMessageToStringArray';
 import { changeLoggerImpl } from '@global/logger/v2/logger';
 import { initSeafLoggerAPI } from '@front/logger/windowLoggerApi';
+import env from '@front/helpers/env';
 
 enum LogLevel {
   off =  0,
@@ -94,6 +95,14 @@ class FrontendLogger implements ILogger {
   }
 
   private log(level: LogLevel, tag: string, msgFn: LogMessageFn, error?: unknown) {
+    if (env.isPlugin()) {
+      this.logPlugin(level, tag, msgFn, error);
+    } else {
+      this.logUi(level, tag, msgFn, error);
+    }
+  }
+
+  private logUi(level: LogLevel, tag: string, msgFn: LogMessageFn, error?: unknown) {
     if (this.currentLevel >= level) {
       const levelTag = LogLevel[level];
       const timestamp = new Date().toISOString().substring(0, 23);
@@ -124,6 +133,27 @@ class FrontendLogger implements ILogger {
         console.log(message);
       }
       /* eslint-enable no-console */
+    }
+  }
+
+
+  private logPlugin(level: LogLevel, tag: string, msgFn: LogMessageFn, error?: unknown) {
+    if (this.currentLevel >= level) {
+      const levelTag = LogLevel[level];
+      const message = (logMessageToStringArray(msgFn) || [])
+          .join('\n');
+      let errorStack: string = undefined;
+      if(error instanceof Error){
+        errorStack = `| errorStack: ${JSON.stringify(error.stack)}`;
+      }
+      if (window.$PAPI) {
+        window.$PAPI.sendLog({
+          level: levelTag,
+          tag: tag,
+          message: message,
+          errorStack: errorStack
+        });
+      }
     }
   }
 }

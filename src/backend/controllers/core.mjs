@@ -120,7 +120,11 @@ export default (app) => {
             const oldHash = app.storage.hash;
             await storeManager.reloadManifest(app)
                 .then((storage) => storeManager.applyManifest(app, storage))
-                .then(() => cache.clearCache(oldHash))
+                .then(() => {
+                    if (app.storage.hash !== oldHash) {
+                        cache.clearCache(oldHash);
+                    }
+                })
                 .then(() => res.json({message: 'success'}));
 
             const end = Date.now();

@@ -263,6 +263,7 @@
       },
       // Обновляем контент документа
       refresh() {
+        logger.verbose(() => `refresh component ${this.docType}`);
         if (this.refresher) clearTimeout(this.refresher);
         this.refresher = setTimeout(() => {
           this.profile = null;
@@ -302,19 +303,20 @@
       //  params - значение переменной $params в запросе
       //  context - контекст запроса (по умолчанию равен manifest)
       pullData(expression, self_, params, context) {
+        let _traceId = Date.now();
         logger.verbose(() => [
-          'Pull data method',
+          `traceId=${_traceId}: Pull data method`,
           {title: 'expression', obj: expression},
           {title: 'self_', obj: self_},
           {title: 'params', obj: params},
           {title: 'context', obj: context}
         ]);
         if (!expression) {
+          logger.verbose(() => `traceId=${_traceId}: expression is empty, invoke releaseData`);
           return this.dataProvider.releaseData(this.resolvePath(), params || this.params);
         }
         const subject = expression.source ? expression : { source: expression };
-        return this.dataProvider.getData(context, subject, params);
-
+        return this.dataProvider.getData(context, subject, params, null, _traceId);
       }
     }
   };

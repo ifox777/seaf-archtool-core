@@ -100,7 +100,15 @@ export default function() {
       },
       // Переопределяем метод получения данных для работы с бэком
       getDataOriginal: datasetDriver.getData,
-      async getData(context, subject, params, baseURI) {
+      async getData(context, subject, params, baseURI, traceId) {
+          const _traceId = traceId ?? Date.now();
+          logger.debug(() => [
+              `traceId=${_traceId}: call getData frontend impl`,
+              {title: 'context', obj: context},
+              {title: 'subject', obj: subject},
+              {title: 'params', obj: params},
+              {title: 'baseURI', obj: baseURI}
+          ]);
         if (env.isBackendMode) {
           //todo: Нужно разобраться с первопричиной, почему передаётся объект целиком
           // subject.source = `$backend/${md5(subject.source)}`;

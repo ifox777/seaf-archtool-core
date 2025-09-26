@@ -131,6 +131,9 @@ const PAPI = {
   invalidateCache() {
     this.request({url: 'plugin:/idea/cache/invalidate'});
   },
+  sendLog(logRow) {
+    this.request({url: 'plugin:/idea/logs/send', logRow});
+  },
   async pullFromCache(key, resolver, args) {
     const result = await this.request({url: 'plugin:/idea/cache/pull', key});
     if (!result.data) {
