@@ -77,10 +77,8 @@
         });
       },
       async saveResult() {
-        const blob = new Blob([this.jsoncode], { type: 'text/plain' });
-        const url = URL.createObjectURL(blob);
-        downloadHelper.download(url, 'jsonata-output.txt');
-        setTimeout(() => URL.revokeObjectURL(url), 200);
+        const data = window.btoa(unescape(encodeURIComponent(this.jsoncode)));
+        downloadHelper.download(`data:text/plain;base64,${data}`, 'jsonata-output.txt');
       },
       copyResult() {
         writeToClipboard(this.jsoncode);
