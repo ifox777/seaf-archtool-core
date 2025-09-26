@@ -107,10 +107,13 @@ export default (app) => {
                 app.storage = {...app.storage, manifests: null};
             }
             const oldHash = app.storage.hash;
-            await storeManager.reloadManifest(app)
-                .then((storage) => storeManager.applyManifest(app, storage))
-                .then(() => cache.clearCache(oldHash))
-                .then(() => res.json({message: 'success'}));
+            
+            if(app.storage.hash !== oldHash) {
+                await storeManager.reloadManifest(app)
+                    .then((storage) => storeManager.applyManifest(app, storage))
+                    .then(() => cache.clearCache(oldHash))
+                    .then(() => res.json({message: 'success'}));
+            }
 
             const jsonLog = JSON.stringify({
                 userName: req.userProfile?.userName,
