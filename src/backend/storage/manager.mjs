@@ -135,13 +135,14 @@ export default {
 			baseManifest = storageManifest.manifests[DEFAULT_ROLE];
 		}
 
+		const hash = objectHash(isRolesMode() ? storageManifest.manifests : manifestParser.manifest);
 		entities(baseManifest);
 
 		logger.log('Full reload is done', LOG_TAG, 'info');
 		const result = {
 			manifest: baseManifest,
 			parser: manifestParser,
-			hash: objectHash(baseManifest), // HASH состояния для контроля в кластере
+			hash: hash, // HASH состояния для контроля в кластере
 			mergeMap: {},								// Карта склейки объектов
 			md5Map: {}, 								// Карта путей к ресурсам по md5 пути
 			manifests: {...storageManifest.manifests},
