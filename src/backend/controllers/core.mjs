@@ -111,7 +111,7 @@ export default (app) => {
 
                 await storeManager.reloadManifest(app)
                     .then((storage) => storeManager.applyManifest(app, storage))
-                    .then(() => {cache.clearCache(oldHash)})
+                    .then(() => cache.clearCache(oldHash))
                     .then(() => res.json({message: 'success'}));
 
 
