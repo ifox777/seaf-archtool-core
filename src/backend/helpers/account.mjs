@@ -31,6 +31,7 @@
 */
 
 import {logger} from '../utils/logger/index.mjs';
+import {JSONPath} from 'jsonpath-plus';
 
 const LOG_TAG =  'account';
 
@@ -129,15 +130,28 @@ export const generateLogoutUrl = (providerConfig, postLogoutRedirectUri) => {
     throw new Error('Invalid provider type in configuration');
 };
 
+const getJsonPathValue = (obj, pathExpr) => {
+    try {
+        const result = JSONPath({ path: pathExpr, json: obj });
+        return result.length === 1 ? result[0] : result;
+    } catch (e) {
+        return null;
+    }
+};
+
 export const extractUserData = (payload) => {
 
         const iss = payload['iss'];
         const config = getUserConfigForIssuer(iss) || defaultFieldMapping;
 
-        const userId = payload[config.userId] || defaultFieldMapping.userId;
-        const name = payload[config.name] || defaultFieldMapping.name;
-        const surname = payload[config.surname] || defaultFieldMapping.surname;
-        const roles = payload[config.roles] || defaultFieldMapping.roles;
+        const userId = getJsonPathValue(payload, config.userId) || defaultFieldMapping.userId;
+        const name = getJsonPathValue(payload, config.name) || defaultFieldMapping.name;
+        const surname = getJsonPathValue(payload, config.surname) || defaultFieldMapping.surname;
+
+        let roles = getJsonPathValue(payload, config.roles) || [];
+        if (!Array.isArray(roles)) {
+            roles = [roles].filter(Boolean);
+        }
 
         const initials = computeInitials(name, surname);
 
