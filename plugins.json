@@ -12,6 +12,7 @@
         "plugins/meta-integration",
         "plugins/excel",
         "plugins/dbml",
-        "plugins/gigachat"
+        "plugins/gigachat",
+        "plugins/seaf2drawiojs"
     ]
 }
