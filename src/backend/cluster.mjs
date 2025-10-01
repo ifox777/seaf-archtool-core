@@ -40,6 +40,7 @@ import { ClusterCache } from './cluster/cache.mjs';
 import storageCache from './storage/cache.mjs';
 import perfRecorder from './utils/logger/perf-recorder.mjs';
 import { NodeStatus } from './cluster/constants.mjs';
+import { registerJsonataVersionFunction } from './helpers/jsonata/versionsFunc.mjs';
 
 
 const LOG_TAG = 'cluster';
@@ -98,6 +99,8 @@ async function applyManifest(app, manifest) {
 
     // Статические ресурсы
     controllerStatic(app);
+
+    registerJsonataVersionFunction();
 }
 
 function startClusterWorker(app, serverPort, cache) {
@@ -175,12 +178,20 @@ if (cluster.isPrimary) {
         logger.log(`Spreading readyz ${status} to workers finished`, LOG_TAG, 'debug');
     };
 
-    logger.log(`Cluster forks: ${process.env.VUE_APP_DOCHUB_CLUSTER_FORKS}`, LOG_TAG, 'info');
 
     const workerStatusRegistry = {};
 
-    for (let i = 0; i < process.env.VUE_APP_DOCHUB_CLUSTER_FORKS; i++) {
-        startWorker(cluster, workerStatusRegistry);
+    const clusterForksRaw = process.env.VUE_APP_DOCHUB_CLUSTER_FORKS;
+    const clusterForksNumber = parseInt(clusterForksRaw);
+    if (isNaN(clusterForksNumber) || clusterForksNumber <= 0) {
+        logger.log('Cluster forks = 0, servers for receiving requests are not running! ' +
+            'To start them, you need to specify a variable "VUE_APP_DOCHUB_CLUSTER_FORKS=(number)" in the environment. ' +
+            `Current value ${clusterForksRaw}`, LOG_TAG, 'warn');
+    } else {
+        logger.log(`Cluster forks: ${clusterForksNumber}`, LOG_TAG, 'info');
+        for (let i = 0; i < clusterForksNumber; i++) {
+            startWorker(cluster, workerStatusRegistry);
+        }
     }
 
     // Пробуем перезапустить рабочие воркеры, если они отвалились.
