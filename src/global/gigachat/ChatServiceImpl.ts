@@ -37,13 +37,27 @@ export class ChatServiceImpl implements ChatService {
   sessionManager: SessionStorageRepository;
   chatAgentsMap: Map<AgentType, AiAgent>;
   gigachatOptions: GigachatOptionsFn;
+  private enabledAgents?: Set<AgentType>;
 
-  constructor(sessionManager: SessionStorageRepository, gigachatOptions: GigachatOptionsFn) {
+  constructor(
+    sessionManager: SessionStorageRepository, 
+    gigachatOptions: GigachatOptionsFn, 
+    enabledAgents?: AgentType[]
+  ) {
     this.sessionManager = sessionManager;
+    this.gigachatOptions = gigachatOptions;
+    this.enabledAgents = enabledAgents ? new Set(enabledAgents) : undefined;
     this.chatAgentsMap = new Map([
       ['simple', new SimpleChatAgent(sessionManager, gigachatOptions)]
     ]);
-    this.gigachatOptions = gigachatOptions;
+    if (this.enabledAgents && !this.enabledAgents.has('simple')) {
+      this.chatAgentsMap.delete('simple');
+    }
+  }
+
+  registerAgent(agent: AiAgent): void {
+    if (this.enabledAgents && !this.enabledAgents.has(agent.type)) return;
+    this.chatAgentsMap.set(agent.type, agent);
   }
 
   async startChat(systemPrompt: string, type: string, config: AgentConfig, sessionId?: string): Promise<string> {
@@ -70,13 +84,20 @@ export class ChatServiceImpl implements ChatService {
       throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
     }
     const session = await this.sessionManager.get(sessionId);
+    if (!session) {
+      throw new Error(`Session not found or expired: ${sessionId}`);
+    }
     const agent = this.chatAgentsMap.get(session.type);
-    logger.log('Processing simple chat message: ' + JSON.stringify({
+    if (!agent) {
+      throw new Error(`Agent for type '${session.type}' is not registered`);
+    }
+    logger.log('Processing chat message: ' + JSON.stringify({
       sessionId,
       message,
       messagesCount: session.messages.length,
       hasSystemPrompt: session.messages.some(msg => msg.type === 'system')
     }), LOGGER_NAME, 'debug');
+    
     for await (const m of agent.handleMessage(message, sessionId))
       yield m;
   }
@@ -85,6 +106,7 @@ export class ChatServiceImpl implements ChatService {
     const session = await this.sessionManager.get(sessionId);
     const agent = this.chatAgentsMap.get(session.type);
     logger.log(`Finishing chat session: ${sessionId}`, LOGGER_NAME, 'debug');
+    
     await agent.endChat(sessionId);
   }
 

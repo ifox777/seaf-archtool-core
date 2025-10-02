@@ -198,7 +198,9 @@
             sortable: header.sortable === false ? false : true,
             filterable: this.profile.filtration === false 
               ? false 
-              : header?.filterable === false ? false : true
+              : header?.filterable === false ? false : true,
+
+            agent: header?.agent
           };
 
           if (formatedHeaderItem.filterable && !this.tableOptions.filtration) this.tableOptions.filtration = true;

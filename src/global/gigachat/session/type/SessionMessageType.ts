@@ -20,4 +20,4 @@
       Alexander Romashin, Sber - 2025
 */
 
-export type SessionMessageType = "human" | "ai" | "system";
+export type SessionMessageType = 'human' | 'ai' | 'system';

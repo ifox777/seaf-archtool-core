@@ -32,6 +32,7 @@ export const chatService = (): ChatService => {
     return new ChatServiceProxy();
   } else {
     const sessionManager = new BrowserSessionStorageImpl();
-    return new ChatServiceImpl(sessionManager, gigachatOptions);
+    // Во фронтовом (непортальном) режиме запрещаем react-агента
+    return new ChatServiceImpl(sessionManager, gigachatOptions, ['simple']);
   }
 };

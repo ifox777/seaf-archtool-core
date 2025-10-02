@@ -41,7 +41,8 @@
       v-on:fillSelected="activeDialog = 'mass-fill'" 
       v-on:reload="reload"
       v-on:reset-created-rows-list="resetCreatedRowsList"
-      v-on:change-sorting="resetCreatedRowsList" />
+      v-on:change-sorting="resetCreatedRowsList"
+      v-on:fill-column-with-ai="handleFillColumnWithAI" />
 
     <dialog-panel
       v-bind:is-active="Boolean(activeDialog)">
@@ -56,23 +57,31 @@
         v-bind:edited-components-to-leave="editedComponentsToLeave"
         v-on:leave="handleClickNext"
         v-on:cancel="handleClickBack" />
+      <div v-else-if="activeDialog === 'loading'">
+        <v-progress-linear
+          indeterminate
+          color="teal" />
+      </div>
     </dialog-panel>
   </div>
 </template>
 
 <script>
+  import TableDataMixin from './mixins/TableDataMixin.vue';
+  import SaveTableMixin from './mixins/SaveTableMixin.vue';
+  import CacheMixin from './mixins/CacheMixin.vue';
+  import LeavingConfirmationMixin from './mixins/LeavingConfirmationMixin.vue';
+  import GigaChatMixin from './mixins/GigaChatMixin.vue';
+
+  import exportToExcel from '@front/helpers/exportToExcel';
+  import { chatService } from '@front/helpers/gigachat/ChatServiceConfigurer';
+
   import ErrorBlock from './components/ErrorBlock/ErrorBlock.vue';
   import Table from './components/Table/Table.vue';
   import MassDataFillCard from './components/DialogCard/MassDataFillCard.vue';
-  import TableDataMixin from './mixins/TableDataMixin.vue';
-  import SaveTableMixin from './mixins/SaveTableMixin.vue';
   import Dialog from './components/Dialog/Dialog.vue';
   import Loader from './components/Loader/Loader.vue';
   import PageLeaveBoundaryCard from './components/PageLeaveBoundaryCard/PageLeaveBoundaryCard.vue';
-  import CacheMixin from './mixins/CacheMixin.vue';
-  import LeavingConfirmationMixin from './mixins/LeavingConfirmationMixin.vue';
-
-  import exportToExcel from '@front/helpers/exportToExcel';
 
   export default {
     components: {
@@ -87,7 +96,8 @@
       TableDataMixin,
       SaveTableMixin,
       CacheMixin,
-      LeavingConfirmationMixin
+      LeavingConfirmationMixin,
+      GigaChatMixin
     ],
 
     beforeDestroy() {
@@ -103,6 +113,7 @@
           .finally(() => {
             this.loading = false;
             this.registerRouteLeave();
+            this.chatService = chatService();
           });
       }, 100);
     },

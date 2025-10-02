@@ -20,8 +20,8 @@
       Alexander Romashin, Sber - 2025
 */
 
-import {AgentType} from "@global/gigachat/agent/type/AgentType";
-import {AgentConfig} from "@global/gigachat/agent/type/AgentConfig";
+import {AgentType} from '@global/gigachat/agent/type/AgentType';
+import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 
 export interface AiAgent {

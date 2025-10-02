@@ -20,6 +20,6 @@
       Alexander Romashin, Sber - 2025
 */
 
-import {GigaChatClientConfig} from "gigachat";
+import {GigaChatClientConfig} from 'gigachat';
 
 export type GigachatOptionsFn = (options?: GigaChatClientConfig) => Promise<GigaChatClientConfig>;

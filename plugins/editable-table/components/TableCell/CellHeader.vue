@@ -33,7 +33,7 @@
         v-bind:priority="sortMap[headerID].priority + 1"
         v-bind:direction="sortMap[headerID].direction" />
 
-      <div class="filter">
+      <div class="action-block">
         <slot />
       </div>
     </div>
@@ -93,9 +93,23 @@
   right: -2px;
 }
 
-.filter {
+.action-block {
   position: absolute;
   top: 0px;
   left: -2px;
+
+  display: flex;
+  gap: 4px;
+}
+
+.button {
+  background-color: var(--color-bg-icon);
+  border-radius: 4px;
+  padding: 2px;
+}
+
+.button-icon {
+  font-size: 20px;
+  color: var(--color-text-with-dark-bg);
 }
 </style>

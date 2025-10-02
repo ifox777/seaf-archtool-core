@@ -1,3 +1,27 @@
+<!--
+  Copyright (C) 2023 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      Alexander Romashin, Sber
+
+  Contributors:
+      Alexander Romashin, Sber - 2025
+      Marat Niyazmatov, Sber - 2025
+      Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+-->
+
 <template>
   <div class="message-page">
     <!-- Контейнер для отображения сообщений -->
@@ -10,7 +34,7 @@
           fill="currentColor"
           class="clear-icon">
           <path
-            d="M8.34 4.77a1.5 1.5 0 0 1 2.12 0l8.77 8.77a1.5 1.5 0 0 1 0 2.12l-5.3 5.3a1.5 1.5 0 0 1-2.12 0l-8.77-8.77a1.5 1.5 0 0 1 0-2.12l5.3-5.3Zm1.06 1.06-5.3 5.3 8.77 8.77 5.3-5.3-8.77-8.77Z M18.5 15.5l-8.8-8.8"/>
+            d="M8.34 4.77a1.5 1.5 0 0 1 2.12 0l8.77 8.77a1.5 1.5 0 0 1 0 2.12l-5.3 5.3a1.5 1.5 0 0 1-2.12 0l-8.77-8.77a1.5 1.5 0 0 1 0-2.12l5.3-5.3Zm1.06 1.06-5.3 5.3 8.77 8.77 5.3-5.3-8.77-8.77Z M18.5 15.5l-8.8-8.8" />
         </svg>
       </button>
       <!-- Перебираем сообщения и выводим их -->
@@ -31,30 +55,50 @@
               <path
                 id="secondary"
                 d="M17,4v8a1,1,0,0,1-1,1H7L3,17V4A1,1,0,0,1,4,3H16A1,1,0,0,1,17,4Z"
-                style="fill: rgb(44, 169, 188); stroke-width: 2;"/>
+                style="fill: rgb(44, 169, 188); stroke-width: 2;" />
               <path
                 id="primary"
                 d="M8,17h9l4,4V7a1,1,0,0,0-1-1H17"
-                style="fill: none; stroke: rgb(0, 0, 0); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;"/>
+                style="fill: none; stroke: rgb(0, 0, 0); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;" />
               <path
                 id="primary-2"
                 data-name="primary"
                 d="M17,4v8a1,1,0,0,1-1,1H7L3,17V4A1,1,0,0,1,4,3H16A1,1,0,0,1,17,4Z"
-                style="fill: none; stroke: rgb(0, 0, 0); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;"/>
+                style="fill: none; stroke: rgb(0, 0, 0); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;" />
             </svg>
           </div>
           <div v-if="msg.text" class="message-content">
-            <div v-html="renderMarkdown(msg.text)"/>
+            <div v-html="renderMarkdown(msg.text)" />
+            <!-- Отображение токенов если включен счетчик -->
+            <div v-if="showTokenCounter && msg.tokens" class="token-counter">
+              <span class="token-info">
+                <span class="token-label">Токены:</span>
+                <span class="token-total">{{ msg.tokens.total || 0 }}</span>
+                <span class="token-details">
+                  (запрос: {{ msg.tokens.prompt || 0 }}, ответ: {{ msg.tokens.completion || 0 }})
+                </span>
+              </span>
+            </div>
+            <!-- Отладочная информация -->
+            <div v-if="showTokenCounter" class="token-counter" style="background: #fff3cd; border-color: #ffeaa7;">
+              <span class="token-info">
+                <span class="token-label">🔧 Debug:</span>
+                <span class="token-total">showTokenCounter: {{ showTokenCounter }}</span>
+                <span class="token-details">
+                  (msg.tokens: {{ msg.tokens ? 'есть' : 'нет' }})
+                </span>
+              </span>
+            </div>
           </div>
           <div v-else-if="msg.thinking" class="thinking-message">
             <div class="thinking-header" v-on:click="toggleThinking(index)">
               Анализ запроса пользователя
               <span class="toggle-thinking-icon">{{ thinkingCollapsed[index] ? '▼' : '▲' }}</span>
             </div>
-            <div v-if="!thinkingCollapsed[index]" class="thinking-content" v-html="renderMarkdown(msg.thinking)"/>
+            <div v-if="!thinkingCollapsed[index]" class="thinking-content" v-html="renderMarkdown(msg.thinking)" />
           </div>
           <div v-else class="loading-message">
-            <div class="loading-spinner"/>
+            <div class="loading-spinner" />
             <span>Думаю...</span>
           </div>
         </div>
@@ -71,7 +115,7 @@
           placeholder="Введите сообщение..."
           v-on:input="resizeInput"
           v-on:keydown.enter.exact.prevent="sendMessage"
-          v-on:keydown.enter.shift.exact.prevent="newLine"/>
+          v-on:keydown.enter.shift.exact.prevent="newLine" />
         <button class="send-button" v-on:click="sendMessage">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -79,7 +123,7 @@
             fill="currentColor"
             class="send-icon">
             <path
-              d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z"/>
+              d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" />
           </svg>
         </button>
       </div>
@@ -100,6 +144,7 @@
 <script>
   import {marked} from 'marked';
   import {chatService} from '@front/helpers/gigachat/ChatServiceConfigurer';
+  // import datasets from '@front/helpers/datasets';
 
   export default {
     name: 'AiChat',
@@ -130,6 +175,19 @@
       visibleMessages() {
         const activeToggle = this.toggles.find(t => t.active);
         return activeToggle?.messagesList?.filter(msg => msg.role !== 'system');
+      },
+      activeToggle() {
+        return this.toggles.find(t => t.active);
+      },
+      
+      showTokenCounter() {
+        const result = process.env.VUE_APP_DOCHUB_LLM_COUNTER === 'y';
+        console.log('🔧 showTokenCounter check:', {
+          envVar: process.env.VUE_APP_DOCHUB_LLM_COUNTER,
+          result: result,
+          allEnvVars: Object.keys(process.env).filter(key => key.startsWith('VUE_APP_DOCHUB'))
+        });
+        return result;
       }
     },
     async created() {
@@ -151,6 +209,7 @@
               active: false,
               systemPrompt: scenario.system_prompt || this.profile.system_prompt,
               source: scenario.source,
+              origin: scenario.origin,
               type: scenario.type,
               query: scenario.query,
               tools: scenario.tools,
@@ -173,7 +232,7 @@
         const activeToggle = this.toggles[0];
         activeToggle.active = true;
         this.openSession(activeToggle);
-
+        
         console.log('Initialized toggles:', this.toggles);
       }
     },
@@ -207,6 +266,7 @@
         this.saveToStorage(activeToggle);
         this.scrollToBottom();
         this.message = '';
+        
         this.$nextTick(() => {
           if (this.$refs.messageInput) {
             this.$refs.messageInput.style.height = 'auto';
@@ -246,6 +306,26 @@
               }
               this.saveToStorage(activeToggle);
               this.scrollToBottom();
+            }
+            
+            // Обрабатываем токены отдельно
+            if (chunk.tokens) {
+              console.log('🔧 Получены токены:', chunk.tokens);
+              this.$set(activeToggle.messagesList[assistantMessageIndex], 'tokens', chunk.tokens);
+              this.saveToStorage(activeToggle);
+              this.scrollToBottom();
+              
+              // Принудительно обновляем Vue для отображения токенов
+              this.$nextTick(() => {
+                this.$forceUpdate();
+              });
+            }
+            
+            // Обрабатываем логи JSONata
+            if (chunk.logs && Array.isArray(chunk.logs)) {
+              chunk.logs.forEach((logEntry) => {
+                console.log(`[gigachat-log]${logEntry.tag ? `[${logEntry.tag}]` : ''}:`, logEntry.content);
+              });
             }
           }
         } catch (error) {
@@ -366,7 +446,9 @@
         }
         const agentConfig = {
           jsonataQuery: activeToggle.query,
-          pullDataTool: this.pullData.bind(this),
+          pullDataTool: this.createPullDataToolWrapper(activeToggle),
+          jsonataParams: this.params || (this.$route && this.$route.query) || null,
+          jsonataOrigin: activeToggle.origin || null,
           model: activeToggle.model,
           profanityCheck: activeToggle.profanityCheck,
           temperature: activeToggle.temperature,
@@ -375,8 +457,31 @@
           n: activeToggle.n,
           repetitionPenalty: activeToggle.repetitionPenalty
         };
+        // Для react-агента добавляем инструменты и те же параметры
+        if (activeToggle.type === 'react' && Array.isArray(activeToggle.tools)) {
+          agentConfig.tools = activeToggle.tools;
+        }
         activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig, activeToggle.sessionId);
         this.saveToStorage(activeToggle);
+      },
+      
+      // Создает wrapper для pullDataTool, который поддерживает origin и логи в режиме плагина
+      createPullDataToolWrapper(activeToggle) {
+        return async(query, params, originArg) => {
+          const origin = originArg || activeToggle.origin;
+
+          let result;
+          try {
+            console.log('Trying execute query');
+            result = await this.pullData({source: `(${query})`, origin}, null, params ?? {});
+            console.log('Query executed successfully');
+
+          } catch (error) {
+            console.log('Query execution failed:', error);
+
+          }
+          return result;
+        };
       }
     }
   };

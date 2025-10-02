@@ -63,6 +63,8 @@
             return 'mdi mdi-microsoft-excel';
           case 'reload':
             return 'mdi mdi-reload';
+          case 'creation':
+            return 'mdi mdi-creation';
           default:
             return null;
         }

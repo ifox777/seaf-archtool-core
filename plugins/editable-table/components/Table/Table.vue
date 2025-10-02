@@ -67,6 +67,14 @@
               v-bind:header="header"
               v-bind:filter="filters[header.headerID]"
               v-on:on-save="handleChangeFilter" />
+            <button
+              v-if="header.agent"
+              class="button"
+              v-on:click.stop="() => fillColumnWithAI(header.headerID)">
+              <icon
+                class="button-icon"
+                type="creation" />
+            </button>
           </cell-header>
         </template>
 
@@ -121,6 +129,7 @@
   import ScrollContainer from '../ScrollContainer/ScrollContainer.vue';
   import Checkbox from '../TableCell/Checkbox/Checkbox.vue';
   import FilterDropdown from '../Filter/FilterDropdown.vue';
+  import Icon from '../Icon/Icon.vue';
 
   export default {
     components: {
@@ -129,7 +138,8 @@
       CellBody,
       ScrollContainer,
       Checkbox,
-      FilterDropdown
+      FilterDropdown,
+      Icon
     },
     mixins: [
       ResizeObserverMixin, 
@@ -279,6 +289,10 @@
     },
 
     methods: {
+      fillColumnWithAI(headerID) {
+        this.$emit('fill-column-with-ai', headerID);
+      },
+      
       handleChangeFilter(newFilter) {
         this.filters = Object.assign({}, this.filters, newFilter);
       },
