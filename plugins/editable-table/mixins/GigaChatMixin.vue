@@ -157,7 +157,7 @@
         const bindedPullData = this.pullData.bind(this);
         const pullDataTool = (...args) => {
           const [query, params, origin] = args;
-          return bindedPullData(query, null, params, origin);
+          return bindedPullData({source: query, origin}, null, params ?? {});
         };
 
         // Если есть query, настраиваем контекстные данные
