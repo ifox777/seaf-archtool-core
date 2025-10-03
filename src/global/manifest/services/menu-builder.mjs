@@ -20,7 +20,11 @@
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
 const LOG_TAG = 'menu-builder';
+const logger = getLoggerWithTag(LOG_TAG);
+
 const DEF_ORDER = 10000;
 const JSONATA = {
     'title': 'JSONata',
@@ -46,7 +50,8 @@ const PROBLEMS = {
 
 const isUrl = new RegExp('^[a-zA-Z]*\\:.*$', 'i');
 
-export async function buildUserMenu(manifest, driver, logger = console) {
+
+export async function buildUserMenu(manifest, driver) {
     if (!manifest?.entities) return [];
     const techradarQuery = `technologies.sections.$spread().{"title": $.*.title, "route": '/techradar/' & $keys()[0], "location": 'Техрадар/' & $.*.title, "order": ${DEF_ORDER}}`;
     const techradarElements = await driver.expression(techradarQuery).evaluate(manifest) ?? [];
@@ -57,7 +62,7 @@ export async function buildUserMenu(manifest, driver, logger = console) {
         try {
             const ele = await driver.expression(query).evaluate(manifest);
             if (!ele) {
-                logger.log(`Menu query for entity ${key} didn't return anything`, LOG_TAG, 'info');
+                logger.info(() => `Menu query for entity ${key} didn't return anything`);
                 continue;
             }
             if (Array.isArray(ele)) {
@@ -70,7 +75,7 @@ export async function buildUserMenu(manifest, driver, logger = console) {
                 output.push(ele);
             }
         } catch (e) {
-            logger.log(`Failed to build user menu for entity ${key}: ${JSON.stringify(e)}`, LOG_TAG, 'error');
+            logger.error(() => `Failed to build user menu for entity ${key}: ${JSON.stringify(e)}`);
             continue;
         }
     }

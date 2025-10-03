@@ -132,6 +132,9 @@
   import editor from './JSONataEditor.vue';
   import result from './JSONResult.vue';
   import {Base64URLToUTF8} from '@front/helpers/strings';
+  import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+  const logger = getLoggerWithTag('f/c/J/DevTool');
 
   const COOKIE_NAME_QUERY = 'json-dev-tool-query';
   const COOKIE_NAME_AUTOEXEC = 'json-dev-tool-autoexec';
@@ -281,8 +284,7 @@
             this.query = data.source;
             this.$refs.editor.model.setValue(this.query);
           } catch (e) {
-            // eslint-disable-next-line no-console
-            console.error(`Error of parsing data from IDE (source request) ${e}`);
+            logger.error(() => 'Error of parsing data from IDE (source request)', e);
           }
         }
       },
@@ -292,7 +294,7 @@
       log(value, tag) {
         if (!this.jsonata) {
           // eslint-disable-next-line no-console
-          console.error(`this.log has been invoked but this.jsonata is ${this.jsonata}`);
+          logger.error(() => `this.log has been invoked but this.jsonata is ${this.jsonata}`);
           return value;
         }
         this.logItems.push({
@@ -368,7 +370,7 @@
                     .then(entries => Object.fromEntries(entries));
                 } else {
                   // eslint-disable-next-line no-console
-                  console.error(`origin is not string or object: ${JSON.stringify(this.originMap)}`);
+                  logger.error(() => `origin is not string or object: ${JSON.stringify(this.originMap)}`);
                   return;
                 }
               } else {

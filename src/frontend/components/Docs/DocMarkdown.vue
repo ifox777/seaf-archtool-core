@@ -77,6 +77,9 @@
   import {extractFrontmatter} from '@global/manifest/tools/yamlHeader.mjs';
   import {pageEventRegDoc, waitNextDoc} from '@front/clickstream/pageEvent.ts';
   import consts from '@front/consts.js';
+  import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+  const logger = getLoggerWithTag('f/c/D/DocMarkdown');
 
   export default {
     name: 'DocMarkdown',
@@ -160,8 +163,7 @@
         const route = Object.assign({}, this.$router.currentRoute);
         const query = Object.assign({}, this.$router.currentRoute.query);
         query.redirect =  uri.makeURIByBaseURI(ref, this.currentURL);
-        // eslint-disable-next-line no-console
-        console.info(route.query);
+        logger.info(() => route.query);
         this.$router.push({
           params: route.query,
           query

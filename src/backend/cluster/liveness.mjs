@@ -21,12 +21,13 @@
 */
 
 import express from 'express';
-import { parentPort } from 'worker_threads';
-import { logger } from '../utils/logger/index.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+import { parentPort } from 'worker_threads';;
 
 const LOG_TAG = 'liveness';
+const logger = getLoggerWithTag(LOG_TAG);
 
-logger.log(`Liveness process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
+logger.info(() => `Liveness process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`);
 
 const livenessPort = process.env.VUE_APP_DOCHUB_LIVENESS_PORT || 8090;
 const app = express();
@@ -62,7 +63,7 @@ function startLivenessWorker(app, serverPort) {
     return res.status(200).json({ status, messageCurrent, uptime, sinceLastSuccessfulReload, sinceLastReload, lastReloadSuccess });
   });
 
-  app.listen(serverPort, () => logger.log(`Liveness worker ${process.pid} running on ${serverPort}`, LOG_TAG, 'info'));
+  app.listen(serverPort, () => logger.info(() => `Liveness worker ${process.pid} running on ${serverPort}`));
 }
 
 startLivenessWorker(app, livenessPort);

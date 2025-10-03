@@ -40,8 +40,13 @@
 import { init } from './bootstrap';
 import env from '@front/helpers/env';
 import {requestToBackend} from '@front/helpers/backend.api.helper.js';
+import {initUiLogger} from '@front/logger/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const app = init(process.env);
+
+initUiLogger();
+const logger = getLoggerWithTag('main.js');
 
 document.addEventListener('DOMContentLoaded', async() => {
   const {
@@ -69,9 +74,9 @@ document.addEventListener('DOMContentLoaded', async() => {
 
       if(headerTitle) {
         headerTitle.textContent = data.title;
-      } else console.warn('Header title not found');
+      } else logger.warn(() => 'Header title not found');
     } catch(e) {
-      console.error('Error fetching title', e);
+      logger.error(() => 'Error fetching title', e);
     }
   }
 

@@ -23,7 +23,6 @@
 */
 
 import './helpers/env.mjs';
-import { logger } from './utils/logger/index.mjs';
 import express from 'express';
 import middlewareCompression from './middlewares/compression.mjs';
 import controllerStatic from './controllers/static.mjs';
@@ -40,6 +39,8 @@ import { ClusterCache } from './cluster/cache.mjs';
 import storageCache from './storage/cache.mjs';
 import perfRecorder from './utils/logger/perf-recorder.mjs';
 import { NodeStatus } from './cluster/constants.mjs';
+import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger';
+import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 import { registerJsonataVersionFunction } from './helpers/jsonata/versionsFunc.mjs';
 
 
@@ -52,6 +53,9 @@ const WORKER_STATUS = {
     LOADING: 'workerLoading',
     READY: 'workerReady'
 };
+
+changeLoggerImpl(mainLogger);
+const logger = getLoggerWithTag('cluster');
 
 if (global.$logger.profileEnable) perfRecorder.start();
 
@@ -129,7 +133,7 @@ function startClusterWorker(app, serverPort, cache) {
 
     // Запуск сервера
     const server = app.listen(serverPort, function() {
-        logger.log(`Cluster fork ${process.pid} running on ${serverPort}`, LOG_TAG, 'info');
+        logger.info(() => `Cluster fork ${process.pid} running on ${serverPort}`);
     });
 
     server.setTimeout(500000);
@@ -154,10 +158,10 @@ if (cluster.isPrimary) {
             livenessWorker?.postMessage(this.state);
         }
     };
-    
+
     const nodeId = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
-    logger.log(`Master ${process.pid} with nodeId=${nodeId} is running`, LOG_TAG, 'info');
-    logger.log(`Primary process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
+    logger.info(() => `Master ${process.pid} with nodeId=${nodeId} is running`);
+    logger.info(() => `Primary process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`);
 
 
     const noRequestsOnLoading = (process.env.VUE_APP_DOCHUB_CLUSTER_NO_REQUESTS_ON_LOADING || 'off') === 'on';
@@ -170,7 +174,7 @@ if (cluster.isPrimary) {
     startLivenessWorker();
     clusterState.update();
     livenessWorker.on('exit', (code) => {
-        logger.log(`Liveness worker died with code: ${code}. Restarting...`, LOG_TAG, 'warn');
+        logger.warn(() => `Liveness worker died with code: ${code}. Restarting...`);
         startLivenessWorker();
         clusterState.update();
     });
@@ -181,7 +185,7 @@ if (cluster.isPrimary) {
         for (const id in cluster.workers) {
             cluster.workers[id].send({type: 'manifest', data: manifestHash});
         }
-        logger.log('Spreading manifest to workers', LOG_TAG, 'debug');
+        logger.trace(() => 'Spreading manifest to workers');
     };
 
     const spreadReadyz = function(status) {
@@ -191,7 +195,7 @@ if (cluster.isPrimary) {
         for (const id in cluster.workers) {
             cluster.workers[id].send({type: 'readyz', data: status});
         }
-        logger.log(`Spreading readyz ${status} to workers finished`, LOG_TAG, 'debug');
+        logger.trace(() => `Spreading readyz ${status} to workers finished`);
     };
 
 
@@ -200,11 +204,11 @@ if (cluster.isPrimary) {
     const clusterForksRaw = process.env.VUE_APP_DOCHUB_CLUSTER_FORKS;
     const clusterForksNumber = parseInt(clusterForksRaw);
     if (isNaN(clusterForksNumber) || clusterForksNumber <= 0) {
-        logger.log('Cluster forks = 0, servers for receiving requests are not running! ' +
+        logger.warn(() => 'Cluster forks = 0, servers for receiving requests are not running! ' +
             'To start them, you need to specify a variable "VUE_APP_DOCHUB_CLUSTER_FORKS=(number)" in the environment. ' +
-            `Current value ${clusterForksRaw}`, LOG_TAG, 'warn');
+            `Current value ${clusterForksRaw}`);
     } else {
-        logger.log(`Cluster forks: ${clusterForksNumber}`, LOG_TAG, 'info');
+        logger.info(() => `Cluster forks: ${clusterForksNumber}`);
         for (let i = 0; i < clusterForksNumber; i++) {
             startWorker(cluster, workerStatusRegistry);
         }
@@ -212,7 +216,7 @@ if (cluster.isPrimary) {
 
     // Пробуем перезапустить рабочие воркеры, если они отвалились.
     cluster.on('exit', (worker) => {
-        logger.log(`Worker ${worker.process.pid} died, restarting`, LOG_TAG, 'warn');
+        logger.warn( () => `Worker ${worker.process.pid} died, restarting`);
         delete workerStatusRegistry[worker.id];
         startWorker(cluster, workerStatusRegistry, manifestHash);
     });
@@ -221,10 +225,10 @@ if (cluster.isPrimary) {
     // Загружаем манифест в отдельном потоке
     const loadManifest = () => {
         if (isLoading) {
-            logger.log('Manifest is loading', LOG_TAG, 'info');
+            logger.info(() => 'Manifest is loading');
             return;
         }
-        
+
         clusterState.update({ status: 'loading', messageCurrent: 'Loading manifest' });
 
         const manifestLoaderNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_RELOAD });
@@ -256,16 +260,17 @@ if (cluster.isPrimary) {
                 spreadReadyz();
             }
             if (result.error) {
-                logger.log(`Error reported in manifest loader: ${result.error}`, LOG_TAG, 'error');
+                logger.error(() => `Error reported in manifest loader: ${result.error}`);
             }
         });
         manifestLoader.on('exit', (code) => {
             if (code === 1) {
-                logger.log('Manifest loader exited with code 1', LOG_TAG, 'error');
+                logger.error(() => 'Manifest loader exited with code 1');
             }
             if (code !== 0) {
+                logger.info(() => `Manifest loading with code ${code}`);
                 if (manifestHash) {
-                    logger.log('Manifest reload attempt failed. Running on the old manifest.', LOG_TAG, 'error');
+                    logger.error(() => 'Manifest reload attempt failed. Running on the old manifest.');
                     cache.updateCommandState('ready');
                     clusterState.update({
                         status: 'ready',
@@ -276,7 +281,7 @@ if (cluster.isPrimary) {
                     spreadReadyz();
                     isLoading = false;
                 } else {
-                    logger.log('Manifest loading failed. Exiting.', LOG_TAG, 'error');
+                    logger.error(() => 'Manifest loading failed (manifestHash is undefined). Exiting.');
                     process.exit(1);
                 }
             }
@@ -293,7 +298,7 @@ if (cluster.isPrimary) {
             case NodeStatus.SLAVE:
                 if (status.manifest && status.manifest !== manifestHash) {
                     if (!Object.keys(workerStatusRegistry).length || Object.values(workerStatusRegistry).some((value) => value !== WORKER_STATUS.READY)) break;
-                    logger.log(`Slave. Manifest hash updated. Sync. Hash=${status.manifest}`, LOG_TAG, 'info');
+                    logger.info( () => `Slave. Manifest hash updated. Sync. Hash=${status.manifest}`);
                     manifestHash = status.manifest; 
                     if (manifestHash) {
                         spreadManifest();
@@ -308,7 +313,7 @@ if (cluster.isPrimary) {
                 }
                 break;
             case NodeStatus.WAIT:
-                logger.log('Waiting', LOG_TAG, 'info');
+                logger.info(() => 'Waiting');
                 break;
             case NodeStatus.NO_MANIFEST:
                 if (manifestHash) {
@@ -322,7 +327,7 @@ if (cluster.isPrimary) {
                 loadManifest();
                 break;
             default:
-                logger.log(`Unknown cache status: ${status.status}`, LOG_TAG, 'warn');
+                logger.warn(() => `Unknown cache status: ${status.status}`);
         }
     }, CHECK_CLUSTER_STATUS_INTERVAL);
 
@@ -339,7 +344,7 @@ if (cluster.isPrimary) {
 
 } else {
 
-    logger.log(`Worker process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
+    logger.info(() => `Worker process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`);
 
     const app = express();
     const serverPort = process.env.VUE_APP_DOCHUB_BACKEND_PORT || 3030;
@@ -351,7 +356,7 @@ if (cluster.isPrimary) {
             case 'manifest': {
                 const manifest = await cache.getManifest(message.data);
                 applyManifest(app, manifest).then(() => {
-                    logger.log(`Manifest hash ${message.data}; applied in cluster fork ${process.pid}`, LOG_TAG, 'debug');
+                    logger.trace(() => `Manifest hash ${message.data}; applied in cluster fork ${process.pid}`);
                 });
                 break;
             }
@@ -359,11 +364,11 @@ if (cluster.isPrimary) {
                 app.readyz = message.data;
                 break;
             default:
-                logger.log(`Unknown message type ${message.type}`, LOG_TAG, 'warn');
+                logger.warn(() => `Unknown message type ${message.type}`);
         }
     });
 
 
-    logger.log(`Worker ${process.pid} started`, LOG_TAG, 'info');
+    logger.info(() => `Worker ${process.pid} started`);
     process.send({ type: WORKER_STATUS_MESSAGE_TYPE, status: WORKER_STATUS.READY });
 }

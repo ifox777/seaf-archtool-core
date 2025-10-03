@@ -78,6 +78,9 @@ import 'vuetify/dist/vuetify.min.css';
 import 'vue-toastification/dist/index.css';
 import {UserManager, settings as oidcSettings} from '@/oidc-settings';
 import {registerJsonataVersionFunction} from '@front/helpers/jsonata/versionsFunc';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+const logger = getLoggerWithTag('f/index');
 
 window.Vue = Vue;
 window.Router = router;
@@ -138,7 +141,7 @@ const vuetify = new Vuetify({
 if (!env.isPlugin()) {
   void enableClickstream();
 } else {
-  console.log('In plugin: запуск clickstream будет позже, после получения настроек');
+  logger.info(() => 'In plugin: запуск clickstream будет позже, после получения настроек');
 }
 
 registerJsonataVersionFunction();

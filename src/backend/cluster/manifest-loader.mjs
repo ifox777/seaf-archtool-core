@@ -24,28 +24,29 @@
 
 import { ClusterCache } from './cache.mjs';
 import storeManager from '../storage/manager.mjs';
-import { logger } from '../utils/logger/index.mjs';
 import { parentPort } from 'node:worker_threads';
 import { CLUSTER_MANIFEST } from './constants.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'manifest_loader';
+const logger = getLoggerWithTag(LOG_TAG);
 
-logger.log(`Manifest loader process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
+logger.info(() => `Manifest loader process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`);
 
 storeManager.reloadManifest(null).then(async(result) => {
-    logger.log('Loading manifest in manifest loader is finished', LOG_TAG, 'info');
+    logger.info(() => 'Loading manifest in manifest loader is finished');
     const app = {};
     result.isCluster = true;
     await storeManager.applyManifest(app, result, true, true);
-    logger.log('Manifest loader successfully applied manifest', LOG_TAG, 'verbose');
+    logger.debug(() => 'Manifest loader successfully applied manifest');
     app.storage.parser = app.storage.parser.getSourceData();
     const cacheDriver = await (new ClusterCache()).getClusterCache();
     await cacheDriver.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
-    logger.log(`Manifest loader successfully set manifest to cache: ${app.storage.hash}`, LOG_TAG, 'verbose');
+    logger.debug(() => `Manifest loader successfully set manifest to cache: ${app.storage.hash}`);
     parentPort.postMessage({ manifestHash: app.storage.hash });
     process.exit(0);
 }).catch((error) => {
-    logger.log(`Manifest loader failed to set manifest. Error ${error}`, LOG_TAG, 'error');
+    logger.error(() => `Manifest loader failed to set manifest. Error ${error}`);
     parentPort.postMessage({ error });
     process.exit(2);
 });

@@ -22,10 +22,11 @@
 */
 
 import generateDatasetErrorDesc from '../helpers/generate-dataset-error-desc.mjs';
-import globalLogger from '../logger/logger.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
-export default async function recalculateDatasets(manifest, driver, logger = globalLogger, peeper) {
+export default async function recalculateDatasets(manifest, driver, peeper) {
     const LOG_TAG = 'datasets-calculate';
+    const logger = getLoggerWithTag(LOG_TAG);
     const problems = {
         id: 'dataset--problems',
         title: 'Datasets',
@@ -35,7 +36,7 @@ export default async function recalculateDatasets(manifest, driver, logger = glo
     let current = 0;
     
     for (const key in (manifest.datasets ?? [])) {
-        logger.log(`Calculating dataset ${key}`, LOG_TAG, 'debug');
+        logger.debug(() => `Calculating dataset ${key}`);
         if (peeper) {
             const length = Object.keys(manifest.datasets).length;
             peeper.progress = Math.round((current++ + 1) / length * 100);
@@ -57,7 +58,7 @@ export default async function recalculateDatasets(manifest, driver, logger = glo
                     description: generateDatasetErrorDesc(key, err)
                 });
             }
-            logger.log(`Dataset ${key} warm up failed`, LOG_TAG, 'error');
+            logger.error(() => `Dataset ${key} warm up failed`);
         });
     }
     if (peeper) {

@@ -43,7 +43,6 @@ import cache from '../storage/cache.mjs';
 import queries from '../../global/jsonata/queries.mjs';
 import helpers from './helpers.mjs';
 import compression from '../../global/compress/compress.mjs';
-import {logger} from '../utils/logger/index.mjs';
 import {isRolesMode} from '../utils/roles.mjs';
 import {prepareRequestBody} from '../middlewares/prepareRequestBody.mjs';
 import objectHash from 'object-hash';
@@ -51,10 +50,12 @@ import {commitToBitbucket} from '../helpers/bitbucketCommit.mjs';
 import {checkRepositoryAPI} from '../middlewares/checkRepositoryAPI.mjs';
 import {buildUserMenu} from '@global/manifest/services/menu-builder.mjs';
 import {extractUserData, generateLogoutUrl, getLogoutConfigForIssuer} from '../helpers/account.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const compressor = compression();
 
 const LOG_TAG = 'controller-core';
+const logger = getLoggerWithTag(LOG_TAG);
 export default (app) => {
 
     // Парсит переданные во внутреннем формате данные
@@ -92,12 +93,12 @@ export default (app) => {
             : request.query;
 
         await jsonata.makeJSONataQueryResponse(app, query, res, request.params, request.subject, req.userProfile?.roleId);
-        const jsonLog = JSON.stringify({
+        const end = Date.now();
+        logger.info(() => JSON.stringify({
             userName: req.userProfile?.userName,
-            time: Date.now() - start,
+            time: end - start,
             originalUrl: req.originalUrl
-        });
-        logger.log(jsonLog, LOG_TAG, 'info');
+        }));
     });
 
     // Запрос на обновление манифеста
@@ -122,12 +123,12 @@ export default (app) => {
                 .then(() => cache.clearCache(oldHash))
                 .then(() => res.json({message: 'success'}));
 
-            const jsonLog = JSON.stringify({
+            const end = Date.now();
+            logger.info(() => JSON.stringify({
                 userName: req.userProfile?.userName,
-                time: Date.now() - start,
+                time: end - start,
                 originalUrl: req.route.path
-            });
-            logger.log(jsonLog, LOG_TAG, 'info');
+            }));
         }
     });
 
@@ -185,15 +186,14 @@ export default (app) => {
                 return await ds.getData(storageManifest, profile, params);
             }
         }, res).catch(() => {
-            logger.error('Error of release data', LOG_TAG);
+            logger.error(() => 'Error of release data');
         });
-
-        const jsonLog = JSON.stringify({
+        const end = Date.now();
+        logger.info(() => JSON.stringify({
             userName: req.userProfile?.userName,
-            time: Date.now() - start,
+            time: end - start,
             originalUrl: req.originalUrl
-        });
-        logger.log(jsonLog, LOG_TAG, 'info');
+        }));
     });
 
     // Возвращает главное меню
@@ -209,9 +209,9 @@ export default (app) => {
 
         await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async() => {
             const datasetDriver = datasets(app);
-            return await buildUserMenu(storageManifest, datasetDriver.jsonataDriver, logger);
+            return await buildUserMenu(storageManifest, datasetDriver.jsonataDriver);
         }, res).catch((err) => {
-            logger.error(`Error while building user menu: ${err}`, LOG_TAG, 'error');
+            logger.error(() => `Error while building user menu: ${err}`);
         });
     });
 
@@ -234,12 +234,12 @@ export default (app) => {
         const start = Date.now();
 
         res.json(app.storage.problems || []);
-        const jsonLog = JSON.stringify({
+        const end = Date.now();
+        logger.info(() => JSON.stringify({
             userName: req.userProfile?.userName,
-            time: Date.now() - start,
+            time: end - start,
             originalUrl: req.originalUrl
-        });
-        logger.log(jsonLog, LOG_TAG, 'info');
+        }));
     });
 
     // Создает коммит в репозитории
@@ -282,12 +282,12 @@ export default (app) => {
                 await commitToBitbucket(updatedContent);
                 jsonLog.time = Date.now() - start;
                 jsonLog.message = 'On change: bitbucket repository has been updated';
-                logger.log(JSON.stringify(jsonLog), LOG_TAG, 'info');
+                logger.info(() => JSON.stringify(jsonLog));
 
                 await app.storage.parser.onChange(layersToUpdate);
                 jsonLog.time = Date.now() - start;
                 jsonLog.message = 'On change: manifest has been changed';
-                logger.log(JSON.stringify(jsonLog), LOG_TAG, 'info');
+                logger.info(() => JSON.stringify(jsonLog));
 
                 app.storage.hash = objectHash(app.storage.manifest);
 
@@ -295,7 +295,7 @@ export default (app) => {
             } catch (err) {
                 jsonLog.time = Date.now() - start;
                 jsonLog.message = err;
-                logger.error(JSON.stringify(jsonLog), LOG_TAG, 'error');
+                logger.error(() => JSON.stringify(jsonLog));
 
                 res.status(err?.response?.status || 500).json(err?.message);
             }

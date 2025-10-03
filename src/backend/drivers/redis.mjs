@@ -33,10 +33,11 @@
 */
 
 // Обеспечивает подключение к Redis
-import { logger } from '../utils/logger/index.mjs';
 import { createClient } from 'redis';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'redis-driver';
+const logger = getLoggerWithTag(LOG_TAG);
 
 let client = null;
 
@@ -56,16 +57,16 @@ export default async function() {
         };
     }
     client = createClient(options);
-    client.on('error', err => logger.error(`Error of redis client: ${err.toString()}`, LOG_TAG));
+    client.on('error', err => logger.error(() => `Error of redis client: ${err.toString()}`));
     await client.connect();
-    logger.log('Redis client is enabled', LOG_TAG, 'info');
+    logger.info(() => 'Redis client is enabled');
     if (process.env.VUE_APP_DOCHUB_REDIS_DEL) {
       const delCommand = process.env.VUE_APP_DOCHUB_REDIS_DEL;
       client.del = async function(keys) {
         const keysArray = Array.isArray(keys) ? keys : [keys];
         await this.sendCommand([delCommand, ...keysArray]);
       };
-      logger.log(`Redis del command is overridden by ${delCommand}.`, LOG_TAG, 'info');
+      logger.info(() => `Redis del command is overridden by ${delCommand}.`);
     }
     return client;
 }

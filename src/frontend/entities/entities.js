@@ -39,8 +39,11 @@ import { DocTypes } from '@front/components/Docs/enums/doc-types.enum';
 import query from '@front/manifest/query';
 import yaml from 'yaml';
 import masterSchema from '!!raw-loader!@assets/master-schema.yaml';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 let appliedSchemaCRC = null;
+
+const logger = getLoggerWithTag('f/e/entities');
 
 class FrontEntities extends BaseEntities {
 
@@ -64,10 +67,7 @@ class FrontEntities extends BaseEntities {
       }
       window?.DocHub?.documents?.fetch().map((item) => result.push(item));
     } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error('Error of building of document types enumeration!');
-      // eslint-disable-next-line no-console
-      console.error(e);
+      logger.error(() => 'Error of building of document types enumeration!', e);
     }
     return {
       '$doc-types': {
@@ -97,10 +97,8 @@ export default function(manifest) {
         window.$PAPI.applyEntitiesSchema(schemaString);
         appliedSchemaCRC = crc;
       }
-
-      // eslint-disable-next-line no-console
-    }).catch((e) => console.error(e));
-	} else {
+    }).catch((e) => logger.error(() => '', e));
+  } else {
     void entities.reloadSchema();
   }
 }

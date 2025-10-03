@@ -21,13 +21,14 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
 */
 
-import { logger } from '../utils/logger/index.mjs';
 import redis from '../drivers/redis.mjs';
 import postgres from '../drivers/postgres.mjs';
 import { PostgresCacheDriver } from '../drivers/postgres.mjs';
 import { CLUSTER_MANIFEST, NodeStatus } from './constants.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'cluster-cache';
+const logger = getLoggerWithTag(LOG_TAG);
 
 const CLUSTER_MASTER_INFO = 'SEAF.master';
 const CLUSTER_MASTER_COMMAND = 'SEAF.master.command';
@@ -46,7 +47,7 @@ export class ClusterCache {
         try {
             await cacheDriver.set(CLUSTER_MASTER_COMMAND_STATE, state);
         } catch (error) {
-            logger.log(`Update command state ${state} in cache failed. Error ${error}`, LOG_TAG, 'error');
+            logger.error(() => `Update command state ${state} in cache failed. Error ${error}`);
         }
     }
 
@@ -54,7 +55,7 @@ export class ClusterCache {
         try {
             return await cacheDriver.get(CLUSTER_MASTER_COMMAND_STATE);
         } catch (error) {
-            logger.log(`Get command state from cache failed. Error ${error}`, LOG_TAG, 'warn');
+            logger.warn(() => `Get command state from cache failed. Error ${error}`);
         }
         return undefined;
     }
@@ -63,7 +64,7 @@ export class ClusterCache {
         try {
             await cacheDriver.set(CLUSTER_MASTER_COMMAND, command);
         } catch (error) {
-            logger.log(`Set command ${command} to cache failed. Error ${error}`, LOG_TAG, 'warn');
+            logger.warn(() => `Set command ${command} to cache failed. Error ${error}`);
         }
     }
 
@@ -102,7 +103,7 @@ export class ClusterCache {
                 return {status: info.manifest ? NodeStatus.SLAVE : NodeStatus.WAIT, manifest: info.manifest};
             }
         } catch (error) {
-            logger.log(`Status communication to cache failed. Error ${error}`, LOG_TAG, 'warn');
+            logger.warn(() => `Status communication to cache failed. Error ${error}`);
         }
         return {status: NodeStatus.WAIT};
     }
@@ -115,7 +116,7 @@ export class ClusterCache {
             await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
             setTimeout(() => this.clearCache(info.manifest), CLEAR_CACHE_DELAY);
         } catch (error) {
-            logger.log(`Initialize manifest from cache failed. Error ${error}`, LOG_TAG, 'warn');
+            logger.warn(() => `Initialize manifest from cache failed. Error ${error}`);
         }
     }
 
@@ -123,7 +124,7 @@ export class ClusterCache {
         try {
             return JSON.parse(await cacheDriver.get(CLUSTER_MANIFEST + hash));
         } catch (error) {
-            logger.log(`Get manifest from cache failed. Error ${error}`, LOG_TAG, 'warn');
+            logger.warn(() => `Get manifest from cache failed. Error ${error}`);
         }
         return undefined;
     }
@@ -149,25 +150,25 @@ export class ClusterCache {
             } while (cursor !== 0);
           }
         } catch (error) {
-            logger.log(`Clear cache failed. Error ${error}`, LOG_TAG, 'warn');
+            logger.warn(() => `Clear cache cache failed. Error ${error}`);
         }
     }
 
     async init() {
       switch (process.env.VUE_APP_DOCHUB_DATALAKE_CACHE) {
         case 'postgres':
-          logger.info('PostgreSQL is used as cluster cache ', LOG_TAG);
+          logger.info(() => 'PostgreSQL is used as cluster cache ');
           cacheDriver = await postgres();
           break;
         default:
-          logger.info('Redis is used as cluster cache ', LOG_TAG);
+          logger.info(() => 'Redis is used as cluster cache ');
           cacheDriver = await redis();
           break;
       }
 
       if (!cacheDriver) {
           const message = 'I can not create a cluster because connecting to cache DB is impossible';
-          logger.error(message, LOG_TAG);
+          logger.error(() => message);
           throw new Error(message);
       }
     }

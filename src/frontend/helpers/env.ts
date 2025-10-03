@@ -37,6 +37,7 @@
 */
 
 import consts from '@front/consts';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 export type TCacheMethods = 'GET' | 'HEAD';
 export type TEnvValue = string | undefined;
@@ -53,6 +54,7 @@ export enum CACHE_LEVEL {
 }
 
 const ENV_ERROR_TAG = '[env.dochub]';
+const logger = getLoggerWithTag(ENV_ERROR_TAG);
 
 const DEF_METAMODEL_URI_PORTAL = '/metamodel/root.yaml';
 const DEF_METAMODEL_URI_IDEA = 'plugin:/idea/metamodel/root.yaml';
@@ -122,8 +124,7 @@ export default {
         return systemSetting === priority;
       }
     } else if (systemSetting) {
-      // eslint-disable-next-line no-console
-      console.error(`Неправильно указан параметр "VUE_APP_DOCHUB_CACHE_LEVEL=${systemSetting}" в env!`, ENV_ERROR_TAG);
+      logger.error(() => `Неправильно указан параметр "VUE_APP_DOCHUB_CACHE_LEVEL=${systemSetting}" в env!`);
     }
 
     return false;
@@ -229,8 +230,7 @@ export default {
       } else host = this.ideSettings?.enterpriseServer;
     }
     result = (new URL(result, host)).toString();
-    // eslint-disable-next-line no-console
-    console.info('Source of metamodel is ', result);
+    logger.info(() => `Source of metamodel is ${result}`);
     return result;
   },
   get gigachatCredential(): string {

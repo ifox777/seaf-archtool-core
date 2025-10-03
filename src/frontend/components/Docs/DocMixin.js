@@ -40,11 +40,14 @@ import gateway from '@idea/gateway';
 import uriTool from '@front/helpers/uri';
 import requests from '@front/helpers/requests';
 import {pageEventDocOnLoad, pageEventRegDoc} from '@front/clickstream/pageEvent.ts';
-import {logComponentTree} from '@front/helpers/logger.ts';
+import {logComponentTree} from '@front/logger/loggerExtension';
 
 const SOURCE_PENDING = 'pending';
 const SOURCE_READY = 'ready';
 const SOURCE_ERROR = 'error';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+const logger = getLoggerWithTag('f/c/D/DocMixin');
 
 export default {
     components: {
@@ -263,8 +266,7 @@ export default {
         profile() { this.doRefresh(); },
         error(error) {
             if (error) {
-                // eslint-disable-next-line no-console
-                console.error(error, this.url ? `Ошибка запроса [${this.url}]` : undefined);
+                logger.error(() => `Ошибка запроса [${this.url}]`, error);
                 this.$emit('appendError', error, this.$options?.name || 'unknown');
             } else
                 this.$emit('clearErrors');

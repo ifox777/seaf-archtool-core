@@ -115,6 +115,9 @@
   import requests from '@front/helpers/requests';
   import oidcClient from '@front/auth/oidc-client.js';
   import ProductVersion from './Version/ProductVersion';
+  import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+  const logger = getLoggerWithTag('f/c/L/Header');
 
   export default {
     name: 'Header',
@@ -165,8 +168,7 @@
     mounted() {
       window.OidcUserManager.getUser().then((user) => {
         if (!user || !user.profile) {
-          // eslint-disable-next-line no-console
-          console.warn('Пользователь не найден или профиль не доступен.');
+          logger.warn(() => 'Пользователь не найден или профиль не доступен.');
           return;
         }
 
@@ -193,8 +195,7 @@
             tokenId: this.user?.id_token || null
           };
         } catch (error) {
-          // eslint-disable-next-line no-console
-          console.error('Error while validating token:', error);
+          logger.error(() => 'Error while validating token:', error);
         }
       },
       doPrint() {

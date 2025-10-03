@@ -55,6 +55,9 @@
   import UploadFiles from './UploadFiles.vue';
   import { uploadFile } from './lib/helpers/api.helper.js';
   import env from '@front/helpers/env.ts';
+  import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+  const logger = getLoggerWithTag('f/c/U/ActionFileModal');
 
   export default {
     name: 'FileUploadModal',
@@ -152,10 +155,7 @@
           if (uploadFile) {
             this.isShowModal(false);
           } else {
-            console.error({
-              text: 'Произошла ошибка на стороне сервера',
-              type: 'error'
-            });
+            logger.error(() => 'Произошла ошибка на стороне сервера');
           }
         } else {
           this.isError = true;

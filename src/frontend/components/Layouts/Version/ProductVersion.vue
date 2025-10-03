@@ -67,7 +67,7 @@
           if(!env.isBackendMode) {
             // если мы не в режиме backend/cluster, то надо дождаться пока манифест будет собран
             // и только после этого собирать версии
-            manifestParser.registerAfterLoadedCallback('ProductVersion.initVersionChecker', this.initVersionChecker());
+            manifestParser.registerAfterLoadedCallback('ProductVersion.initVersionChecker', this.initVersionChecker);
           } else {
             this.initVersionChecker();
           }

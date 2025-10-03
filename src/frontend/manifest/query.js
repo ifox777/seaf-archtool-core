@@ -38,8 +38,8 @@ import jsonataFunctions from '@global/jsonata/functions.mjs';
 import env from '@front/helpers/env';
 import requests from '@front/helpers/requests';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
-import logger from '@global/logger/logger.mjs';
 import datasets from '@front/helpers/datasets';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger';
 
 jsonataDriver.getDatasetDriver = () => datasets();
 
@@ -56,7 +56,8 @@ function resolveJSONataRequest(ID, params) {
 }
 
 const LOG_TAG = 'front-jsonata-helper';
-const perfLogger = env.isPerfLoggerEnabled ? new PerformanceLogger(logger) : null;
+const logger = getLoggerWithTag(LOG_TAG);
+const perfLogger = env.isPerfLoggerEnabled ? new PerformanceLogger(getLogger()) : null;
 
 const queryDriver = {
     driver: jsonataDriver,
@@ -94,7 +95,7 @@ const queryDriver = {
                     if (env.isBackendMode && e?.request?.response) {
                         const content = typeof e?.request?.response === 'object' ? e?.request?.response : JSON.parse(e?.request?.response);
                         message = content.message;
-                        logger.error(message, LOG_TAG);
+                        logger.error(() => message);
                         throw content.error;
                     } else throw e;
                 }

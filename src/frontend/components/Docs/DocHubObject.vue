@@ -64,6 +64,9 @@
 <script>
 
   import requests from '@front/helpers/requests';
+  import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+  const logger = getLoggerWithTag('f/c/D/DocHubObject');
 
   export default {
     name: 'DocHubObject',
@@ -109,8 +112,7 @@
             result.subject = this.src;
           }
         } catch (e) {
-          // eslint-disable-next-line no-console
-          console.warn(e);
+          logger.warn(() => '', e);
         }
 
         // Определяем форматирование объекта

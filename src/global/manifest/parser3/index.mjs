@@ -31,9 +31,10 @@ import {
 } from './helpers.mjs';
 import {extractFrontmatter} from '@global/manifest/tools/yamlHeader.mjs';
 import { validateManifestData } from './manifestValidator.mjs';
-import globalLogger from '@global/logger/logger.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'parser3.index.mjs';
+const logger = getLoggerWithTag(LOG_TAG);
 
 class PackageError extends Error {
   constructor(uri, message) {
@@ -784,7 +785,9 @@ export class Parser {
         func: func
       });
     } else {
-      globalLogger.log(`Функция ${name} переданная для регистрации как callback после загрущки не является функцией и не может быть зарегистрирована`, LOG_TAG, 'warn');
+      logger.warn(
+          () => `Функция ${name} переданная для регистрации как callback после загрущки не является функцией и не может быть зарегистрирована`
+      );
     }
   }
 
@@ -799,7 +802,7 @@ export class Parser {
       try {
         cb.func();
       } catch (err) {
-        globalLogger.log(`Ошибка при вызове afterLoadedCallback ${cb.name}: ${err?.stack}`, LOG_TAG, 'warn');
+        logger.warn(() => `Ошибка при вызове afterLoadedCallback ${cb.name}`, err);
       }
     });
   }

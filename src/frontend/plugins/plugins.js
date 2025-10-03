@@ -35,6 +35,9 @@
 import Vue from 'vue';
 import requests from '@front/helpers/requests';
 import env from '@front/helpers/env';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger';
+
+const logger = getLoggerWithTag('f/p/plugins');
 
 const plugins = {
 	documents: [],
@@ -52,7 +55,13 @@ window.DocHub = {
 		},
 		fetch() {
 			return JSON.parse(JSON.stringify(plugins.documents));
-		}
+		},
+		getLoggerWithTag(pluginName) {
+             return getLoggerWithTag(pluginName);
+        },
+		getLogger() {
+            return getLogger();
+        }
 	}
 };
 
@@ -97,13 +106,11 @@ export default {
 					const script = document.createElement('script');
 					script.src = url;
 					script.onload = function() {
-						// eslint-disable-next-line no-console
-						console.info(`Плагина [${url}] успешно подключен`);
+						logger.info(() => `Плагина [${url}] успешно подключен`);
 						decCounter();
 					};
 					script.onerror = (e) => {
-						// eslint-disable-next-line no-console
-						console.error(`Ошибка загрузки плагина [${url}]`, e);
+						logger.error(() => `Ошибка загрузки плагина [${url}]`, e);
 						decCounter();
 					};
 					document.head.appendChild(script);
@@ -111,8 +118,7 @@ export default {
 					if (!counter) context.commit('setReady', true);
 				});
 			}).catch((e) => {
-				// eslint-disable-next-line no-console
-				console.error('Не удалось загрузить манифест приложения', e);
+				logger.error(() => 'Не удалось загрузить манифест приложения', e);
 				context.commit('setReady', true);
 			});
 		}

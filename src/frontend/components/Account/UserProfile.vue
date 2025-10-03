@@ -65,7 +65,9 @@
   import requests from '@front/helpers/requests';
   import env from '@front/helpers/env';
   import oidcClient from '@front/auth/oidc-client';
+  import {getLoggerWithTag} from '@global/logger/v2/logger';
 
+  const logger = getLoggerWithTag('f/c/A/UserProfile');
   export default {
     props: {
       // eslint-disable-next-line vue/require-default-prop
@@ -96,15 +98,15 @@
             oidcClient.logout();
             window.location.href = logoutUrl;
             // eslint-disable-next-line no-console
-            console.log('Redirecting to logout URL:', logoutUrl);
+            logger.info(() => `Redirecting to logout URL: ${logoutUrl}`);
           } else {
             // eslint-disable-next-line no-console
-            console.error('Logout URL is not available.');
+            logger.error(() => 'Logout URL is not available.');
             this.$router.push({ name: 'error', params: { message: 'Logout failed, please try again later.' } });
           }
         } catch (error) {
           // eslint-disable-next-line no-console
-          console.error('Error during logout process:', error);
+          logger.error(() => 'Error during logout process:', error);
           this.$router.push({ name: 'error', params: { message: 'An error occurred during logout. Please try again later.' } });
         }
       }

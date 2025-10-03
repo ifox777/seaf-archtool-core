@@ -25,6 +25,7 @@ import {userIdentifiersStoreSeafPlugin} from '@front/clickstream/userIdentitySto
 import {setConfig, setMeta, setProfile} from '@sbol/clickstream-agent';
 import {getUserHash} from '@front/clickstream/userHashStore';
 import {requestToBackend} from '@front/helpers/backend.api.helper.js';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 /**
  * Ключ для хранения времени начала загрузки страницы в session storage
@@ -60,12 +61,14 @@ export const getClickstreamState = (): ClickstreamState => clickstreamState;
  */
 export const platform = !env.isPlugin() ? 'web' : env.isPlugin(Plugins.idea) ? 'plugin_idea' : 'plugin_vscode';
 
+const logger = getLoggerWithTag('cs/clickstream.ts');
+
 /**
  * Инициализация clickstream
  */
 export const enableClickstream = async() => {
   if (env.isPlugin(Plugins.vscode)) {
-    console.log('Для vscode clickstream пока не работает');
+    logger.info(() => 'Для vscode clickstream пока не работает');
     clickstreamState = ClickstreamState.CannotStart;
     return;
   }
@@ -77,13 +80,14 @@ export const enableClickstream = async() => {
       reportUrl = configFromBack.clickstreamReportUrl;
       apiKey = configFromBack.clickstreamApiKey;
     } else {
-      console.log('Конфигурация clickstream с backend пришла не корректная, не указан один или оба параметра ' +
+      logger.info(() => 'Конфигурация clickstream с backend пришла не корректная, не указан один или оба параметра ' +
           '(clickstreamReportUrl, clickstreamApiKey) используем параметры frontend');
     }
   }
   if (!reportUrl || !apiKey) {
-    console.log('Настройки clickstream (VUE_APP_CLICKSTREAM_REPORT_URL и VUE_APP_CLICKSTREAM_API_KEY) ' +
-      'не указаны в переменных окружения, запуск clickstream невозможен.');
+    logger.info(() => 'Настройки clickstream (VUE_APP_CLICKSTREAM_REPORT_URL и VUE_APP_CLICKSTREAM_API_KEY) ' +
+      'не указаны в переменных окружения, запуск clickstream невозможен.'
+    );
     clickstreamState = ClickstreamState.CannotStart;
     return;
   }
@@ -105,9 +109,10 @@ export const enableClickstream = async() => {
     });
 
     clickstreamState = ClickstreamState.Running;
-    console.log('clickstream запущен');
+
+    logger.info(() => 'clickstream запущен.');
   } catch (e: any) {
-    console.error('Произошла ошибка при старте механизма отправки событий в clickstream.', e);
+    logger.error(() => 'Произошла ошибка при старте механизма отправки событий в clickstream.');
     clickstreamState = ClickstreamState.CannotStart;
     return;
   }

@@ -22,19 +22,20 @@
 */
 
 import datasets from '../helpers/datasets.mjs';
-import { logger } from '../utils/logger/index.mjs';
 import recalculateDatasets from '@global/datasets/recalculate-datasets.mjs';
 import {isRolesMode} from '@back/utils/roles.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'datasets-warmup';
+const logger = getLoggerWithTag(LOG_TAG);
 
 export default async function(app) {
 
-    logger.log('Datasets cache warm up started', LOG_TAG, 'info');
+    logger.info(() => 'Datasets cache warm up started');
 
     const datasetsForApp = datasets(app);
-    const problems = await recalculateDatasets(isRolesMode() ? app.storage.manifests.origin : app.storage.manifest, datasetsForApp, logger);
+    const problems = await recalculateDatasets(isRolesMode() ? app.storage.manifests.origin : app.storage.manifest, datasetsForApp);
     if (problems.items.length > 0) app.storage.problems.push(problems);
 
-    logger.log('Datasets cache warm up finished', LOG_TAG, 'info');
+    logger.info(() => 'Datasets cache warm up finished');
 }

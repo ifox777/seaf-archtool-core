@@ -33,7 +33,9 @@
 */
 
 import env, { Plugins } from './env';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
+const logger = getLoggerWithTag('f/h/clipboard');
 
 function fallbackCopyTextToClipboard(text) {
 	var textArea = document.createElement('textarea');
@@ -51,8 +53,7 @@ function fallbackCopyTextToClipboard(text) {
 	try {
 		document.execCommand('copy');
 	} catch (err) {
-		// eslint-disable-next-line no-console
-		console.error('Fallback: Oops, unable to copy', err);
+		logger.error(() => 'Fallback: Oops, unable to copy', err);
 	}
 
 	document.body.removeChild(textArea);
@@ -71,8 +72,7 @@ export default function(text)  {
 			function() {
 			},
 			function(err) {
-				// eslint-disable-next-line no-console
-				console.error('Async: Could not copy text: ', err);
+				logger.error(() => 'Async: Could not copy text: ', err);
 			}
 		);
 	}

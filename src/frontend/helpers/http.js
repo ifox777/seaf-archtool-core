@@ -32,6 +32,9 @@
 */
 
 import errConstants from '@front/constants/errConstants.json';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+const logger = getLoggerWithTag('f/h/http');
 
 export function errorMiddleware(params) {
 
@@ -39,18 +42,16 @@ export function errorMiddleware(params) {
 
 	if (params?.error) {
 		switch (params.error.response?.status) {
-      case 509:
-        error = errConstants.SIZE_LIMIT;
-        break;
-      case 400:
-        error = params.error.response?.data;
-        break;
-      default:
-        error = errConstants.UNKNOWN;
+          case 509:
+            error = errConstants.SIZE_LIMIT;
+            break;
+          case 400:
+            error = params.error.response?.data;
+            break;
+          default:
+            error = errConstants.UNKNOWN;
 		}
-
-		// eslint-disable-next-line no-console
-		console.error(['errorMiddleware', params]);
+        logger.error(() => [{title: 'errorMiddleware', obj: params}]);
 	}
 
 	return { ...params, error };

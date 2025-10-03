@@ -25,13 +25,14 @@ import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageRepository';
 import {AiAgent} from '@global/gigachat/agent/AiAgent';
 import {SimpleChatAgent} from '@global/gigachat/agent/SimpleChatAgent';
-import logger from '@global/logger/logger.mjs';
 import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
 import {AgentEntry} from '@global/gigachat/agent/type/AgentEntry';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOGGER_NAME = 'ChatService';
+const logger = getLoggerWithTag(LOGGER_NAME);
 
 export class ChatServiceImpl implements ChatService {
   sessionManager: SessionStorageRepository;
@@ -40,8 +41,8 @@ export class ChatServiceImpl implements ChatService {
   private enabledAgents?: Set<AgentType>;
 
   constructor(
-    sessionManager: SessionStorageRepository, 
-    gigachatOptions: GigachatOptionsFn, 
+    sessionManager: SessionStorageRepository,
+    gigachatOptions: GigachatOptionsFn,
     enabledAgents?: AgentType[]
   ) {
     this.sessionManager = sessionManager;
@@ -61,17 +62,17 @@ export class ChatServiceImpl implements ChatService {
   }
 
   async startChat(systemPrompt: string, type: string, config: AgentConfig, sessionId?: string): Promise<string> {
-    logger.log('Starting chat with config: ' + JSON.stringify({
+    logger.debug(() => 'Starting chat with config: ' + JSON.stringify({
       type,
       systemPrompt,
       config
-    }), LOGGER_NAME, 'debug');
+    }));
     try {
       const agent = this.chatAgentsMap.get(type as AgentType);
-      if (!agent) logger.error(`Incorrect agent type "${type}" encountered`, LOGGER_NAME);
+      if (!agent) logger.error(() => `Incorrect agent type "${type}" encountered`);
       return await agent?.startNewChat(systemPrompt, config, sessionId);
     } catch (e) {
-      logger.error('Error starting chat: ' + e.message, LOGGER_NAME);
+      logger.error(() => `Error starting chat: ${e.message}`, e);
       throw e;
     }
   }
@@ -91,13 +92,12 @@ export class ChatServiceImpl implements ChatService {
     if (!agent) {
       throw new Error(`Agent for type '${session.type}' is not registered`);
     }
-    logger.log('Processing chat message: ' + JSON.stringify({
+    logger.debug(() => 'Processing simple chat message: ' + JSON.stringify({
       sessionId,
       message,
       messagesCount: session.messages.length,
       hasSystemPrompt: session.messages.some(msg => msg.type === 'system')
-    }), LOGGER_NAME, 'debug');
-    
+    }));
     for await (const m of agent.handleMessage(message, sessionId))
       yield m;
   }
@@ -105,8 +105,7 @@ export class ChatServiceImpl implements ChatService {
   async endChat(sessionId: string): Promise<void> {
     const session = await this.sessionManager.get(sessionId);
     const agent = this.chatAgentsMap.get(session.type);
-    logger.log(`Finishing chat session: ${sessionId}`, LOGGER_NAME, 'debug');
-    
+    logger.debug(() => `Finishing chat session: ${sessionId}`);
     await agent.endChat(sessionId);
   }
 

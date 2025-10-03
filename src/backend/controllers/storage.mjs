@@ -33,10 +33,11 @@
       Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
-import { logger } from '../utils/logger/index.mjs';
 import request from '../helpers/request.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
 
 const LOG_TAG = 'controller-storage';
+const logger = getLoggerWithTag(LOG_TAG);
 
 export default (app) => {
     // Проксирует запрос к хранилищу
@@ -45,7 +46,7 @@ export default (app) => {
         const url = req.originalUrl.slice(`/core/storage/${hash}/`.length).replace(/%E2%86%90/g, '..');
         const uri = url.split('?')[0];
         const baseURL = app.storage?.md5Map[hash];
-        logger.log(`Request to storage ${req.originalUrl}`, LOG_TAG, 'debug');
+        logger.trace(() => `Request to storage ${req.originalUrl}`);
         if (req.query?.inlineContent && !uri && baseURL) { //в запросе есть флаг, что контент вложенный и не передан uri, используем только baseURL
             request(baseURL, null, res)
                 .catch((e) => res.status(500).json({

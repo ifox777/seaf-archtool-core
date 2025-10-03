@@ -21,6 +21,9 @@
 */
 
 import env from '@front/helpers/env';
+import {getLoggerWithTag} from '@global/logger/v2/logger';
+
+const logger = getLoggerWithTag('f/h/backend.api.helper');
 
 /**
  * Отправка запроса на любой внешний ресурс
@@ -61,11 +64,9 @@ export const requestToBackend = async(relativeUrl, options = {}, statusMapping =
 const handleError = (error, code, statusMapping) => {
     if (error) {
         if (code === 500 || code === 409) {
-         console.error({ text: statusMapping?.[500] ?? error.message, type: 'error' });
-        }  else if (error?.message) {
-           console.error({ text: error.message, type: 'error' });
+            logger.error(() => `handleError status 500/409: ${statusMapping?.[500] ?? error.message}`);
         } else {
-            console.error('ERROR : ', error.message);
+            logger.error(() => `handleError error: ${error?.message}`);
         }
     }
 };
