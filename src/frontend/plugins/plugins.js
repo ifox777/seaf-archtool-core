@@ -57,7 +57,7 @@ window.DocHub = {
 			return JSON.parse(JSON.stringify(plugins.documents));
 		},
 		getLoggerWithTag(pluginName) {
-             return getLoggerWithTag(pluginName);
+             return getLoggerWithTag(`plugin/${pluginName}`);
         },
 		getLogger() {
             return getLogger();

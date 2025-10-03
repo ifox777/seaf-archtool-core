@@ -144,6 +144,7 @@
 <script>
   import {marked} from 'marked';
   import {chatService} from '@front/helpers/gigachat/ChatServiceConfigurer';
+  import {logger} from '../index';
   // import datasets from '@front/helpers/datasets';
 
   export default {
@@ -182,24 +183,25 @@
       
       showTokenCounter() {
         const result = process.env.VUE_APP_DOCHUB_LLM_COUNTER === 'y';
-        console.log('🔧 showTokenCounter check:', {
-          envVar: process.env.VUE_APP_DOCHUB_LLM_COUNTER,
-          result: result,
-          allEnvVars: Object.keys(process.env).filter(key => key.startsWith('VUE_APP_DOCHUB'))
-        });
+        logger.debug(() => [
+          '🔧 showTokenCounter check:',
+          {title: 'envVar', obj: process.env.VUE_APP_DOCHUB_LLM_COUNTER},
+          {title: 'result', obj: result},
+          {title: 'allEnvVars', obj: Object.keys(process.env).filter(key => key.startsWith('VUE_APP_DOCHUB'))}
+        ]);
         return result;
       }
     },
     async created() {
-      console.log('Profile данные:', this.profile);
+      logger.debug(() => [{title: 'Profile данные:', obj: this.profile}]);
       this.chatService = chatService();
 
       if (this.profile?.scenarios) {
-        console.log('Scenarios:', this.profile.scenarios);
+        logger.debug(() => [{title: 'Scenarios:', obj: this.profile.scenarios}]);
 
         try {
           const agents = await this.chatService.getAgentsList();
-          console.log('Получены подключенные агенты:', agents);
+          logger.info(() => `Получены подключенные агенты: ${JSON.stringify(agents)}`);
           const agentKeys = new Set(agents.map((v) => v.type));
           this.toggles = Object.entries(this.profile.scenarios)
             .filter(([, scenario]) => agentKeys.has(scenario.type))
@@ -226,14 +228,14 @@
               messagesList: null
             }));
         } catch (error) {
-          console.error('Ошибка при инициализации списка агентов:', error);
+          logger.error(() => 'Ошибка при инициализации списка агентов:', error);
         }
 
         const activeToggle = this.toggles[0];
         activeToggle.active = true;
         this.openSession(activeToggle);
         
-        console.log('Initialized toggles:', this.toggles);
+        logger.debug(() => [{ title: 'Initialized toggles:', obj: this.toggles}]);
       }
     },
     methods: {
@@ -290,10 +292,10 @@
               this.saveToStorage(activeToggle);
               this.scrollToBottom();
             } else if (chunk.thinking) {
-              console.log('Получен результат анализа запроса:', chunk.thinking.substring(0, 100) + '...');
+              logger.debug(() => `Получен результат анализа запроса: ${chunk.thinking.substring(0, 100)}...`);
               thinkingMessageIndex = activeToggle.messagesList.length;
               if (!activeToggle.messagesList[thinkingMessageIndex].thinking) {
-                console.log('Добавляем новое сообщение с мышлением');
+                logger.debug(() => 'Добавляем новое сообщение с мышлением');
                 activeToggle.messagesList.push({
                   thinking: chunk.thinking,
                   role: 'assistant',
@@ -301,7 +303,7 @@
                 });
                 this.$set(this.thinkingCollapsed, thinkingMessageIndex, true);
               } else {
-                console.log('Обновляем существующее сообщение с мышлением');
+                logger.debug(() => 'Обновляем существующее сообщение с мышлением');
                 activeToggle.messagesList[thinkingMessageIndex - 1].thinking = chunk.thinking;
               }
               this.saveToStorage(activeToggle);
@@ -310,7 +312,7 @@
             
             // Обрабатываем токены отдельно
             if (chunk.tokens) {
-              console.log('🔧 Получены токены:', chunk.tokens);
+              logger.debug(() => [{title: '🔧 Получены токены:', obj: chunk.tokens}]);
               this.$set(activeToggle.messagesList[assistantMessageIndex], 'tokens', chunk.tokens);
               this.saveToStorage(activeToggle);
               this.scrollToBottom();
@@ -324,12 +326,12 @@
             // Обрабатываем логи JSONata
             if (chunk.logs && Array.isArray(chunk.logs)) {
               chunk.logs.forEach((logEntry) => {
-                console.log(`[gigachat-log]${logEntry.tag ? `[${logEntry.tag}]` : ''}:`, logEntry.content);
+                logger.debug(() => [{ title: `[gigachat-log]${logEntry.tag ? `[${logEntry.tag}]` : ''}:`, obj: logEntry.content}]);
               });
             }
           }
         } catch (error) {
-          console.error('Ошибка при отправке сообщения:', error);
+          logger.error(() => 'Ошибка при отправке сообщения:', error);
           const lastMessage = activeToggle.messagesList[activeToggle.messagesList.length - 1];
           if (lastMessage && lastMessage.role === 'assistant' && !lastMessage.text) {
             lastMessage.text = 'Произошла ошибка при отправке сообщения. Пожалуйста, попробуйте еще раз.';
@@ -390,13 +392,13 @@
               activeToggle.sessionId = null;
               activeToggle.messagesList = null;
             } catch (error) {
-              console.error('Ошибка при завершении сессии чата:', error);
+              logger.error(() => 'Ошибка при завершении сессии чата:', error);
             }
           }
           await this.openSession(activeToggle);
           this.scrollToBottom();
         } catch (error) {
-          console.error('Ошибка при очистке чата:', error);
+          logger.error(() => 'Ошибка при очистке чата:', error);
           activeToggle.messagesList = [
             {
               text: 'Произошла ошибка при очистке чата. Пожалуйста, попробуйте еще раз.',
@@ -472,12 +474,12 @@
 
           let result;
           try {
-            console.log('Trying execute query');
+            logger.debug(() => 'Trying execute query');
             result = await this.pullData({source: `(${query})`, origin}, null, params ?? {});
-            console.log('Query executed successfully');
+            logger.debug(() => 'Query executed successfully');
 
           } catch (error) {
-            console.log('Query execution failed:', error);
+            logger.error(() => 'Query execution failed:', error);
 
           }
           return result;
