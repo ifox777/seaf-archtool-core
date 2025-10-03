@@ -50,8 +50,8 @@ const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 const WORKER_STATUS_MESSAGE_TYPE = 'workerStatus';
 const WORKER_STATUS = {
     LOADING: 'workerLoading',
-    READY: 'workerReady',
-}
+    READY: 'workerReady'
+};
 
 if (global.$logger.profileEnable) perfRecorder.start();
 
@@ -139,7 +139,22 @@ const cache = new ClusterCache();
 await cache.init();
 
 if (cluster.isPrimary) {
-
+    let livenessWorker;
+    const clusterState = {
+        state: {
+            launchTimestamp: Date.now(),
+            status: 'loading',
+            messageCurrent: 'Cluster is loading',
+            lastSuccessfulReloadTimestamp: null,
+            lastReloadTimestamp: null,
+            lastReloadSuccess: null
+        },
+        update(values = {}) {
+            Object.assign(this.state, values);
+            livenessWorker?.postMessage(this.state);
+        }
+    };
+    
     const nodeId = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
     logger.log(`Master ${process.pid} with nodeId=${nodeId} is running`, LOG_TAG, 'info');
     logger.log(`Primary process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
@@ -147,16 +162,17 @@ if (cluster.isPrimary) {
 
     const noRequestsOnLoading = (process.env.VUE_APP_DOCHUB_CLUSTER_NO_REQUESTS_ON_LOADING || 'off') === 'on';
 
-    let livenessWorker;
     const livenessNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_LIVENESS });
     let startLivenessWorker = () => livenessWorker =
         new Worker('./src/backend/cluster/liveness.mjs', {
             env: livenessNodeEnv
         });
     startLivenessWorker();
+    clusterState.update();
     livenessWorker.on('exit', (code) => {
         logger.log(`Liveness worker died with code: ${code}. Restarting...`, LOG_TAG, 'warn');
         startLivenessWorker();
+        clusterState.update();
     });
 
     let manifestHash = null;
@@ -208,6 +224,8 @@ if (cluster.isPrimary) {
             logger.log('Manifest is loading', LOG_TAG, 'info');
             return;
         }
+        
+        clusterState.update({ status: 'loading', messageCurrent: 'Loading manifest' });
 
         const manifestLoaderNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_RELOAD });
         const manifestLoader = new Worker('./src/backend/cluster/manifest-loader.mjs', {
@@ -228,6 +246,13 @@ if (cluster.isPrimary) {
                 manifestHash = result.manifestHash;
                 cache.initializeManifest(manifestHash);
                 spreadManifest();
+                clusterState.update({
+                    status: 'ready',
+                    messageCurrent: 'Manifest received from loader',
+                    lastSuccessfulReloadTimestamp: Date.now(),
+                    lastReloadTimestamp: Date.now(),
+                    lastReloadSuccess: true
+                });
                 spreadReadyz();
             }
             if (result.error) {
@@ -242,6 +267,12 @@ if (cluster.isPrimary) {
                 if (manifestHash) {
                     logger.log('Manifest reload attempt failed. Running on the old manifest.', LOG_TAG, 'error');
                     cache.updateCommandState('ready');
+                    clusterState.update({
+                        status: 'ready',
+                        messageCurrent: 'Manifest reload failed, running on the old manifest',
+                        lastReloadTimestamp: Date.now(),
+                        lastReloadSuccess: false
+                    });
                     spreadReadyz();
                     isLoading = false;
                 } else {
@@ -266,6 +297,13 @@ if (cluster.isPrimary) {
                     manifestHash = status.manifest; 
                     if (manifestHash) {
                         spreadManifest();
+                        clusterState.update({
+                            status: 'ready',
+                            messageCurrent: 'Manifest loaded from cache',
+                            lastSuccessfulReloadTimestamp: Date.now(),
+                            lastReloadTimestamp: Date.now(),
+                            lastReloadSuccess: true
+                        });
                     }
                 }
                 break;
@@ -293,6 +331,7 @@ if (cluster.isPrimary) {
        if(message.type === 'manifest_reload') {
            const commandState = await cache.getCommandState();
            if (commandState === 'ready' || commandState === 'error') {
+               clusterState.update({messageCurrent: 'Manifest reload pending'});
                await cache.setCommand('manifest_reload');
            }
        }
