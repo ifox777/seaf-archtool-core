@@ -21,6 +21,7 @@
 */
 
 import env from '@front/helpers/env';
+import '@front/plugins/plugins';
 
 /**
  * Очень Важно соблюдать порядок!
