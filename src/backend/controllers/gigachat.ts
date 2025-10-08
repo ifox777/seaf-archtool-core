@@ -135,7 +135,7 @@ export default (app: ExpressWithStorage) => {
           // Добавляем в массив логов
           logEntries.push(logEntry);
           // Выводим лог в консоль сервера (для отладки)
-          logger.debug(`[gigachat-log] ${JSON.stringify(content, null, 2)}`);
+          logger.debug(() => `[gigachat-log] ${JSON.stringify(content, null, 2)}`);
           // Возвращаем значение как обычно для JSONata
           return content;
         };
