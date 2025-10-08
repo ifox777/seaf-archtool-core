@@ -78,7 +78,7 @@ import 'vuetify/dist/vuetify.min.css';
 import 'vue-toastification/dist/index.css';
 import {UserManager, settings as oidcSettings} from '@/oidc-settings';
 import {registerJsonataVersionFunction} from '@front/helpers/jsonata/versionsFunc';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/index');
 

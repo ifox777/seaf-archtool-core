@@ -29,7 +29,7 @@ import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
 import {AgentEntry} from '@global/gigachat/agent/type/AgentEntry';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOGGER_NAME = 'ChatService';
 const logger = getLoggerWithTag(LOGGER_NAME);

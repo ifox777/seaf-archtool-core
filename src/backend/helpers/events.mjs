@@ -32,7 +32,7 @@
 */
 
 import request from './request.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'storage-manager';
 const logger = getLoggerWithTag(LOG_TAG);

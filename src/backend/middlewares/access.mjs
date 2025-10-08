@@ -32,7 +32,7 @@
 
 import {getCurrentRoleId, isRolesMode} from '@back/utils/roles.mjs';
 import {KJUR} from 'jsrsasign';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'role-access';
 const logger = getLoggerWithTag(LOG_TAG);

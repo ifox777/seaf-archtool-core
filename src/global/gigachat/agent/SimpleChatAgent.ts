@@ -32,7 +32,7 @@ import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 import {SessionMessage} from '@global/gigachat/session/type/SessionMessage';
 import {Chat} from 'gigachat/interfaces';
 import {SimpleAgentConfig} from '@global/gigachat/agent/type/SimpleAgentConfig';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOGGER_NAME = 'SimpleChatAgent';
 const logger = getLoggerWithTag(LOGGER_NAME);

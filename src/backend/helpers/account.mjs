@@ -30,7 +30,7 @@
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2025
 */
 
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 import {JSONPath} from 'jsonpath-plus';
 
 const LOG_TAG =  'account';

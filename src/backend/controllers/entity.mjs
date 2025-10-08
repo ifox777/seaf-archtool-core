@@ -43,7 +43,7 @@ import ajv from 'ajv';
 import mustache from 'mustache';
 import request from '../helpers/request.mjs';
 import md5 from 'md5';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'entity-handler';
 const logger = getLoggerWithTag(LOG_TAG);

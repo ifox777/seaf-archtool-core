@@ -44,7 +44,7 @@ import pathTool from '@global/manifest/tools/path.mjs';
 import env from '@front/helpers/env';
 import compress from '@global/compress/compress.mjs';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
-import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const compressor = compress({
   // eslint-disable-next-line no-undef

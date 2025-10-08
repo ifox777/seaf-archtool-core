@@ -132,7 +132,7 @@
   import editor from './JSONataEditor.vue';
   import result from './JSONResult.vue';
   import {Base64URLToUTF8} from '@front/helpers/strings';
-  import {getLoggerWithTag} from '@global/logger/v2/logger';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
   const logger = getLoggerWithTag('f/c/J/DevTool');
 

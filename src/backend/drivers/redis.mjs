@@ -34,7 +34,7 @@
 
 // Обеспечивает подключение к Redis
 import { createClient } from 'redis';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'redis-driver';
 const logger = getLoggerWithTag(LOG_TAG);

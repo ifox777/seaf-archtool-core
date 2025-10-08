@@ -21,8 +21,11 @@
 */
 
 import express from 'express';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
-import { parentPort } from 'worker_threads';;
+import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import { parentPort } from 'worker_threads';
+import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
+
+changeLoggerImpl(mainLogger);
 
 const LOG_TAG = 'liveness';
 const logger = getLoggerWithTag(LOG_TAG);

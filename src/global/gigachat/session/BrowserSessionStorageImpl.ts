@@ -24,7 +24,7 @@ import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageR
 import {SessionConfig} from '@global/gigachat/session/type/SessionConfig';
 import {SessionSerializable} from '@global/gigachat/session/type/SessionSerializable';
 import {v4 as uuid4} from 'uuid';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const SESSION_EXPIRE_MILLISECONDS = 15 * 60 * 1000;
 const SESSION_KEY_PREFIX = 'gigachat_session_';

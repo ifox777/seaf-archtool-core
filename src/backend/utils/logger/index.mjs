@@ -22,7 +22,7 @@
 
 import { PerformanceLogger } from './perf-logger.mjs';
 import performanceRecorder from './perf-recorder.mjs';
-import {getLogger} from '@global/logger/v2/logger';
+import {getLogger} from '@global/logger/v2/logger.mjs';
 import {jsonataLogger} from '@back/utils/logger/constLoggers.mjs';
 
 const performanceLoggerEnabled = process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.toLowerCase() === 'on';

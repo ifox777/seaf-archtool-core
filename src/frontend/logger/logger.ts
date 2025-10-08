@@ -21,8 +21,8 @@
  */
 
 import {ChangeLevelResult, SeafLogger, LogMessageFn} from '@global/logger/v2/logger.types';
-import {logMessageToStringArray} from '@global/logger/v2/logMessageToStringArray';
-import { changeLoggerImpl } from '@global/logger/v2/logger';
+import {logMessageToStringArray} from '@global/logger/v2/logMessageToStringArray.mjs';
+import { changeLoggerImpl } from '@global/logger/v2/logger.mjs';
 import { initSeafLoggerAPI } from '@front/logger/windowLoggerApi';
 
 enum LogLevel {

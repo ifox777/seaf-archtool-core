@@ -20,7 +20,7 @@
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
-import {getLogger} from '@global/logger/v2/logger';
+import {getLogger} from '@global/logger/v2/logger.mjs';
 
 let logger = getLogger();
 

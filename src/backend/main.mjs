@@ -53,7 +53,7 @@ import middlewareAccess from './middlewares/access.mjs';
 import manifestMutator from './controllers/manifestMutator.mjs';
 import recorder from './utils/logger/perf-recorder.mjs';
 import {registerJsonataVersionFunction} from './helpers/jsonata/versionsFunc.mjs';
-import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger';
+import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 
 if (global.$logger.profileEnable) recorder.start();

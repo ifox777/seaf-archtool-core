@@ -54,7 +54,7 @@ import validatorErrors from '@front/constants/validators';
 
 import axios from 'axios';
 import { clearEditableTableCache } from '@front/helpers/plugins';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/s/gitlab');
 

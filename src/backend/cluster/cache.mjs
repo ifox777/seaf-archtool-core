@@ -25,7 +25,7 @@ import redis from '../drivers/redis.mjs';
 import postgres from '../drivers/postgres.mjs';
 import { PostgresCacheDriver } from '../drivers/postgres.mjs';
 import { CLUSTER_MANIFEST, NodeStatus } from './constants.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'cluster-cache';
 const logger = getLoggerWithTag(LOG_TAG);

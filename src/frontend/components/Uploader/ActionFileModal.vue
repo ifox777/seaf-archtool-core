@@ -55,7 +55,7 @@
   import UploadFiles from './UploadFiles.vue';
   import { uploadFile } from './lib/helpers/api.helper.js';
   import env from '@front/helpers/env.ts';
-  import {getLoggerWithTag} from '@global/logger/v2/logger';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
   const logger = getLoggerWithTag('f/c/U/ActionFileModal');
 

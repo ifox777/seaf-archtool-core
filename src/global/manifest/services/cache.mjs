@@ -30,7 +30,7 @@
   	  R.Piontik <r.piontik@mail.ru> - 2023
 */
 
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('g/m/s/cache');
 

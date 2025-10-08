@@ -21,7 +21,7 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
 */
 
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/a/oidc-client');
 

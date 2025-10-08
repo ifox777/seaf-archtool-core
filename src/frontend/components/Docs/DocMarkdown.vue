@@ -77,7 +77,7 @@
   import {extractFrontmatter} from '@global/manifest/tools/yamlHeader.mjs';
   import {pageEventRegDoc, waitNextDoc} from '@front/clickstream/pageEvent.ts';
   import consts from '@front/consts.js';
-  import {getLoggerWithTag} from '@global/logger/v2/logger';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
   const logger = getLoggerWithTag('f/c/D/DocMarkdown');
 

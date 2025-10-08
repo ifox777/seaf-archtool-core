@@ -36,7 +36,7 @@
 import validators from '../../global/rules/validators.mjs';
 import datasets from './datasets.mjs';
 import {loadValidatedConfigs} from '@back/helpers/configValidator.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'validators';
 const logger = getLoggerWithTag(LOG_TAG);

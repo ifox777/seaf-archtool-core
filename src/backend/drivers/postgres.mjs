@@ -23,7 +23,7 @@
 
 // Подключение и работа с Postgres
 import { Pool } from 'pg';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'postgres-driver';
 const logger = getLoggerWithTag(LOG_TAG);

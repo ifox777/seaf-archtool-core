@@ -34,7 +34,7 @@
 */
 
 import request from '../helpers/request.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'controller-storage';
 const logger = getLoggerWithTag(LOG_TAG);

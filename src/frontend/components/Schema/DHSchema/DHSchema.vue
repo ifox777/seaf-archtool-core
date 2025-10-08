@@ -166,7 +166,7 @@
   import compress from '@global/compress/compress.mjs';
 
   import ZoomAndPan from '../zoomAndPan';
-  import {getLoggerWithTag} from '@global/logger/v2/logger';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
   const logger = getLoggerWithTag('f/c/S/D/DHSchema');
 

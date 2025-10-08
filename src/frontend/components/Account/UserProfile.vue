@@ -65,7 +65,7 @@
   import requests from '@front/helpers/requests';
   import env from '@front/helpers/env';
   import oidcClient from '@front/auth/oidc-client';
-  import {getLoggerWithTag} from '@global/logger/v2/logger';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
   const logger = getLoggerWithTag('f/c/A/UserProfile');
   export default {

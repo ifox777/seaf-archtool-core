@@ -31,7 +31,7 @@
        Rostislav Kabalin <kabalin2009@yandex.ru> - 2022
 */
 
-const {getLoggerWithTag} = require('@global/logger/v2/logger');
+const {getLoggerWithTag} = require('@global/logger/v2/logger.mjs');
 
 const logger = getLoggerWithTag('/tools/meta/parser');
 

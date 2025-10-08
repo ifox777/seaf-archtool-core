@@ -27,7 +27,7 @@ import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import {ReactAgentConfig} from '@global/gigachat/agent/type/ReactAgentConfig';
 import {z} from 'zod';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 // LangChain/LangGraph модули подключаем динамически внутри метода, чтобы не требовать типов на этапе компиляции
 

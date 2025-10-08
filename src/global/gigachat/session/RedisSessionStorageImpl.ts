@@ -3,7 +3,7 @@ import {SessionConfig} from '@global/gigachat/session/type/SessionConfig';
 import {SessionSerializable} from '@global/gigachat/session/type/SessionSerializable';
 import redis from '@back/drivers/redis.mjs';
 import {v4 as uuid4} from 'uuid';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOGGER_NAME = 'RedisSessionStorage';
 const logger = getLoggerWithTag(LOGGER_NAME);

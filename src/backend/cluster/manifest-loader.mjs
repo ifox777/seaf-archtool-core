@@ -26,7 +26,10 @@ import { ClusterCache } from './cache.mjs';
 import storeManager from '../storage/manager.mjs';
 import { parentPort } from 'node:worker_threads';
 import { CLUSTER_MANIFEST } from './constants.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
+
+changeLoggerImpl(mainLogger);
 
 const LOG_TAG = 'manifest_loader';
 const logger = getLoggerWithTag(LOG_TAG);

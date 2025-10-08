@@ -35,7 +35,7 @@ const path = require('path');
 const fs = require('fs');
 const YAML = require('yaml');
 const parser = require('./parser');
-const {getLoggerWithTag} = require('@global/logger/v2/logger');
+const {getLoggerWithTag} = require('@global/logger/v2/logger.mjs');
 
 const sourceFileName = path.resolve(process.env.INIT_CWD, process.argv[2]);
 const distanationFileName = path.resolve(process.env.INIT_CWD, 'manifest.yaml');

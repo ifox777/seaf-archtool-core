@@ -20,19 +20,17 @@
       Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
-import {LogMessageFn, LogWithObject} from '@global/logger/v2/logger.types';
-
 /**
  * Преобразование функции сообщения лога в массив строк для записи
  * Все сообщения в логгер передаются как функция, которая вычисляется только если уровень лога позволяет записать лог
  * Сначала функция выполняется, если все хорошо то далее содержимое преобразуется к строкам
  * @param message - функция возвращающая то, что нужно записать в лог
  */
-export function logMessageToStringArray(message: LogMessageFn): string[] {
+export function logMessageToStringArray(message) {
     if (!message) {
         return ['[empty message in log row]'];
     }
-    let result: string | (string | LogWithObject)[] | undefined = [];
+    let result= [];
     // пробуем выполнить переданную функцию
     try {
         result = message();

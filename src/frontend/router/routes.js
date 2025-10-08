@@ -45,7 +45,7 @@ import DevTool from '@front/components/JSONata/DevTool';
 import Entity from '@front/components/Entities/Entity';
 import SSOError from '@front/components/sso/SSOError';
 import oidcClient from '@front/auth/oidc-client';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/r/routes');
 

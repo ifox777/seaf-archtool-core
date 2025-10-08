@@ -20,7 +20,7 @@
       Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
-import {newLogger} from '@back/utils/logger/logger-factory.ts';
+import {newLogger} from '@back/utils/logger/logger-factory.mjs';
 
 /**
  * Главный логгер для бекенда

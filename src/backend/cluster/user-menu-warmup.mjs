@@ -24,7 +24,7 @@ import queries from '../../global/jsonata/queries.mjs';
 import { buildUserMenu } from '@global/manifest/services/menu-builder.mjs';
 import datasets from '../helpers/datasets.mjs';
 import { isRolesMode, retrieveRolesManifest } from '../utils/roles.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('menu-warmup');
 

@@ -39,7 +39,7 @@ import source from '../datasets/source.mjs';
 import { BaseEntities } from '../../global/entities/entities.mjs';
 import { PerformanceLogger } from '../logger/perf-logger.mjs';
 import manifestParser from '../manifest/parser3/index.mjs';
-import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'jsonata-driver';
 const logger = getLoggerWithTag(LOG_TAG);
