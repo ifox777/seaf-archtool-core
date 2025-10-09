@@ -87,6 +87,8 @@ export class Parser {
     this.errors = {};
 
     this.isManifestBuilded = false;
+    // признак того, что манифест в процесс загрузки
+    this.manifestLoadInProgress = true;
     this.afterLoadedCallbacks = [];
   }
 
@@ -779,27 +781,45 @@ export class Parser {
   }
 
   registerAfterLoadedCallback(name, func) {
-    if (typeof func === 'function') {
+    if (typeof func !== 'function') {
+      logger.warn(
+          () => `Функция ${name} переданная для регистрации как callback после загрузки не является функцией и не может быть зарегистрирована`
+      );
+      return;
+    }
+
+    if (!this.manifestLoadInProgress) {
+      logger.debug(
+          () => `Функция ${name} зарегистрирована как callback после загрузки`
+      );
       this.afterLoadedCallbacks.push({
         name: name,
         func: func
       });
     } else {
-      logger.warn(
-          () => `Функция ${name} переданная для регистрации как callback после загрущки не является функцией и не может быть зарегистрирована`
-      );
+      try {
+        logger.debug(() => `Вызываем функцию [${name}] сейчас т.к. манифест уже загружен`);
+        func();
+      } catch (err) {
+        logger.warn(() => `Ошибка при вызове afterLoadedCallback ${name}`, err);
+      }
     }
   }
 
   startLoad() {
+    logger.debug(() => 'Загрузка манифеста началась');
+    this.manifestLoadInProgress = true;
     this.onStartReload && this.onStartReload(parser);
   }
 
   stopLoad() {
     this.build();
     this.onReloaded && this.onReloaded(this);
+    logger.debug(() => 'Загрузка манифеста завершена');
+    this.manifestLoadInProgress = false;
     this.afterLoadedCallbacks.forEach(cb => {
       try {
+        logger.debug(() => `Вызываем функцию [${cb.name}] после загрузки манифеста`);
         cb.func();
       } catch (err) {
         logger.warn(() => `Ошибка при вызове afterLoadedCallback ${cb.name}`, err);
