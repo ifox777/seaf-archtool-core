@@ -44,7 +44,7 @@ let client = null;
 export default async function() {
     if (client) return client;
     const options = {
-        url: process.env.VUE_APP_DOCHUB_REDIS_URL,
+        url: process.env.VUE_APP_DOCHUB_REDIS_URL
     };
     const pingInterval = parseInt(process.env.VUE_APP_DOCHUB_REDIS_PING_INTERVAL);
     const keepAlive = parseInt(process.env.VUE_APP_DOCHUB_REDIS_KEEPALIVE);

@@ -240,6 +240,7 @@ if (cluster.isPrimary) {
         spreadReadyz({code: 503, message: {status: 'Loading manifest'}});
 
         manifestLoader.once('message', (result) => {
+            logger.debug(() => [{title: 'accept message from manifestLoader with data', obj: result}]);
             if (result?.manifestHash) {
                 setTimeout(() => {
                     isLoading = false;

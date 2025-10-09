@@ -39,6 +39,7 @@ const CLUSTER_MASTER_TIMEOUT = 60000;
 const MASTER_SET_CHECK = 2;
 const CLEAR_CACHE_DELAY = 60000;
 
+const datalakeCacheMode = process.env.VUE_APP_DOCHUB_DATALAKE_CACHE;
 let cacheDriver = null;
 
 export class ClusterCache {
@@ -154,8 +155,33 @@ export class ClusterCache {
         }
     }
 
+    async close() {
+        if (!cacheDriver) {
+            logger.debug(() => 'cacheDriver not exist. nothing to close');
+        }
+        try {
+            switch (datalakeCacheMode) {
+                case 'postgres':
+                    logger.debug(() => 'close postgres connection');
+                    await cacheDriver.close();
+                    cacheDriver = null;
+                    break;
+                case 'redis':
+                    logger.debug(() => 'close redis connection');
+                    await cacheDriver.quit();
+                    cacheDriver = null;
+                    break;
+                default:
+                    logger.debug(() => `cache mode not postgres or redis (VUE_APP_DOCHUB_DATALAKE_CACHE = ${datalakeCacheMode}), nothing to close`);
+            }
+        } catch (e) {
+            logger.error(() => 'error when try close cache', e);
+            throw e;
+        }
+    }
+
     async init() {
-      switch (process.env.VUE_APP_DOCHUB_DATALAKE_CACHE) {
+      switch (datalakeCacheMode) {
         case 'postgres':
           logger.info(() => 'PostgreSQL is used as cluster cache ');
           cacheDriver = await postgres();
@@ -179,8 +205,5 @@ export class ClusterCache {
 
       await this.init();
       return cacheDriver;
-    }
-
-    constructor() {
     }
 }

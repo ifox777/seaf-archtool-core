@@ -43,11 +43,14 @@ storeManager.reloadManifest(null).then(async(result) => {
     await storeManager.applyManifest(app, result, true, true);
     logger.debug(() => 'Manifest loader successfully applied manifest');
     app.storage.parser = app.storage.parser.getSourceData();
-    const cacheDriver = await (new ClusterCache()).getClusterCache();
+    const clusterCache = new ClusterCache();
+    const cacheDriver = await clusterCache.getClusterCache();
     await cacheDriver.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
-    cacheDriver.close();
     logger.debug(() => `Manifest loader successfully set manifest to cache: ${app.storage.hash}`);
+    logger.debug(() => `send post message with hash ${app.storage.hash}`);
     parentPort.postMessage({ manifestHash: app.storage.hash });
+    await clusterCache.close();
+    logger.debug(() => 'Connection to cache closed after load manifest');
     process.exitCode = 0;
 }).catch((error) => {
     logger.error(() => 'Manifest loader failed to set manifest.', error);
