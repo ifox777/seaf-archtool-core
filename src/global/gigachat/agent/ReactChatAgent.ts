@@ -27,10 +27,13 @@ import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import {ReactAgentConfig} from '@global/gigachat/agent/type/ReactAgentConfig';
 import {z} from 'zod';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
-import {logger} from '@back/utils/logger/index.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
 // LangChain/LangGraph модули подключаем динамически внутри метода, чтобы не требовать типов на этапе компиляции
 
 const LOGGER_NAME = 'ReactChatAgent';
+const logger = getLoggerWithTag(LOGGER_NAME);
+
 
 export class ReactChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
@@ -61,15 +64,15 @@ export class ReactChatAgent implements AiAgent {
     await this.sessionManager.update(session);
     const config = session.config as ReactAgentConfig | undefined;
     const tools = config?.tools || [];
-    
+
     // Защита от зацикливания: проверяем последние сообщения
     const recentMessages = session.messages.slice(-4); // последние 4 сообщения
-    const duplicateCount = recentMessages.filter(m => 
+    const duplicateCount = recentMessages.filter(m =>
       m.type === 'ai' && m.content === recentMessages[recentMessages.length - 1]?.content
     ).length;
-    
+
     if (duplicateCount >= 2) {
-      logger.log(`Potential loop detected in session ${sessionId}, stopping`, LOGGER_NAME, 'warn');
+      logger.warn(() => `Potential loop detected in session ${sessionId}, stopping`);
       const content = '[react-error] Обнаружено зацикливание, прекращаю генерацию';
       session.messages.push({type: 'ai', content});
       yield {content};
@@ -96,7 +99,7 @@ export class ReactChatAgent implements AiAgent {
         const parsedParams = validateParamsWithZod(toolDef.schema, toolCall.params || {});
         const query = substitutePlaceholders(toolDef.query, parsedParams);
         const queryResponse = await config.pullDataTool(query, config?.jsonataParams, toolDef?.origin || config?.jsonataOrigin);
-        
+
         // Проверяем, возвращает ли pullDataTool объект с result и logs
         let result: any;
         if (queryResponse && typeof queryResponse === 'object' && 'result' in queryResponse) {
@@ -109,7 +112,7 @@ export class ReactChatAgent implements AiAgent {
           // Обратная совместимость: если возвращается просто результат
           result = queryResponse;
         }
-        
+
         const content = `[react-tool:${toolDef.name}] ${safeStringify(result)}`;
         session.messages.push({type: 'ai', content});
         yield {content};
@@ -140,67 +143,67 @@ export class ReactChatAgent implements AiAgent {
       let totalTokens = 0;
       let promptTokens = 0;
       let completionTokens = 0;
-      
+
       // Перехватываем вызовы модели для получения токенов
       const originalInvoke = lcModel.invoke.bind(lcModel);
       lcModel.invoke = async function(input: any, options?: any) {
         const result = await originalInvoke(input, options);
-        
+
         // Пытаемся получить токены из результата
         if (result && typeof result === 'object') {
-          logger.log(`LangChain input: ${JSON.stringify(input, null, 2)}`, LOGGER_NAME, 'debug');
-          logger.log(`LangChain result structure: ${JSON.stringify(Object.keys(result))}`, LOGGER_NAME, 'debug');
-          
+          logger.debug(() => `LangChain input: ${JSON.stringify(input, null, 2)}`);
+          logger.debug(() => `LangChain result structure: ${JSON.stringify(Object.keys(result))}`);
+
           // Проверяем разные возможные места для токенов
           if (result.usage_metadata) {
             totalTokens = result.usage_metadata.total_tokens || 0;
             promptTokens = result.usage_metadata.prompt_tokens || 0;
             completionTokens = result.usage_metadata.completion_tokens || 0;
-            logger.log(`LangChain tokens (usage_metadata): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`, LOGGER_NAME, 'debug');
+            logger.debug(() => `LangChain tokens (usage_metadata): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`);
           } else if (result.usage) {
             totalTokens = result.usage.total_tokens || 0;
             promptTokens = result.usage.prompt_tokens || 0;
             completionTokens = result.usage.completion_tokens || 0;
-            logger.log(`LangChain tokens (usage): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`, LOGGER_NAME, 'debug');
+            logger.debug(() => `LangChain tokens (usage): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`);
           } else if (result.response_metadata && result.response_metadata.usage) {
             totalTokens = result.response_metadata.usage.total_tokens || 0;
             promptTokens = result.response_metadata.usage.prompt_tokens || 0;
             completionTokens = result.response_metadata.usage.completion_tokens || 0;
-            logger.log(`LangChain tokens (response_metadata.usage): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`, LOGGER_NAME, 'debug');
+            logger.debug(() => `LangChain tokens (response_metadata.usage): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`);
           } else if (result.response_metadata && result.response_metadata.usage_metadata) {
             totalTokens = result.response_metadata.usage_metadata.total_tokens || 0;
             promptTokens = result.response_metadata.usage_metadata.prompt_tokens || 0;
             completionTokens = result.response_metadata.usage_metadata.completion_tokens || 0;
-            logger.log(`LangChain tokens (response_metadata.usage_metadata): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`, LOGGER_NAME, 'debug');
+            logger.debug(() => `LangChain tokens (response_metadata.usage_metadata): total=${totalTokens}, prompt=${promptTokens}, completion=${completionTokens}`);
           } else {
             // Если не нашли токены, логируем структуру для отладки
-            logger.log(`LangChain result full structure: ${JSON.stringify(result, null, 2)}`, LOGGER_NAME, 'debug');
+            logger.debug(() => `LangChain result full structure: ${JSON.stringify(result, null, 2)}`);
           }
-          
-          // Fallback: если нашли total_tokens, но не нашли prompt/completion, 
+
+          // Fallback: если нашли total_tokens, но не нашли prompt/completion,
           // то пытаемся оценить разделение на основе длины входных и выходных данных
           if (totalTokens > 0 && promptTokens === 0 && completionTokens === 0) {
             // Пытаемся оценить токены запроса на основе входных сообщений
             const inputText = Array.isArray(input) ? input.map(m => m.content || '').join(' ') : (input?.content || '');
             const outputText = result?.content || '';
-            
+
             // Простая оценка: примерно 1 токен = 4 символа для русского текста
             const estimatedPromptTokens = Math.ceil(inputText.length / 4);
             const estimatedCompletionTokens = Math.ceil(outputText.length / 4);
-            
+
             // Если оценка близка к общему количеству токенов, используем её
             if (estimatedPromptTokens + estimatedCompletionTokens <= totalTokens * 1.2) {
               promptTokens = Math.min(estimatedPromptTokens, totalTokens);
               completionTokens = totalTokens - promptTokens;
-              logger.log(`LangChain estimated tokens: prompt=${promptTokens}, completion=${completionTokens} (from text length)`, LOGGER_NAME, 'debug');
+              logger.debug(() => `LangChain estimated tokens: prompt=${promptTokens}, completion=${completionTokens} (from text length)`);
             } else {
               // Иначе считаем что все токены - это completion (ответ)
               completionTokens = totalTokens;
-              logger.log(`LangChain fallback: treating all ${totalTokens} tokens as completion`, LOGGER_NAME, 'debug');
+              logger.debug(() => `LangChain fallback: treating all ${totalTokens} tokens as completion`);
             }
           }
         }
-        
+
         return result;
       };
 
@@ -212,7 +215,7 @@ export class ReactChatAgent implements AiAgent {
           if (!config?.pullDataTool) throw new Error('pullDataTool недоступен');
           const q = substitutePlaceholders(t.query, params || {});
           const queryResponse = await config.pullDataTool(q, config?.jsonataParams, t?.origin || config?.jsonataOrigin);
-          
+
           // Проверяем, возвращает ли pullDataTool объект с result и logs
           let result: any;
           if (queryResponse && typeof queryResponse === 'object' && 'result' in queryResponse) {
@@ -220,14 +223,14 @@ export class ReactChatAgent implements AiAgent {
             // Выводим логи в консоль браузера (если есть)
             if (queryResponse.logs && Array.isArray(queryResponse.logs)) {
               queryResponse.logs.forEach((logEntry: any) => {
-                console.log(`[gigachat-log]${logEntry.tag ? `[${logEntry.tag}]` : ''}: `, logEntry.content);
+                logger.debug(() => `[gigachat-log]${logEntry.tag ? `[${logEntry.tag}]` : ''}: `, logEntry.content);
               });
             }
           } else {
             // Обратная совместимость: если возвращается просто результат
             result = queryResponse;
           }
-          
+
           return safeStringify(result);
         }
       }));
@@ -242,10 +245,9 @@ export class ReactChatAgent implements AiAgent {
           try { jsonSchema = zodToJsonSchema(z, { target: 'jsonSchema7' }); } catch { jsonSchema = null; }
           return { name: t.name, zodType: z?._def?.typeName, keys, jsonSchema };
         });
-        // eslint-disable-next-line no-console
-        console.debug(`[${LOGGER_NAME}] tools schemas:`, JSON.stringify(toolSchemasDebug));
+        logger.debug(() => `tools schemas: ${JSON.stringify(toolSchemasDebug)}`);
       } catch (e) {
-        console.debug('Не удалось получить информацию о schema для каждого инструмента', e);
+        logger.error(() => 'Не удалось получить информацию о schema для каждого инструмента', e);
       }
 
       const agent = await createReactAgent({
@@ -253,65 +255,65 @@ export class ReactChatAgent implements AiAgent {
         tools: lcTools,
         stateSchema: MessagesAnnotation
       });
-      
+
       // Подготавливаем сообщения с системным промптом
       const lcMessages = mapSessionToLCMessages(session.messages);
       const systemPrompt = extractSystemPrompt(session.messages);
-      
+
       // Если есть системный промпт и его нет в сообщениях, добавляем
       if (systemPrompt && !lcMessages.some(m => m.role === 'system')) {
         lcMessages.unshift({ role: 'system', content: systemPrompt });
       }
-      
+
       // Логируем запрос к LangGraph
-      logger.log('Sending request to LangGraph:', LOGGER_NAME, 'debug');
-      logger.log(`Messages count: ${lcMessages.length}`, LOGGER_NAME, 'debug');
-      logger.log(`System prompt length: ${systemPrompt.length}`, LOGGER_NAME, 'debug');
-      logger.log(`Tools count: ${tools.length}`, LOGGER_NAME, 'debug');
-      logger.log(`Request messages: ${JSON.stringify(lcMessages, null, 2)}`, LOGGER_NAME, 'debug');
-      
+      logger.debug(() => 'Sending request to LangGraph:');
+      logger.debug(() => `Messages count: ${lcMessages.length}`);
+      logger.debug(() => `System prompt length: ${systemPrompt.length}`);
+      logger.debug(() => `Tools count: ${tools.length}`);
+      logger.debug(() => `Request messages: ${JSON.stringify(lcMessages, null, 2)}`);
+
       const result = await agent.invoke({ messages: lcMessages });
-      
+
       // Диагностика: логируем результат
-      logger.log(`LangGraph result: ${JSON.stringify({ 
+      logger.debug(() => `LangGraph result: ${JSON.stringify({ 
         totalMessages: result?.messages?.length || 0,
         inputMessages: lcMessages.length,
         hasMessages: !!result?.messages
-      })}`, LOGGER_NAME, 'debug');
-      
+      })}`);
+
       // Извлекаем все новые сообщения от ассистента
       const resultMessages = result?.messages || [];
       const existingMessageCount = lcMessages.filter(m => m.role === 'assistant').length;
       const newAssistantMessages = resultMessages.filter((m: any) => m.role === 'assistant').slice(existingMessageCount);
-      
-      logger.log(`Message processing: existing=${existingMessageCount}, new=${newAssistantMessages.length}`, LOGGER_NAME, 'debug');
-      
+
+      logger.debug(() => `Message processing: existing=${existingMessageCount}, new=${newAssistantMessages.length}`);
+
       // Если нет новых сообщений, берем последнее
       const messagesToProcess = newAssistantMessages.length > 0 ? newAssistantMessages : [resultMessages[resultMessages.length - 1]];
-      
+
       // Защита от дублирования: проверяем, что сообщение не повторяется
       const lastSessionMessage = session.messages[session.messages.length - 1];
       const lastContent = lastSessionMessage?.content || '';
-      
+
       for (const msg of messagesToProcess) {
         if (msg && msg.content) {
           const content = typeof msg.content === 'string' ? msg.content : safeStringify(msg.content);
-          
+
           // Пропускаем дубликаты
           if (content === lastContent) {
-            logger.log(`Skipping duplicate message: ${content.substring(0, 50)}...`, LOGGER_NAME, 'debug');
+            logger.debug(() => `Skipping duplicate message: ${content.substring(0, 50)}...`);
             continue;
           }
-          
+
           session.messages.push({type: 'ai', content});
-          
+
           // Передаем токены если они есть
           const tokens = totalTokens > 0 ? {
             total: totalTokens,
             prompt: promptTokens,
             completion: completionTokens
           } : undefined;
-          
+
           yield {content, tokens};
         }
       }
@@ -320,7 +322,7 @@ export class ReactChatAgent implements AiAgent {
       // Доп. диагностика GigaChat: если есть payload запроса — выведем
       const data = e?.response?.config?.data;
       if (data) {
-        console.debug(`[${LOGGER_NAME}] GigaChat request data:`, typeof data === 'string' ? data : JSON.stringify(data));
+        logger.debug(() => `GigaChat request data: ${typeof data === 'string' ? data : JSON.stringify(data)}`);
       }
       const content = `[react-error] Ошибка при выполнении запроса: ${e?.message || e}`;
       session.messages.push({type: 'ai', content});

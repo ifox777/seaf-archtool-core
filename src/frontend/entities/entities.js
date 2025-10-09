@@ -39,7 +39,7 @@ import { DocTypes } from '@front/components/Docs/enums/doc-types.enum';
 import query from '@front/manifest/query';
 import yaml from 'yaml';
 import masterSchema from '!!raw-loader!@assets/master-schema.yaml';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 let appliedSchemaCRC = null;
 

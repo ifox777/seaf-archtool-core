@@ -22,7 +22,7 @@
 
 import * as cache from './cache';
 import env from '@front/helpers/env';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/s/i/index');
 

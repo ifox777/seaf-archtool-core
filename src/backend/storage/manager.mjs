@@ -51,7 +51,7 @@ import datasetsWarmup from '../cluster/datasets-warmup.mjs';
 import {BaseEntities} from '@global/entities/entities.mjs';
 import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
 import userMenuWarmup from '../cluster/user-menu-warmup.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'storage-manager';
 const logger = getLoggerWithTag(LOG_TAG);

@@ -25,7 +25,7 @@ import queries from '../../global/jsonata/queries.mjs';
 import driver from '../helpers/jsonata.mjs';
 import yaml from 'yaml';
 import {loadFromAssets} from '../storage/cache.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('b/e/entities');
 

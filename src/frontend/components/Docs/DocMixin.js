@@ -45,7 +45,7 @@ import {logComponentTree} from '@front/logger/loggerExtension';
 const SOURCE_PENDING = 'pending';
 const SOURCE_READY = 'ready';
 const SOURCE_ERROR = 'error';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/c/D/DocMixin');
 

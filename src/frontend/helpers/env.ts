@@ -37,7 +37,7 @@
 */
 
 import consts from '@front/consts';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 export type TCacheMethods = 'GET' | 'HEAD';
 export type TEnvValue = string | undefined;

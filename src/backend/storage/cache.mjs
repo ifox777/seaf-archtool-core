@@ -47,7 +47,7 @@ import md5 from 'md5';
 import createRedisClient from '../drivers/redis.mjs';
 import createPostgresClient from '../drivers/postgres.mjs';
 import { performance } from 'node:perf_hooks';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'manifest-cache';
 const logger = getLoggerWithTag(LOG_TAG);

@@ -35,7 +35,7 @@
 import Vue from 'vue';
 import requests from '@front/helpers/requests';
 import env from '@front/helpers/env';
-import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/p/plugins');
 

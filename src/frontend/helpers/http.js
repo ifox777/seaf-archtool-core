@@ -32,7 +32,7 @@
 */
 
 import errConstants from '@front/constants/errConstants.json';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/h/http');
 

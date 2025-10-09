@@ -34,7 +34,7 @@
 
 import env from '@front/helpers/env';
 import {enableClickstream} from '@front/clickstream/clickstream';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/config');
 logger.info(() => 'MAIN ENVIRONMENTS:');

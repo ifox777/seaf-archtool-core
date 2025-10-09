@@ -41,7 +41,7 @@ import { init } from './bootstrap';
 import env from '@front/helpers/env';
 import {requestToBackend} from '@front/helpers/backend.api.helper.js';
 import {initUiLogger} from '@front/logger/logger';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const app = init(process.env);
 

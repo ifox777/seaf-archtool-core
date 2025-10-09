@@ -20,21 +20,19 @@
       Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
-import {SeafLogger, SeafTaggedLogger, LogMessageFn} from './logger.types';
-
 /**
  * Тут храним текущий логгер, который возвращается при вызове getLogger или getLoggerWithTag
  * По дефолту пустой логгер
  */
-let currentLogger: SeafLogger = {
+let currentLogger = {
   // Это заглушка для логгера до установки нормального. Нормальный логгер устанавливает фронт или бек
   /* eslint-disable no-unused-vars,@typescript-eslint/no-empty-function */
-  error: (tag: string, msgFn: LogMessageFn, error?: unknown) => {},
-  warn: (tag: string, msgFn: LogMessageFn, error?: unknown) => {},
-  info: (tag: string, msgFn: LogMessageFn, error?: unknown) => {},
-  debug: (tag: string, msgFn: LogMessageFn, error?: unknown) => {},
-  trace: (tag: string, msgFn: LogMessageFn, error?: unknown) => {},
-  setLevel: (level: string) => {
+  error: (tag, msgFn, error) => {},
+  warn: (tag, msgFn, error) => {},
+  info: (tag, msgFn, error) => {},
+  debug: (tag, msgFn, error) => {},
+  trace: (tag, msgFn, error) => {},
+  setLevel: (level) => {
       return {
           isSuccess: false,
           message: 'logger impl not set'
@@ -50,7 +48,7 @@ let currentLogger: SeafLogger = {
  * Далее любой потребитель может получить установленный логгер методами getLogger или getLoggerWithTag
  * @param logger - логгер
  */
-export function changeLoggerImpl(logger: SeafLogger) {
+export function changeLoggerImpl(logger) {
   currentLogger = logger;
 }
 
@@ -59,14 +57,14 @@ export function changeLoggerImpl(logger: SeafLogger) {
  * @param tag - тег для логгера
  * @param logger - логгер, в который будет добавлен тег
  */
-export function wrapLoggerWithTag(tag: string, logger: SeafLogger): SeafTaggedLogger {
+export function wrapLoggerWithTag(tag, logger) {
   return {
-    error: (msgFn: LogMessageFn, error?: unknown) => logger.error(tag, msgFn, error),
-    warn: (msgFn: LogMessageFn, error?: unknown) => logger.warn(tag, msgFn, error),
-    info: (msgFn: LogMessageFn, error?: unknown) => logger.info(tag, msgFn, error),
-    debug: (msgFn: LogMessageFn, error?: unknown) => logger.debug(tag, msgFn, error),
-    trace: (msgFn: LogMessageFn, error?: unknown) => logger.trace(tag, msgFn, error),
-    setLevel: (level: string) => logger.setLevel(level),
+    error: (msgFn, error) => logger.error(tag, msgFn, error),
+    warn: (msgFn, error) => logger.warn(tag, msgFn, error),
+    info: (msgFn, error) => logger.info(tag, msgFn, error),
+    debug: (msgFn, error) => logger.debug(tag, msgFn, error),
+    trace: (msgFn, error) => logger.trace(tag, msgFn, error),
+    setLevel: (level) => logger.setLevel(level),
     getLevelName: () => logger.getLevelName()
   };
 }
@@ -75,14 +73,14 @@ export function wrapLoggerWithTag(tag: string, logger: SeafLogger): SeafTaggedLo
  * Возвращает текущий основной логгер.
  * Фронт или бек должны установить используемый логгер в начале работы с помощью changeLoggerImpl
  */
-export function getLogger(): SeafLogger {
+export function getLogger() {
     return {
-    error: (tag: string, msgFn: LogMessageFn, error?: unknown) => currentLogger.error(tag, msgFn, error),
-    warn: (tag: string, msgFn: LogMessageFn, error?: unknown) => currentLogger.warn(tag, msgFn, error),
-    info: (tag: string, msgFn: LogMessageFn, error?: unknown) => currentLogger.info(tag, msgFn, error),
-    debug: (tag: string, msgFn: LogMessageFn, error?: unknown) => currentLogger.debug(tag, msgFn, error),
-    trace: (tag: string, msgFn: LogMessageFn, error?: unknown) => currentLogger.trace(tag, msgFn, error),
-    setLevel: (level: string) => currentLogger.setLevel(level),
+    error: (tag, msgFn, error) => currentLogger.error(tag, msgFn, error),
+    warn: (tag, msgFn, error) => currentLogger.warn(tag, msgFn, error),
+    info: (tag, msgFn, error) => currentLogger.info(tag, msgFn, error),
+    debug: (tag, msgFn, error) => currentLogger.debug(tag, msgFn, error),
+    trace: (tag, msgFn, error) => currentLogger.trace(tag, msgFn, error),
+    setLevel: (level) => currentLogger.setLevel(level),
     getLevelName: () => currentLogger.getLevelName()
   };
 }
@@ -91,6 +89,6 @@ export function getLogger(): SeafLogger {
  * Доп функция для удобства, вызова 1 строкой.
  * Возвращает текущий логгер с установленным тегом
  */
-export function getLoggerWithTag(tag: string): SeafTaggedLogger {
+export function getLoggerWithTag(tag) {
     return wrapLoggerWithTag(tag, getLogger());
 }

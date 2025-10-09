@@ -24,7 +24,7 @@ import {v4 as uuid4} from 'uuid';
 import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageRepository';
 import {SessionConfig} from '@global/gigachat/session/type/SessionConfig';
 import {SessionSerializable} from '@global/gigachat/session/type/SessionSerializable';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const SESSION_EXPIRE_MILLISECONDS = 15 * 60 * 1000;
 const LOGGER_NAME = 'LocalSessionStorage';

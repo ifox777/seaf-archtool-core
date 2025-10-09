@@ -22,7 +22,7 @@
 */
 
 import generateDatasetErrorDesc from '../helpers/generate-dataset-error-desc.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 export default async function recalculateDatasets(manifest, driver, peeper) {
     const LOG_TAG = 'datasets-calculate';

@@ -47,7 +47,7 @@ import './env.mjs';
 import https from 'node:https';
 import http from 'node:http';
 import { hasStaticEtag } from '../helpers/env.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const REQUEST_TAG = 'request';
 const logger = getLoggerWithTag(REQUEST_TAG);

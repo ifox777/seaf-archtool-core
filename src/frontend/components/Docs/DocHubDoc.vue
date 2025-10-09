@@ -100,7 +100,7 @@
   import DocNetwork from './DocNetwork.vue';
   import DocSmartants from './DocSmartAnts.vue';
   import Spinner from '@front/components/Controls/Spinner.vue';
-  import {getLoggerWithTag} from '@global/logger/v2/logger';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
   const logger = getLoggerWithTag('DocHubDoc');
 

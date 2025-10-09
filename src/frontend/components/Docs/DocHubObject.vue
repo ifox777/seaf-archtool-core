@@ -64,7 +64,7 @@
 <script>
 
   import requests from '@front/helpers/requests';
-  import {getLoggerWithTag} from '@global/logger/v2/logger';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
   const logger = getLoggerWithTag('f/c/D/DocHubObject');
 

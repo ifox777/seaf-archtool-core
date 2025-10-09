@@ -27,7 +27,7 @@ import {ChatService} from '@global/gigachat/ChatService';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
 import {AgentConfig} from '@global/gigachat/agent/type/AgentConfig';
 import datasets from '../helpers/datasets.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('gigachat');
 
@@ -135,7 +135,7 @@ export default (app: ExpressWithStorage) => {
           // Добавляем в массив логов
           logEntries.push(logEntry);
           // Выводим лог в консоль сервера (для отладки)
-          logger.debug(`[gigachat-log] ${JSON.stringify(content, null, 2)}`);
+          logger.debug(() => `[gigachat-log] ${JSON.stringify(content, null, 2)}`);
           // Возвращаем значение как обычно для JSONata
           return content;
         };

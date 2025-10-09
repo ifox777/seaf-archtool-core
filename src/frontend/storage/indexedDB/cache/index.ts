@@ -26,7 +26,7 @@ import { get, add, put } from '../core/data';
 
 import config from './config.json';
 import { TCacheData } from '../types/idb.types';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/s/i/c/index');
 

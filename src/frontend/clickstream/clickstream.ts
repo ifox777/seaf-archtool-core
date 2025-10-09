@@ -25,7 +25,7 @@ import {userIdentifiersStoreSeafPlugin} from '@front/clickstream/userIdentitySto
 import {setConfig, setMeta, setProfile} from '@sbol/clickstream-agent';
 import {getUserHash} from '@front/clickstream/userHashStore';
 import {requestToBackend} from '@front/helpers/backend.api.helper.js';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 /**
  * Ключ для хранения времени начала загрузки страницы в session storage

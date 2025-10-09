@@ -39,12 +39,9 @@ import { ClusterCache } from './cluster/cache.mjs';
 import storageCache from './storage/cache.mjs';
 import perfRecorder from './utils/logger/perf-recorder.mjs';
 import { NodeStatus } from './cluster/constants.mjs';
-import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger';
+import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 import { registerJsonataVersionFunction } from './helpers/jsonata/versionsFunc.mjs';
-
-
-const LOG_TAG = 'cluster';
 
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 
@@ -55,7 +52,8 @@ const WORKER_STATUS = {
 };
 
 changeLoggerImpl(mainLogger);
-const logger = getLoggerWithTag('cluster');
+const LOG_TAG = 'cluster';
+const logger = getLoggerWithTag(LOG_TAG);
 
 if (global.$logger.profileEnable) perfRecorder.start();
 
@@ -169,7 +167,8 @@ if (cluster.isPrimary) {
     const livenessNodeEnv = Object.assign({}, process.env, { 'NODE_OPTIONS' : process.env.VUE_APP_DOCHUB_CLUSTER_NODE_PARAMS_LIVENESS });
     let startLivenessWorker = () => livenessWorker =
         new Worker('./src/backend/cluster/liveness.mjs', {
-            env: livenessNodeEnv
+            env: livenessNodeEnv,
+            execArgv: ['--import', './src/backend/cluster/register-hooks.mjs']
         });
     startLivenessWorker();
     clusterState.update();
@@ -195,7 +194,7 @@ if (cluster.isPrimary) {
         for (const id in cluster.workers) {
             cluster.workers[id].send({type: 'readyz', data: status});
         }
-        logger.trace(() => `Spreading readyz ${status} to workers finished`);
+        logger.trace(() => [{ title: 'Spreading readyz to workers finished', obj: status}]);
     };
 
 
@@ -264,11 +263,8 @@ if (cluster.isPrimary) {
             }
         });
         manifestLoader.on('exit', (code) => {
-            if (code === 1) {
-                logger.error(() => 'Manifest loader exited with code 1');
-            }
+            logger.info(() => `Manifest loading exited with code ${code}`);
             if (code !== 0) {
-                logger.info(() => `Manifest loading with code ${code}`);
                 if (manifestHash) {
                     logger.error(() => 'Manifest reload attempt failed. Running on the old manifest.');
                     cache.updateCommandState('ready');

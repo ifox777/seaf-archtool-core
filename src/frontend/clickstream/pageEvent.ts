@@ -30,7 +30,7 @@ import {
   PAGE_TO_PATH_SESSION_STORE_KEY,
   PAGE_LOAD_START_SESSION_STORE_KEY, ROUTE_UID_SESSION_STORE_KEY, ClickstreamState
 } from '@front/clickstream/clickstream';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('cs/pageEvent.ts');
 

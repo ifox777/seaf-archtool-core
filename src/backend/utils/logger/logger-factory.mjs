@@ -21,10 +21,10 @@
 */
 
 import winston from 'winston';
+import { threadId } from 'worker_threads';
+import cluster from 'node:cluster';
 import '../../helpers/env.mjs';
-import * as Transport from 'winston-transport';
-import {SeafLogger} from '@global/logger/v2/logger.types';
-import {logMessageToStringArray} from '@global/logger/v2/logMessageToStringArray';
+import {logMessageToStringArray} from '@global/logger/v2/logMessageToStringArray.mjs';
 import colorspace from 'colorspace';
 
 //TODO выпилить вместе со временным импортом, когда colorspace или winston подтянуться по color без уязвимостей
@@ -42,39 +42,14 @@ const loggingLevels = {
 };
 
 /**
- * Конфигурация логгера
- */
-interface LogConfig {
-	/**
-	 * Дефолтный уровень логгера, если не передан будет info
-	 */
-	defaultLevel?: string,
-
-	/**
-	 * Рубильник для включения логирования в консоль, если не передан то true
-	 */
-	enableConsoleLog?: boolean,
-	/**
-	 * Уровень для логирования в консоль, если не передан, то используется defaultLevel, если логирование в консоль включено
-	 */
-	consoleLevel?: string,
-
-	/**
-	 * Путь до файла для логирования. Если путь к файлу не передан, то логирование в файл вестись не будет
-	 */
-	logFileName?: string,
-	/**
-	 * Уровень для логирования в файл, если не передан, то используется defaultLevel, если логирование в файл включено
-	 */
-	fileLevel?: string,
-}
-
-/**
  * Создаем новый логгер, внутри winston и оборачиваем его в api SeafLogger
  * @param config
  */
-export function newLogger(config: LogConfig): SeafLogger | undefined {
-	const loggingTransports: Transport[] = [];
+export function newLogger(config) {
+	const id = `${process.pid}_${threadId}`;
+	const workerInfo = cluster.isWorker ? `[w_${id}]` : `[m_${id}]`; // Indicate if it's a worker or master process
+
+	const loggingTransports = [];
 
 	if (config?.enableConsoleLog ?? true) {
 		loggingTransports.push(new winston.transports.Console({
@@ -88,7 +63,7 @@ export function newLogger(config: LogConfig): SeafLogger | undefined {
 		}));
 	}
 	const loggingFormat = winston.format.printf(({ level, message, timestamp }) => {
-		return `${timestamp} [${level}]: ${message}`;
+		return `${timestamp} ${workerInfo}: [${level}]: ${message}`;
 	});
 	if (loggingTransports.length < 1) {
 		return undefined;
@@ -134,7 +109,7 @@ export function newLogger(config: LogConfig): SeafLogger | undefined {
 		info: (tag, msgFn, error) => log('info', tag, msgFn, error),
 		debug: (tag, msgFn, error) => log('debug', tag, msgFn, error),
 		trace: (tag, msgFn, error) => log('trace', tag, msgFn, error),
-		setLevel: (level: string) => {
+		setLevel: (level) => {
 			if (validLevels.includes(level)) {
 				logger.level = level;
 				return {

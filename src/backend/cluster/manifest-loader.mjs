@@ -26,7 +26,10 @@ import { ClusterCache } from './cache.mjs';
 import storeManager from '../storage/manager.mjs';
 import { parentPort } from 'node:worker_threads';
 import { CLUSTER_MANIFEST } from './constants.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
+
+changeLoggerImpl(mainLogger);
 
 const LOG_TAG = 'manifest_loader';
 const logger = getLoggerWithTag(LOG_TAG);
@@ -42,11 +45,12 @@ storeManager.reloadManifest(null).then(async(result) => {
     app.storage.parser = app.storage.parser.getSourceData();
     const cacheDriver = await (new ClusterCache()).getClusterCache();
     await cacheDriver.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
+    cacheDriver.close();
     logger.debug(() => `Manifest loader successfully set manifest to cache: ${app.storage.hash}`);
     parentPort.postMessage({ manifestHash: app.storage.hash });
-    process.exit(0);
+    process.exitCode = 0;
 }).catch((error) => {
-    logger.error(() => `Manifest loader failed to set manifest. Error ${error}`);
+    logger.error(() => 'Manifest loader failed to set manifest.', error);
     parentPort.postMessage({ error });
-    process.exit(2);
+    process.exitCode = 2;
 });

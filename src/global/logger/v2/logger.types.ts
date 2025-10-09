@@ -57,7 +57,7 @@ export interface SeafTaggedLogger {
 /**
  * интерфейс для передачи на логирование объекта с заголовком.
  * Перед записью в лог объект будет обернут в вызов JSON.stringify
- * Подробнее тут -> logMessageToStringArray.ts
+ * Подробнее тут -> logMessageToStringArray.mjs
  */
 export interface LogWithObject {
   title: string,

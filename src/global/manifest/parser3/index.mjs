@@ -31,7 +31,7 @@ import {
 } from './helpers.mjs';
 import {extractFrontmatter} from '@global/manifest/tools/yamlHeader.mjs';
 import { validateManifestData } from './manifestValidator.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'parser3.index.mjs';
 const logger = getLoggerWithTag(LOG_TAG);

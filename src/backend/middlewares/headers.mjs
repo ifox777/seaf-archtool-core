@@ -23,7 +23,7 @@
 // import express from 'express';
 import { hasAPIEtag } from '../helpers/env.mjs';
 import cors from 'cors';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'express_headers';
 const logger = getLoggerWithTag(LOG_TAG);

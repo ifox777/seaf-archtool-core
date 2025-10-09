@@ -22,7 +22,7 @@
 
 import { recorder } from '../../../global/logger/perf-recorder.mjs';
 import { profileLogger } from '@back/utils/logger/constLoggers.mjs';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('perf-recorder');
 

@@ -34,7 +34,7 @@ import config from '@front/config';
 import uriTool from '@global/manifest/tools/uri.mjs';
 import env from '@front/helpers/env';
 import md5 from 'md5';
-import {getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/h/uri');
 

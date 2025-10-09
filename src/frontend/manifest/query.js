@@ -39,7 +39,7 @@ import env from '@front/helpers/env';
 import requests from '@front/helpers/requests';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
 import datasets from '@front/helpers/datasets';
-import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 jsonataDriver.getDatasetDriver = () => datasets();
 
