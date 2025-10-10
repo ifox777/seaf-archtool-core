@@ -61,7 +61,7 @@
             class="cell cell_header"
             v-bind:header="header"
             v-bind:sort-map="sortMap"
-            v-on:click="onSetSort(header.headerID)">
+            v-on:click="onSetSort(header)">
             <filter-dropdown 
               v-if="header.filterable"
               v-bind:header="header"
@@ -321,15 +321,27 @@
         this.onSelect(newValue);
       },
 
-      onSetSort(headerID) {
+      onSetSort(header) {
         this.$emit('change-sorting');
+        const { headerID, type } = header;
+        
+        let options = null;
+        if (header?.options) {
+          options = (Array.isArray(header.options) 
+            ? header.options
+            : header.options[header.optionID] || []
+          ).reduce((acc, option) => 
+            Object.assign(acc, {[option.value] :  option.text || option.value}), {});
+        }
 
         if (!this.sortMap[headerID]) {
           this.sortList = [
             ...this.sortList,
             {
               value: headerID,
-              direction: 'inc'
+              direction: 'inc',
+              type,
+              options
             }
           ];
           return;
@@ -357,7 +369,7 @@
   position: sticky;
   top: 2px;
   left: 0;
-  z-index: 10;
+  z-index: 8;
   background-color: rgba(255, 255, 255, 0.85);
   border-radius: 4px;
   box-shadow: 1px 1px 1px 1px rgba(34, 60, 80, 0.3);

@@ -81,7 +81,7 @@
 
   position: sticky;
   bottom: 2px;
-  z-index: 10;
+  z-index: 8;
 }
 
 .content-shadow {

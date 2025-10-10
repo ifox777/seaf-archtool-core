@@ -116,43 +116,69 @@ export function checkIsValueEmpty(value) {
 }
 
 export function getMultipleRowSorter(sortList, exceptions = []) {
-  return (rowA, rowB) => {
-    if (exceptions.includes(rowA[0])) {
-      return 1;
+
+  return ([rowAID, rowA], [rowBID, rowB]) => {
+    const aIsException = exceptions.includes(rowAID);
+    const bIsException = exceptions.includes(rowBID);
+
+    if (aIsException && bIsException) {
+      return 0; 
+    } else if (aIsException) {
+      return 1; 
+    } else if (bIsException) {
+      return -1;
     }
 
-    const a = rowA[1];
-    const b = rowB[1];
+    for (let { value: headerID, direction, type, options } of sortList) {
+      let aValue = rowA[headerID];
+      let bValue = rowB[headerID];
 
-    for (let { value, direction } of sortList) {
-      if (checkIsValueEmpty(a[value])) {
+      const aIsEmpty = checkIsValueEmpty(aValue);
+      const bIsEmpty = checkIsValueEmpty(bValue);
+      
+      if (aIsEmpty && bIsEmpty) {
+        continue;
+      } else if (aIsEmpty) {
         return direction === 'inc' ? -1 : 1;
-      }
-
-      if (checkIsValueEmpty(b[value])) {
+      } else if (bIsEmpty) {
         return direction === 'inc' ? 1 : -1;
       }
 
-      const isArray = Array.isArray(a[value]);
-      const isNumber = !isNaN(Number(a[value]));
-      const isBoolean = typeof a[value] === 'boolean';
+      let first, second;
+      if (type === 'multiple-select')  {
+        first = aValue.length;
+        second = bValue.length;
 
-      let first;
-      let second;
-      if (isArray) {
-        first = a[value].length;
-        second = b[value].length;
-      } else if (isNumber || isBoolean) {
-        first = Number(a[value]);
-        second = Number(b[value]);
+      } else if (type === 'checkbox') {
+        first = Number(aValue);
+        second = Number(bValue);
+
       } else {
-        first = `${a[value]}`.toLowerCase();
-        second = `${b[value]}`.toLowerCase();
+        if (type === 'select')  {
+          aValue = options[aValue];
+          bValue = options[bValue];
+        }
+
+        const isNumbers = !isNaN(Number(aValue)) && !isNaN(Number(bValue));
+        if(isNumbers) {
+          first = Number(aValue);
+          second = Number(bValue);
+
+        } else {
+          first = `${aValue}`.toLowerCase();
+          second = `${bValue}`.toLowerCase();
+
+        }
       }
 
-      if (first < second) return direction === 'inc' ? -1 : 1;
-      if (first > second) return direction === 'inc' ? 1 : -1;
+      if (first < second) {
+        return direction === 'inc' ? -1 : 1;
+      } else if (first > second) {
+        return direction === 'inc' ? 1 : -1;
+      }
     }
+    
+    return 0; 
   };
 }
 

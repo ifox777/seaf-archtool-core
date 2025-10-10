@@ -385,7 +385,7 @@ export default {
                     refreshTimer = setTimeout(async() => {
                         rulesContext && rulesContext.stop();
                         tickCounter = Date.now();
-                        logger.info(() => `>>>>>> ON CHANGED SOURCES <<<<<<<<<< ${changes}`);
+                        logger.info(() => `>>>>>> ON CHANGED SOURCES <<<<<<<<<< ${JSON.stringify(changes)}`);
                         if (storageManager.onChange)
                             await storageManager.onChange(Object.keys(changes));
                         else

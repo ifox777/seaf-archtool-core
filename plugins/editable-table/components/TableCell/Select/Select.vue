@@ -128,7 +128,7 @@
       },
 
       currentOptionKey() {
-        return this.row[this.optionID];
+        return Array.isArray(this.options) ? null : this.row[this.optionID];
       },
 
       selectedOptions() {
