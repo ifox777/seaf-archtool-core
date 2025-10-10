@@ -138,6 +138,10 @@ const vuetify = new Vuetify({
   }
 });
 
+if (env.isBackendMode) {
+  await env.updateBackendEnv();
+}
+
 if (!env.isPlugin()) {
   void enableClickstream();
 } else {

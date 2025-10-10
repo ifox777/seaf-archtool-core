@@ -38,6 +38,7 @@
 
 import consts from '@front/consts';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {requestToBackend} from '@front/helpers/backend.api.helper';
 
 export type TCacheMethods = 'GET' | 'HEAD';
 export type TEnvValue = string | undefined;
@@ -58,6 +59,8 @@ const logger = getLoggerWithTag(ENV_ERROR_TAG);
 
 const DEF_METAMODEL_URI_PORTAL = '/metamodel/root.yaml';
 const DEF_METAMODEL_URI_IDEA = 'plugin:/idea/metamodel/root.yaml';
+
+let configFromBack;
 
 export default {
   dochub: <TProcessEnvValues>{},
@@ -105,7 +108,7 @@ export default {
     return !this.isPlugin() && (backendUrl || (mode === 'backend'));
   },
   get isRolesMode(): boolean {
-    return (process.env.VUE_APP_DOCHUB_ROLES_MODEL || 'N').toUpperCase() === 'Y';
+    return (configFromBack?.roleModeEnabled || process.env.VUE_APP_DOCHUB_ROLES_MODEL || 'N').toUpperCase() === 'Y';
   },
   get isProduction(): boolean {
     return this.dochub.NODE_ENV === 'production';
@@ -259,5 +262,11 @@ export default {
       return undefined;
     }
     return this.ideSettings.isEnterprise ? 'enterprise' : 'personal';
+  },
+  get backendEnv() {
+    return configFromBack;
+  },
+  async updateBackendEnv() {
+    configFromBack = await requestToBackend('/api/env-config', {}, null);
   }
 };

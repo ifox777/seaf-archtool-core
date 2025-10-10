@@ -58,7 +58,7 @@ export default async function recalculateDatasets(manifest, driver, peeper) {
                     description: generateDatasetErrorDesc(key, err)
                 });
             }
-            logger.error(() => `Dataset ${key} warm up failed`);
+            logger.error(() => `Dataset ${key} warm up failed`, err);
         });
     }
     if (peeper) {

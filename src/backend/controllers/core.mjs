@@ -78,7 +78,8 @@ export default (app) => {
         res.json(
             {
                 clickstreamReportUrl: process.env.VUE_APP_CLICKSTREAM_REPORT_URL,
-                clickstreamApiKey: process.env.VUE_APP_CLICKSTREAM_API_KEY
+                clickstreamApiKey: process.env.VUE_APP_CLICKSTREAM_API_KEY,
+                roleModeEnabled: global.$roles.MODE
             }
         );
     });

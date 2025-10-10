@@ -118,7 +118,9 @@ export default {
 
 				for (const role in manifest?.roles) {
 					const filters = systemRoles.concat(manifest?.roles[role]);
+					logger.debug(() => `start build manifest for role [${role}]`);
 					storageManifest.manifests[role] = newManifest(storageManifest.manifests.origin, exclude, filters);
+					logger.debug(() => `finish build manifest for role [${role}]`);
 				}
 			} catch (e) {
 				logger.error(() => `Ошибка при загрузке манифеста с ролями ${e.uri || URI}: ${e.message}`);
@@ -136,8 +138,10 @@ export default {
 			baseManifest = storageManifest.manifests[DEFAULT_ROLE];
 		}
 
-		const hash = objectHash(isRolesMode() ? storageManifest.manifests : manifestParser.manifest);
-		entities(baseManifest);
+		// Полный манифест. Если включена ролевая модель, то берем манифест origin (в котором есть все элементы), без ролевой просто манифест
+		const fullManifest = isRolesMode() ? storageManifest.manifests : manifestParser.manifest;
+		const hash = objectHash(fullManifest);
+		entities(isRolesMode() ? storageManifest.manifests.origin : manifestParser.manifest);
 
 		logger.info(() => 'Full reload is done');
 		const result = {
@@ -170,7 +174,8 @@ export default {
 	},
 	applyManifest: async function(app, storage, isCluster = false, isPrimary = false) {
 		app.storage = storage;  // Инициализируем данные хранилища
-		this.resetCustomFunctions(storage.manifest);
+		// При включенной ролевой модели берем функции из полного манифеста (origin)
+		this.resetCustomFunctions(isRolesMode() ? app.storage.manifests.origin : app.storage.manifest);
 		if (isCluster && !isPrimary) {
 			app.storage.parser = {
 				...manifestParser,

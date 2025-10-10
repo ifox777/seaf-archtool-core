@@ -37,6 +37,7 @@ import validators from '../../global/rules/validators.mjs';
 import datasets from './datasets.mjs';
 import {loadValidatedConfigs} from '@back/helpers/configValidator.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {isRolesMode} from '@back/utils/roles.mjs';
 
 const LOG_TAG = 'validators';
 const logger = getLoggerWithTag(LOG_TAG);
@@ -61,7 +62,8 @@ export default async function(app) {
 	const pushValidator = (validator) => {
 		app.storage.problems.push(validator);
 	};
-	let storageManifest = app.storage.manifest;
+	//При включенной ролевой модели для валидации используем полный манифест в origin
+	const storageManifest = isRolesMode() ? app.storage.manifests.origin : app.storage.manifest;
 	logger.info(() => 'Executing validators...');
 	const context = validators(datasets(app), storageManifest, pushValidator, pushValidator);
 

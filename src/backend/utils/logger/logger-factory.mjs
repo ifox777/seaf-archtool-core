@@ -90,6 +90,8 @@ export function newLogger(config) {
 				let errorStack = '';
 				if(error instanceof Error){
 					errorStack = `| errorStack: ${JSON.stringify(error.stack)}`;
+				} else if(error) {
+					errorStack = `| errorStack: ${JSON.stringify(error)}`;
 				}
 				logger.log(level, `${tag}: ${message} ${errorStack}`);
 			}

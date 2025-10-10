@@ -75,7 +75,7 @@ export const enableClickstream = async() => {
   let reportUrl = env.clickstreamReportUrl;
   let apiKey = env.clickstreamApiKey;
   if (env.isBackendMode) {
-    const configFromBack = await requestToBackend('/api/env-config', {}, null);
+    const configFromBack = env.backendEnv;
     if (configFromBack.clickstreamReportUrl && configFromBack.clickstreamApiKey) {
       reportUrl = configFromBack.clickstreamReportUrl;
       apiKey = configFromBack.clickstreamApiKey;
