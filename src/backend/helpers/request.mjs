@@ -122,10 +122,12 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
     } else {
         uri = new URL(url);
     }
+    logger.trace(() => `request ro url ${uri}`);
     // Если локальное файловое хранилище
     if (uri.protocol === 'file:') {
         // eslint-disable-next-line no-undef
-        const fileName = path.join($paths.file_storage, uri.pathname);
+        const fileName = path.join($paths.file_storage, decodeURIComponent(uri.pathname));
+        logger.trace(() => `request file with name ${fileName}`);
         if (!isAvailablePath(fileName)) {
             throw `File [${fileName}] is not available.`;
         }
