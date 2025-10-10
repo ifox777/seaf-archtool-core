@@ -38,6 +38,7 @@
   import seafDrawio from '../lib/seaf-drawio';
   import Diagram from '../lib/diagram';
   import { MAIN_SCHEMA_XML } from '../lib/constants';
+  import env from '@front/helpers/env';
 
   const diagramIds = {'Main Schema': []};
 
@@ -77,7 +78,7 @@
     },
     setup() {
       const frame = ref(null);
-      const serverURI = process.env.VUE_APP_DOCHUB_PLUGIN_DRAWIO_SERVER_URI ?? 'https://embed.diagrams.net/?embed=1&ui=atlas&spin=1&modified=unsavedChanges&saveAndExit=0&noSaveBtn=1&noExitBtn=1&proto=json';
+      const serverURI = process.env.VUE_APP_DOCHUB_PLUGIN_DRAWIO_SERVER_URI ?? 'https://embed.diagrams.net/?embed=1&ui=atlas&spin=1&modified=unsavedChanges&saveAndExit=0&noExitBtn=1&proto=json';
       return {
         frame,
         serverURI
@@ -102,8 +103,11 @@
       this.onRefresh();
       window.addEventListener('message', (evt) => {
         if (evt.data.length > 0 && evt.source === this.frame?.contentWindow) {
-          if (JSON.parse(evt.data).event === 'init') {
+          const data = JSON.parse(evt.data);
+          if (data.event === 'init') {
             this.editorReady = true;
+          } else if (data.event === 'save') {
+            this.saveXml(data.xml);
           }
         }
       });
@@ -374,6 +378,23 @@
       onRefresh() {
         if (this.refresher) clearTimeout(this.refresher);
         this.refresher = setTimeout(this.doRefresh, 50);
+      },
+      saveXml(xml) {
+        const encode = window.btoa(unescape(encodeURIComponent(xml)));
+        const xmlUrl = `data:text/xml;base64,${encode}`;
+        if (env.isPlugin()) {
+          window.$PAPI.download(
+            xmlUrl,
+            'Save XML',
+            'Выберите файл для сохранения выгрузки',
+            'drawio'
+          );
+        } else {
+          const link = document.createElement('a');
+          link.download = `drawio_${Date.now()}.drawio`;
+          link.href = xmlUrl;
+          link.click();
+        }
       }
     }
   };
