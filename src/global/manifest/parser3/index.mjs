@@ -788,7 +788,7 @@ export class Parser {
       return;
     }
 
-    if (!this.manifestLoadInProgress) {
+    if (this.manifestLoadInProgress) {
       logger.debug(
           () => `Функция ${name} зарегистрирована как callback после загрузки`
       );
