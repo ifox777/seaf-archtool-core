@@ -39,6 +39,7 @@
   <box class="space">
     <context-menu v-model="menu.show" v-bind:x="menu.x" v-bind:y="menu.y" v-bind:items="contextMenu" />
     <dochub-anchor id="" />
+    <div v-if="toc" class="toc" v-html="toc" />
     <markdown
       v-if="(markdown !== null)"
       toc
@@ -253,10 +254,7 @@
           }
         }
         // Декодируем URL-кодированные символы в ссылках
-        this.toc = tocHTML.replace(
-          /href="#(.+?)"/g,
-          (_, encodedId) => `href="#${decodeURIComponent(encodedId)}"`
-        );
+        this.toc = tocHTML;
       },
       prepareMarkdown(content) {
         // Преобразуем встроенный код в объекты документов
