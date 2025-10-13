@@ -42,6 +42,8 @@ import { NodeStatus } from './cluster/constants.mjs';
 import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 import { registerJsonataVersionFunction } from './helpers/jsonata/versionsFunc.mjs';
+import os from 'os';
+import { v4 as uuidv4 } from 'uuid';
 
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 
@@ -77,6 +79,18 @@ function startWorker(cluster, workerStatusRegistry, manifestHash = null) {
             if (manifestHash && message.status === WORKER_STATUS.READY) newWorker.send({ type: 'manifest', data: manifestHash });
         }
     });
+}
+
+const nodeId = `${uuidv4().split('-')[0]}@${os.hostname()}`;
+
+async function _checkImMaster() {
+    const status = await cache.status(nodeId);
+    const masterId = status.info?.id;
+    if (masterId === nodeId) {
+        logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: I'm a master node`);
+    } else {
+        logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: I'm NOT a master node`);
+    }
 }
 
 async function applyManifest(app, manifest) {
@@ -157,8 +171,7 @@ if (cluster.isPrimary) {
         }
     };
 
-    const nodeId = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
-    logger.info(() => `Master ${process.pid} with nodeId=${nodeId} is running`);
+    logger.info(() => `Master node in nodeJs with pid=${process.pid} on nodeId=${nodeId} is running`);
     logger.info(() => `Primary process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`);
 
 
@@ -285,17 +298,24 @@ if (cluster.isPrimary) {
         });
     };
 
+    void _checkImMaster();
 
     setInterval(async() => {
         const status = await cache.status(nodeId);
+        const masterId = status.info?.id;
         switch (status.status) {
             case NodeStatus.MASTER:
                 // nothing to do
                 break;
             case NodeStatus.SLAVE:
                 if (status.manifest && status.manifest !== manifestHash) {
-                    if (!Object.keys(workerStatusRegistry).length || Object.values(workerStatusRegistry).some((value) => value !== WORKER_STATUS.READY)) break;
-                    logger.info( () => `Slave. Manifest hash updated. Sync. Hash=${status.manifest}`);
+                    if (!Object.keys(workerStatusRegistry).length || Object.values(workerStatusRegistry).some((value) => value !== WORKER_STATUS.READY)) {
+                        logger.info( () =>
+                            `[myId ${nodeId}, masterId ${masterId}]: Slave. Not all forks started, skipping this update, and waiting for the next one`
+                        );
+                        break;
+                    }
+                    logger.info( () => `[myId ${nodeId}, masterId ${masterId}]: Slave. Manifest hash updated. Sync. Hash=${status.manifest}`);
                     manifestHash = status.manifest; 
                     if (manifestHash) {
                         spreadManifest();
@@ -310,21 +330,28 @@ if (cluster.isPrimary) {
                 }
                 break;
             case NodeStatus.WAIT:
-                logger.info(() => 'Waiting');
+                if (nodeId === masterId) {
+                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: Waiting for my main thread to finish working`);
+                } else {
+                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: I'm waiting for the master server to finish its work.`);
+                }
                 break;
             case NodeStatus.NO_MANIFEST:
                 if (manifestHash) {
+                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestHash = ${manifestHash}, initialize it`);
                     cache.initializeManifest(manifestHash);
                     cache.updateCommandState('ready');
                 } else {
+                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestHash null, start load manifest`);
                     loadManifest();
                 }
                 break;
             case NodeStatus.RELOAD:
+                logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: Get node status 'RELOAD' and start reload`);
                 loadManifest();
                 break;
             default:
-                logger.warn(() => `Unknown cache status: ${status.status}`);
+                logger.warn(() => `[myId ${nodeId}, masterId ${masterId}]: Unknown cache status: ${status.status}`);
         }
     }, CHECK_CLUSTER_STATUS_INTERVAL);
 

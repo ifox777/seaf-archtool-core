@@ -26,6 +26,7 @@ import postgres from '../drivers/postgres.mjs';
 import { PostgresCacheDriver } from '../drivers/postgres.mjs';
 import { CLUSTER_MANIFEST, NodeStatus } from './constants.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import os from 'os';
 
 const LOG_TAG = 'cluster-cache';
 const logger = getLoggerWithTag(LOG_TAG);
@@ -71,25 +72,27 @@ export class ClusterCache {
 
     async status(nodeId) {
         try {
-
-            const info = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO) || '{}');
+            let info = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO) || '{}');
 
             if (!info.updated || Date.now() - info.updated > CLUSTER_MASTER_TIMEOUT) {
-                await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify({
+                logger.info(() => `[myId ${nodeId}, masterId ${info.id}]: Old master died or not exist (last update timestamp ${info.updated}), now i'm a master`);
+                info = {
                     id: nodeId,
                     counter: MASTER_SET_CHECK,
                     updated: Date.now()
-                }));
+                };
+                await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
                 await this.updateCommandState('Not ready');
-                return {status: NodeStatus.WAIT};
+                return {status: NodeStatus.WAIT, info: info};
             } else if (info.id === nodeId) {
                 if (info.counter > 0 || !info.manifest) {
-                    await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify({
+                    const newInfo = {
                         id: nodeId,
                         counter: Math.max(info.counter - 1, 0),
                         updated: Date.now()
-                    }));
-                    return {status: info.counter <= 1 ? NodeStatus.NO_MANIFEST : NodeStatus.WAIT};
+                    };
+                    await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(newInfo));
+                    return {status: info.counter <= 1 ? NodeStatus.NO_MANIFEST : NodeStatus.WAIT, info: newInfo};
                 } else {
                     info.updated = Date.now();
                     await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
@@ -98,10 +101,10 @@ export class ClusterCache {
                         await cacheDriver.del(CLUSTER_MASTER_COMMAND);
                         return {status: NodeStatus.RELOAD};
                     }
-                    return {status: NodeStatus.MASTER, manifest: info.manifest};
+                    return {status: NodeStatus.MASTER, manifest: info.manifest, info: info};
                 }
             } else {
-                return {status: info.manifest ? NodeStatus.SLAVE : NodeStatus.WAIT, manifest: info.manifest};
+                return {status: info.manifest ? NodeStatus.SLAVE : NodeStatus.WAIT, manifest: info.manifest, info: info};
             }
         } catch (error) {
             logger.warn(() => `Status communication to cache failed. Error ${error}`);
