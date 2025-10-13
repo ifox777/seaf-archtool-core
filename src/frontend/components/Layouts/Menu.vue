@@ -74,7 +74,9 @@
   import uri from '@front/helpers/uri';
   import errexp from '@front/components/JSONata/JSONataErrorExplainer.vue';
   import { getUserMenu } from '@front/helpers/menu.mjs';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
+  const logger = getLoggerWithTag('Menu.vue');
   export default {
     name: 'Menu',
     components: {
@@ -102,11 +104,24 @@
         const result = { items: {} };
         try {
           const dataset = (this.menuCache ? this.menuCache : await getUserMenu(this.manifest)) || [];
+          logger.debug(() => [
+            'build menu tree',
+            {title: 'menu dataset', obj: dataset},
+            {title: 'filter', obj: this.filter}
+          ]);
           !this.menuCache && this.$nextTick(() => this.menuCache = dataset);
 
           dataset.map((item) => {
-            if (!this.isInFilter(item.location)) return;
-            const location = item.location.split('/');
+            logger.trace(() => [{title: 'process menu item', obj: item}]);
+            if (!this.isInFilter(item.location)) {
+              logger.trace(() => [{title: 'menu item reject by filter', obj: item}]);
+              return;
+            }
+            const location = item.location?.split('/');
+            if (!location) {
+              logger.trace(() => [{ title: 'item location in element not exist after split by /', obj: item}]);
+              return;
+            }
             let node = result;
             let key = null;
             for (let i = 0; i < location.length; i++) {
@@ -130,6 +145,7 @@
           });
           this.error = null;
         } catch (err) {
+          logger.error(() => 'Error when build menu tree', err);
           this.error = err;
         }
         return result;
