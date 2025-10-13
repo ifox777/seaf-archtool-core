@@ -39,7 +39,6 @@
   <box class="space">
     <context-menu v-model="menu.show" v-bind:x="menu.x" v-bind:y="menu.y" v-bind:items="contextMenu" />
     <dochub-anchor id="" />
-    <div v-if="toc" class="toc" v-html="toc" />
     <markdown
       v-if="(markdown !== null)"
       toc
