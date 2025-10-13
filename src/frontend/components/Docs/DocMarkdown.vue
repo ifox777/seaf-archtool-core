@@ -102,9 +102,13 @@
           // Ищем ссылки на markdown документы для переходов по ним
           sniffMarkdownLinks(el) {
             const refs = el?.querySelectorAll && el.querySelectorAll('[href]') || [];
+            logger.trace(() => [
+              'sniffMarkdownLinks',
+              {title: 'refs', obj: refs}
+            ]);
             for (let i = 0; i < refs.length; i++) {
               const refItem = refs[i];
-              if (refItem.href.slice(-3) === '.md') {
+              if (refItem.href.slice(-3) === '.md' && !refItem.hash) {
                 refItem.onclick = (event) => {
                   this.$emit('go-markdown', event);
                   return false;
@@ -114,7 +118,10 @@
           }
         },
         mounted() {
+          logger.trace(() => 'mounted');
+          logger.trace(() => 'elProcessing');
           href.elProcessing(this.$el);
+          logger.trace(() => 'sniffMarkdownLinks');
           this.sniffMarkdownLinks(this.$el);
         }
       }
@@ -204,13 +211,24 @@
         if (!this.toc) {
           return result;
         }
-
+        logger.trace(() => [
+          'insertTOCIfNeeded, toc content',
+          {title: 'result', obj: result}
+        ]);
         const replaced = result.replace(/\[\[toc]]/, `<div class="toc">${this.toc}</div>`);
         // если замена произошла, значит пользователь добавить плейсхолдер [[toc]] и мы на это место добавили оглавление
         if (replaced !== result) {
+          logger.trace(() => [
+            '[[toc]] replace success, return replaced',
+            {title: 'replaced', obj: replaced}
+          ]);
           return replaced;
         }
 
+        logger.trace(() => [
+          '[[toc]] replace success, return replaced',
+          {title: 'replaced', obj: replaced}
+        ]);
         // Если пользователь не вставил [[toc]], добавим в начало
         return `<div class="toc">${this.toc}</div>\n\n` + result;
       },
@@ -283,9 +301,6 @@
   };
 </script>
 
-<!--todo: ERA-1329: создание toc работает в любом месте, но по какой-то причине вылетает ошибка
-          vue-router.esm.js:2046 Uncaught (in promise) NavigationDuplicated: Avoided redundant navigation to current location: "/entities/docs/blank?dh-doc-id=seaf.no-toc".
-          так же при скролле выбранный заголовок прячется за шапкой, надо править-->
 <style>
 
 .table-of-contents {

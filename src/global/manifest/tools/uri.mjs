@@ -35,6 +35,9 @@
 
 import gitlabDriver from '../../gitlab/driver.mjs';
 import bitbucketDriver from '../../bitbucket/driver.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const logger = getLoggerWithTag('g/m/t/uri');
 
 export default function(config) {
 	const gitlab = new gitlabDriver(config);
@@ -44,7 +47,18 @@ export default function(config) {
 		return url && url.match(/https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.?[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)/);
 	};
 	this.isExternalURI = (uri) => {
-		return (uri.slice(0, window.origin.length) !== window.origin) && this.isURL(uri);
+		const slice = uri.slice(0, window.origin.length);
+		const origin = window.origin;
+		const isUrl = this.isURL(uri);
+		const result = (slice !== origin) && isUrl;
+		logger.trace(() => [
+			`is external uri ${uri}`,
+			{title: 'slice', obj: slice},
+			{title: 'origin', obj: origin},
+			{title: 'isUrl', obj: isUrl},
+			{title: 'result', obj: result}
+		]);
+		return result;
 	};
 	this.makeURIByBaseURI = (uri, baseURI) => {
 		// if (('' + uri).startsWith('gitlab:')) debugger;
