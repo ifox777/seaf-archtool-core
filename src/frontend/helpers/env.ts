@@ -263,6 +263,15 @@ export default {
     }
     return this.ideSettings.isEnterprise ? 'enterprise' : 'personal';
   },
+  get authorityServer(): string | null {
+    return configFromBack?.authorityServer || process.env.VUE_APP_DOCHUB_AUTHORITY_SERVER;
+  },
+  get authorityClientId(): string | null {
+    return configFromBack?.authorityClientId || process.env.VUE_APP_DOCHUB_AUTHORITY_CLIENT_ID;
+  },
+  get authorityScope(): string | null {
+    return configFromBack?.authorityScope || process.env.VUE_APP_DOCHUB_AUTHORITY_SCOPE;
+  },
   get backendEnv() {
     return configFromBack;
   },

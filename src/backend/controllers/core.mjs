@@ -79,7 +79,10 @@ export default (app) => {
             {
                 clickstreamReportUrl: process.env.VUE_APP_CLICKSTREAM_REPORT_URL,
                 clickstreamApiKey: process.env.VUE_APP_CLICKSTREAM_API_KEY,
-                roleModeEnabled: global.$roles.MODE
+                roleModeEnabled: global.$roles.MODE,
+                authorityServer: process.env.VUE_APP_DOCHUB_AUTHORITY_SERVER,
+                authorityClientId: process.env.VUE_APP_DOCHUB_AUTHORITY_CLIENT_ID,
+                authorityScope: process.env.VUE_APP_DOCHUB_AUTHORITY_SCOPE
             }
         );
     });

@@ -76,16 +76,22 @@ import '@front/storage/indexedDB';
 import 'swagger-ui/dist/swagger-ui.css';
 import 'vuetify/dist/vuetify.min.css';
 import 'vue-toastification/dist/index.css';
-import {UserManager, settings as oidcSettings} from '@/oidc-settings';
+import {UserManager, getOidcSettings} from '@front/oidc-settings';
 import {registerJsonataVersionFunction} from '@front/helpers/jsonata/versionsFunc';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('f/index');
 
+if (env.isBackendMode) {
+  await env.updateBackendEnv();
+}
+
+const odicSettings = getOidcSettings();
+
 window.Vue = Vue;
 window.Router = router;
 window.EventBus = new Vue();
-window.OidcUserManager = new UserManager(oidcSettings);
+window.OidcUserManager = new UserManager(odicSettings);
 
 Vue.use(Vuex);
 Vue.use(Vuetify);
@@ -137,10 +143,6 @@ const vuetify = new Vuetify({
     iconfont: 'mdi'
   }
 });
-
-if (env.isBackendMode) {
-  await env.updateBackendEnv();
-}
 
 if (!env.isPlugin()) {
   void enableClickstream();
