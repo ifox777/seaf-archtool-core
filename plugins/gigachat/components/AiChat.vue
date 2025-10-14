@@ -203,30 +203,74 @@
           const agents = await this.chatService.getAgentsList();
           logger.info(() => `Получены подключенные агенты: ${JSON.stringify(agents)}`);
           const agentKeys = new Set(agents.map((v) => v.type));
+          logger.info(() => `Доступные типы агентов: ${Array.from(agentKeys)}`);
+          logger.info(() => `Сценарии из профиля: ${JSON.stringify(this.profile.scenarios)}`);
           this.toggles = Object.entries(this.profile.scenarios)
-            .filter(([, scenario]) => agentKeys.has(scenario.type))
-            .map(([key, scenario]) => ({
-              key,
-              label: scenario.title,
-              active: false,
-              systemPrompt: scenario.system_prompt || this.profile.system_prompt,
-              source: scenario.source,
-              origin: scenario.origin,
-              type: scenario.type,
-              query: scenario.query,
-              tools: scenario.tools,
-              supervisor: scenario.supervisor,
-              agents: scenario.agents,
-              model: scenario.model,
-              profanityCheck: scenario.profanity_check,
-              temperature: scenario.temperature,
-              topP: scenario.top_p,
-              maxTokens: scenario.max_tokens,
-              n: scenario.n,
-              repetitionPenalty: scenario.repetition_penalty,
-              sessionId: null,
-              messagesList: null
-            }));
+            .filter(([key, scenario]) => {
+              // Для predefined сценариев проверяем особым образом
+              if (key === 'predefined') {
+                const hasPredefined = agentKeys.has('predefined');
+                logger.info(() => `Проверка predefined сценария: ${hasPredefined}`);
+                return hasPredefined;
+              }
+              const hasType = agentKeys.has(scenario.type);
+              logger.info(() => `Проверка сценария ${key} с типом ${scenario.type}: ${hasType}`);
+              return hasType;
+            })
+            .flatMap(([key, scenario]) => {
+              // Для predefined агентов создаем отдельные тогглы для каждого агента
+              if (key === 'predefined') {
+                return Object.entries(scenario).map(([agentKey, agentName]) => ({
+                  key: agentKey,
+                  label: agentName, // Название тоггла из значения
+                  active: false,
+                  systemPrompt: scenario.system_prompt || this.profile.system_prompt,
+                  source: scenario.source,
+                  origin: scenario.origin,
+                  type: 'predefined',
+                  query: scenario.query,
+                  tools: scenario.tools,
+                  supervisor: scenario.supervisor,
+                  agents: scenario.agents,
+                  model: scenario.model,
+                  profanityCheck: scenario.profanity_check,
+                  temperature: scenario.temperature,
+                  topP: scenario.top_p,
+                  maxTokens: scenario.max_tokens,
+                  n: scenario.n,
+                  repetitionPenalty: scenario.repetition_penalty,
+                  predefinedAgents: { [agentKey]: agentName }, // Один агент на тоггл
+                  sessionId: null,
+                  messagesList: null
+                }));
+              } else {
+                // Для обычных агентов (simple, react)
+                return [{
+                  key,
+                  label: scenario.title,
+                  active: false,
+                  systemPrompt: scenario.system_prompt || this.profile.system_prompt,
+                  source: scenario.source,
+                  origin: scenario.origin,
+                  type: scenario.type,
+                  query: scenario.query,
+                  tools: scenario.tools,
+                  supervisor: scenario.supervisor,
+                  agents: scenario.agents,
+                  model: scenario.model,
+                  profanityCheck: scenario.profanity_check,
+                  temperature: scenario.temperature,
+                  topP: scenario.top_p,
+                  maxTokens: scenario.max_tokens,
+                  n: scenario.n,
+                  repetitionPenalty: scenario.repetition_penalty,
+                  predefinedAgents: null,
+                  sessionId: null,
+                  messagesList: null
+                }];
+              }
+            });
+          logger.info(() => `Итоговые тогглы: ${JSON.stringify(this.toggles.map(t => ({key: t.key, label: t.label, type: t.type})))}`);
         } catch (error) {
           logger.error(() => 'Ошибка при инициализации списка агентов:', error);
         }
@@ -462,6 +506,10 @@
         // Для react-агента добавляем инструменты и те же параметры
         if (activeToggle.type === 'react' && Array.isArray(activeToggle.tools)) {
           agentConfig.tools = activeToggle.tools;
+        }
+        // Для predefined агента добавляем predefinedAgents
+        if (activeToggle.type === 'predefined' && activeToggle.predefinedAgents) {
+          agentConfig.predefinedAgents = activeToggle.predefinedAgents;
         }
         activeToggle.sessionId = await this.chatService.startChat(activeToggle.systemPrompt, activeToggle.type, agentConfig, activeToggle.sessionId);
         this.saveToStorage(activeToggle);

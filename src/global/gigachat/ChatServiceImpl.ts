@@ -65,7 +65,8 @@ export class ChatServiceImpl implements ChatService {
     logger.debug(() => 'Starting chat with config: ' + JSON.stringify({
       type,
       systemPrompt,
-      config
+      config,
+      sessionId
     }));
     try {
       const agent = this.chatAgentsMap.get(type as AgentType);
@@ -92,7 +93,7 @@ export class ChatServiceImpl implements ChatService {
     if (!agent) {
       throw new Error(`Agent for type '${session.type}' is not registered`);
     }
-    logger.debug(() => 'Processing simple chat message: ' + JSON.stringify({
+    logger.debug(() => `Processing ${session.type} chat message: ` + JSON.stringify({
       sessionId,
       message,
       messagesCount: session.messages.length,
