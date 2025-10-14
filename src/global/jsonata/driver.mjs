@@ -257,13 +257,6 @@ function lookup(source, key) {
     } else if (typeof source === 'object' && !source._jsonata_function && !source._jsonata_lambda) return source[key];
 }
 
-const LOG_FUNC_ENABLE = process.env.VUE_APP_DOCHUB_JSONATA_LOG_FUNC_ENABLE?.toLowerCase() !== 'off';
-function log(content, tag) {
-    if (LOG_FUNC_ENABLE) {
-        loggerWithoutTag.info(tag ?? 'log-func-no-tag', () => JSON.stringify(content, null, 2));
-    }
-}
-
 const coreFunctions = {
     manifestschema: manifestSchema,
     sourcetype: sourceType,
@@ -295,6 +288,7 @@ export default {
     customFunctions: null,
     logger: logger,
     performanceLogger: PERF_LOG_ENABLE ? new PerformanceLogger(loggerWithoutTag) : null,
+    isJsonataLogFuncEnable: process.env.VUE_APP_DOCHUB_JSONATA_LOG_FUNC_ENABLE?.toLowerCase() !== 'off',
     getDatasetDriver,
     // Создает объект запроса JSONata
     //  expression - JSONata выражение
@@ -313,6 +307,7 @@ export default {
             logger: this.logger,    // Логгер трассировки запросов
             performanceLogger: this.performanceLogger,   // Логгер производительности функций
             getDatasetDriver: this.getDatasetDriver,
+            isJsonataLogFuncEnable: this.isJsonataLogFuncEnable,
             // Исполняет запрос
             //  context - контекст исполнения запроса
             async evaluate(context) {
@@ -338,7 +333,11 @@ export default {
                             this.core.registerFunction(functionId, this.customFunctions[functionId]);
                         }
                         if (!funcs?.log) {
-                            this.core.registerFunction('log', log.bind(this));
+                            this.core.registerFunction('log', (content, tag) => {
+                                if(this.isJsonataLogFuncEnable) {
+                                    loggerWithoutTag.info(tag ?? 'log-func-no-tag', () => JSON.stringify(content, null, 2));
+                                }
+                            });
                         }
                         this.core.registerFunction('set', (key, data) => {
                             return obj.store[key] = data;

@@ -38,15 +38,32 @@
 */
 
 import { init } from './bootstrap';
-import env from '@front/helpers/env';
+import env, {Plugins} from '@front/helpers/env';
 import {requestToBackend} from '@front/helpers/backend.api.helper.js';
 import {initUiLogger} from '@front/logger/logger';
-import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {addPapiSettingUpdateCallbacks} from '@ide/papiLifeCycle';
+import {initPluginLogger} from '@ide/logger';
 
 const app = init(process.env);
 
 initUiLogger();
 const logger = getLoggerWithTag('main.js');
+
+addPapiSettingUpdateCallbacks({
+  funcName: 'init plugin logger',
+  func: () => {
+    if (env.isPlugin(Plugins.idea)) {
+      logger.info(() => 'Запущены в idea, меняем ui логгер на логгер idea');
+      initPluginLogger();
+      if (env.logLevel) {
+        getLogger().setLevel(env.logLevel);
+      }
+    } else {
+      logger.info(() => 'Запущены в vscode, оставляем ui логгер');
+    }
+  }
+});
 
 document.addEventListener('DOMContentLoaded', async() => {
   const {

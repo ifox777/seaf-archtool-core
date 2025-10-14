@@ -38,8 +38,11 @@
 */
 
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {papiSettingUpdated} from '@ide/papiLifeCycle';
+import { v4 as uuidv4 } from 'uuid';
 
 const logger = getLoggerWithTag('i/i/papi');
+const javaMessageLimit = 15000000; // лимит размера сообщения в логе для отправки в java код
 
 const PAPI = {
   isDebug: false,
@@ -112,10 +115,8 @@ const PAPI = {
     this.request({url: 'plugin:/idea/clipboard/copy', data});
   },
   // Событие вызывается при необходимости актуализировать конфигурацию DoсHub.
-  // Функцию нужно переопределить слушателем.
   onReloadSetting() {
-    // eslint-disable-next-line no-console
-    logger.warn(() => 'PAPI event onReloadSetting is not released.');
+    papiSettingUpdated();
   },
   getSettings() {
     return this.request({url: 'plugin:/idea/settings/get'});
@@ -130,6 +131,24 @@ const PAPI = {
   },
   invalidateCache() {
     this.request({url: 'plugin:/idea/cache/invalidate'});
+  },
+  sendLog(logRow) {
+    // принимающий java код имеет ограничение
+    // JsonMappingException: String value length (20054016) exceeds the maximum allowed (20000000
+    if (logRow.message.length > javaMessageLimit) {
+      this._sendLogByPart(logRow);
+    } else {
+      this.request({url: 'plugin:/idea/logs/send', logRow});
+    }
+  },
+  sendJsonataLog(logRow) {
+    // принимающий java код имеет ограничение
+    // JsonMappingException: String value length (20054016) exceeds the maximum allowed (20000000
+    if (logRow.message.length > javaMessageLimit) {
+      this._sendLogByPart(logRow);
+    } else {
+      this.request({url: 'plugin:/idea/logs/jsonata/send', logRow});
+    }
   },
   async pullFromCache(key, resolver, args) {
     const result = await this.request({url: 'plugin:/idea/cache/pull', key});
@@ -174,6 +193,30 @@ const PAPI = {
   // Clickstream: сохранить данные по ключу
   deleteClickstreamData(name) {
     return this.request({url: 'plugin:/idea/clickstream/delete', name});
+  },
+  /**
+   * Отправка лога частями, если его размер превышает максимальный лимит со стороны java кода
+   * @param logRow - строка лога, которая будет разбта на части
+   * @private
+   */
+  _sendLogByPart(logRow) {
+    let logId = uuidv4();
+    for (let i = 0; i < logRow.message.length; i += javaMessageLimit) {
+      const partLog = {
+        level: logRow.level,
+        tag: logRow.tag,
+        message: `part_${logId}: ${logRow.message.slice(i, i + javaMessageLimit)}`,
+        errorStack: undefined
+      };
+      this.request({url: 'plugin:/idea/logs/send', partLog});
+    }
+    const partLog = {
+      level: logRow.level,
+      tag: logRow.tag,
+      message: undefined,
+      errorStack: logRow.errorStack
+    };
+    this.request({url: 'plugin:/idea/logs/send', partLog});
   }
 };
 
@@ -249,7 +292,7 @@ if (cefQuery && window[cefQuery]) {
   // Оставляем след интерфейсной функции для рефрешей и т.п.
   window.localStorage && localStorage.setItem('cefQuery', cefQuery);
 } else {
-  logger.info(() => 'Это не плагин...');
+  logger.info(() => 'Это не плагин jetbrains...');
 }
 
 /**

@@ -43,9 +43,12 @@
   import requests from '@front/helpers/requests';
   import manifestParser from '@front/manifest/manager';
   import ServerUpdatedToast from './ServerUpdatedToast';
+  import {getLoggerWithTag} from '@global/logger/v2/logger';
 
   const CHECK_VERSION_DEFAULT_INTERVAL = 1000;
   const VERSION_RQ_URL = 'backend://versions';
+
+  const logger = getLoggerWithTag('ProductVersion');
 
   export default {
     name: 'ProductVersion',
@@ -64,6 +67,7 @@
       this.newVersions = null;
       this.waitIdeSettings()
         .then(() => {
+          this.displayVersions = ['then'];
           if(!env.isBackendMode) {
             // если мы не в режиме backend/cluster, то надо дождаться пока манифест будет собран
             // и только после этого собирать версии
@@ -71,6 +75,9 @@
           } else {
             this.initVersionChecker();
           }
+        }).catch(e => {
+          logger.error(() => 'error mounted version info', e);
+          this.displayVersions = ['mounted error'];
         });
     },
 
@@ -100,9 +107,12 @@
         }
         return new Promise((resolve) => {
           const interval = setInterval(() => {
+            this.displayVersions = ['wait ide setting'];
             const ideSettings = env.ideSettings;
             if (ideSettings) { // если настройки получены от ide
+              logger.trace(() => 'ide settings success receive');
               clearInterval(interval); // останавливаем ожидание и завершаем promise
+              this.displayVersions = ['ide setting receive'];
               resolve();
             }
           }, 500); // запускаем таймер в ожидании настроек ide
@@ -113,27 +123,33 @@
        * @param versions - версии пакетов и хеш данных на беке (при наличии)
        */
       setDebugData(versions) {
-        const pluginVersion = env.pluginVersion;
-        const pluginName = env.pluginName;
-        const mode = env.isPlugin() ? 'plugin' : env.isBackendMode ? 'portal' : 'fat_client';
-        const pluginMode = env.pluginMode;
-        this.versionsCache = {
-          coreVersion: versions.coreVersion,
-          pluginVersion: pluginVersion,
-          pluginName: pluginName,
-          metamodels: versions.metamodels,
-          settings: {
-            mode: mode,
-            pluginMode: pluginMode
-          },
-          pageOpenTimestamp: new Date().toISOString()
-        };
-        versions.archHash && (this.versionsCache.archHash = versions.archHash);
-        this.displayVersions = [
-          `core: ${versions.coreVersion}`
-        ];
-        if (pluginName) {
-          this.displayVersions.push(`${pluginName}: ${pluginVersion}`);
+        try {
+          const pluginVersion = env.pluginVersion;
+          const pluginName = env.pluginName;
+          const mode = env.isPlugin() ? 'plugin' : env.isBackendMode ? 'portal' : 'fat_client';
+          const pluginMode = env.pluginMode;
+          this.versionsCache = {
+            coreVersion: versions.coreVersion,
+            pluginVersion: pluginVersion,
+            pluginName: pluginName,
+            metamodels: versions.metamodels,
+            settings: {
+              mode: mode,
+              pluginMode: pluginMode
+            },
+            logLevel: env.logLevel,
+            pageOpenTimestamp: new Date().toISOString()
+          };
+          versions.archHash && (this.versionsCache.archHash = versions.archHash);
+          this.displayVersions = [
+            `core: ${versions.coreVersion}`
+          ];
+          if (pluginName) {
+            this.displayVersions.push(`${pluginName}: ${pluginVersion}`);
+          }
+        } catch (e) {
+          logger.error(() => 'error when set version info', e);
+          this.displayVersions = ['error get version info'];
         }
       },
       /**
@@ -175,14 +191,19 @@
        * Запрашиваем текущую версию, и запускаем процесс мониторинга обновления версии, если запущены как backend/cluster
        */
       async initVersionChecker() {
+        this.displayVersions = ['initVersionChecker'];
         if (this.versionsCache) {
+          this.displayVersions = ['versionsCache not null'];
           return;
         }
         if (!env.isBackendMode) {
+          this.displayVersions = ['set ui versions'];
           this.setDebugData(this._buildVersionOnUi());
           return;
         }
+        this.displayVersions = ['wait backend setting'];
         let versions = await this.requestToBackend();
+        this.displayVersions = ['backend setting receive'];
         this.setDebugData(versions);
         if (versions.enableChecker && !this.versionChecker) {
           this.versionChecker = setTimeout(() => this.updateVersion(), this.checkVersionInterval);
@@ -222,10 +243,5 @@
   font-size: 0.75rem;
   line-height: 1;
   color: #ccc;
-}
-
-.btn-copy {
-  margin: 0;
-  align-self: center;
 }
 </style>

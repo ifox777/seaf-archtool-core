@@ -134,7 +134,7 @@ function __calcTimeRange(loadTimeMs: number): string {
  */
 export const startPageEvent = (componentName: string, uid: number) => {
   if (getClickstreamState() === ClickstreamState.CannotStart) {
-    logger.debug(() => 'clickstream не запущен (CannotStart), не можем начать отслеживание события');
+    logger.trace(() => 'clickstream не запущен (CannotStart), не можем начать отслеживание события');
     return;
   }
 
@@ -166,10 +166,7 @@ export const startPageEvent = (componentName: string, uid: number) => {
     potentialEndTime: null,
     waitToSendTimeout: null
   };
-  const err = new Error();
-  err.stack = err.stack.split('\n').slice(0, 4).join('\n');
-  //TODO: поглядеть как ошибка выглядит, чтобы красиво сделать
-  logger.trace(() => `start page Event: ${JSON.stringify(pageLoadEvent)}`, err);
+  logger.trace(() => `start page Event: ${JSON.stringify(pageLoadEvent)}`);
 };
 
 /**

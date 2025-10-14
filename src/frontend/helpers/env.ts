@@ -114,7 +114,7 @@ export default {
     return this.dochub.NODE_ENV === 'production';
   },
   get isTraceJSONata(): boolean {
-    return (this.dochub.VUE_APP_DOCHUB_JSONATA_ANALYZER || 'N').toUpperCase() === 'Y';
+    return (this.dochub.VUE_APP_DOCHUB_JSONATA_ANALYZER || this.additionalIdeEnv?.VUE_APP_DOCHUB_JSONATA_ANALYZER || 'N').toUpperCase() === 'Y';
   },
   get isPerfLoggerEnabled(): boolean {
     return !this.isBackendMode && process?.env?.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE === 'on';
@@ -147,6 +147,12 @@ export default {
   },
   get ideSettings() {
     return (window.DocHubIDEACodeExt || window.DochubVsCodeExt)?.settings;
+  },
+  get logLevel() {
+    return this.ideSettings?.logLevel;
+  },
+  get isJsonataLogFuncEnable() {
+    return this.ideSettings?.isJsonataLogFuncEnable ?? this.dochub.VUE_APP_DOCHUB_JSONATA_LOG_FUNC_ENABLE?.toLowerCase() !== 'off' ?? true;
   },
   // Приходят из настройки env в ide в настройках плагина
   get additionalIdeEnv() {

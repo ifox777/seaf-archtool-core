@@ -97,7 +97,7 @@ export default function(manifest) {
         window.$PAPI.applyEntitiesSchema(schemaString);
         appliedSchemaCRC = crc;
       }
-    }).catch((e) => logger.error(() => '', e));
+    }).catch((e) => logger.error(() => 'Ошибка при обновлении схемы', e));
   } else {
     void entities.reloadSchema();
   }

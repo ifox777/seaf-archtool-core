@@ -27,6 +27,7 @@ import md5 from 'md5';
 
 import plantuml from '@front/helpers/plantuml';
 import { PrepareHTMLForPrint } from '@front/helpers/html';
+import {papiSettingUpdated} from '@ide/papiLifeCycle';
 
 const emit = (command: string, content: any): Promise<any> | void =>
   vscode.postMessage({ command, content });
@@ -151,3 +152,5 @@ export default (): void => {
     }
   };
 };
+
+papiSettingUpdated();
