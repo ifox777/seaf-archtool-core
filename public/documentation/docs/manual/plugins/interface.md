@@ -1,6 +1,6 @@
 # Интерфейсы ядра
 
-Ядро DocHub предоставляет два интерфейса для взаимодействия плагинов с ним:
+Ядро SEAF.ArchTool предоставляет два интерфейса для взаимодействия плагинов с ним:
 
 ## 1. Глобальная переменная DocHub
 
@@ -31,7 +31,7 @@ DocHub.documents.register('html', doc);
 ```yaml
 docs:
   ...
-  dochub.plugins.example:
+  arcthool.plugins.example:
     location: SEAF.ArchTool/Руководство/Плагины/Примеры/HTML
     type: html
     source: examples/example.html    
@@ -64,10 +64,10 @@ props: {
 
 Содержит параметры переданные в документ.
 
-Пример встраивания документа в [markdown](/docs/dochub.markdown):
+Пример встраивания документа в [markdown](/docs/archtool.markdown):
 
 ```
-![Пример документа плагина](@document/dochub.plugins.example?param1=foo1&param2=foo2)
+![Пример документа плагина](@document/archtool.plugins.example?param1=foo1&param2=foo2)
 ```
 
 В этом случае свойство будет содержать структуру:
@@ -80,7 +80,7 @@ props: {
 
 Параметры также могут быть переданы в ссылке, например:
 
-[/docs/dochub.plugins.example?param1=foo1&param2=foo2](/docs/dochub.plugins.example?param1=foo1&param2=foo2)
+[/docs/archtool.plugins.example?param1=foo1&param2=foo2](/docs/archtool.plugins.example?param1=foo1&param2=foo2)
 
 Свойство params будет иметь значение идентичное первому случаю. 
 
@@ -93,7 +93,7 @@ props: {
 ```yaml
 docs:
     ...
-    dochub.plugins.example:
+    archtool.plugins.example:
         location: SEAF.ArchTool/Руководство/Плагины/Примеры/HTML
         type: html
         headers:
@@ -102,7 +102,7 @@ docs:
         source: examples/example.html
     ...
 ```
-Вызовет компонент плагина с параметром path содержащим строку "/docs/dochub.plugins.example".
+Вызовет компонент плагина с параметром path содержащим строку "/docs/archtool.plugins.example".
 
 ### getContent: function(URL: String)
 
@@ -151,7 +151,7 @@ methods: {
 Все параметры являются опциональными. При их отсутствии используются дефолтные 
 значения.
 
-* **expression** - [JSONata](https://jsonata.org/) запрос к архитектуре или идентификатор [DataSet](/docs/dochub.datasets). 
+* **expression** - [JSONata](https://jsonata.org/) запрос к архитектуре или идентификатор [DataSet](/docs/archtool.datasets). 
 По умолчанию содержит значение из this.profile.source.
 * **self** - Передает в запрос объект для переменной $self. По умолчанию содержит объект this.profile.
 * **params** - Передает в запрос объект для переменной $params. По умолчанию заполняется параметрами переданными в документ this.params.
