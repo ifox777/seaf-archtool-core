@@ -103,7 +103,7 @@
           sniffMarkdownLinks(el) {
             const refs = el?.querySelectorAll && el.querySelectorAll('[href]') || [];
             logger.trace(() => [
-              'sniffMarkdownLinks',
+              'finalMarkdown: sniffMarkdownLinks inner',
               {title: 'refs', obj: refs}
             ]);
             for (let i = 0; i < refs.length; i++) {
@@ -118,10 +118,10 @@
           }
         },
         mounted() {
-          logger.trace(() => 'mounted');
-          logger.trace(() => 'elProcessing');
+          logger.trace(() => 'finalMarkdown: mounted');
+          logger.trace(() => 'finalMarkdown: elProcessing');
           href.elProcessing(this.$el);
-          logger.trace(() => 'sniffMarkdownLinks');
+          logger.trace(() => 'finalMarkdown: sniffMarkdownLinks');
           this.sniffMarkdownLinks(this.$el);
         }
       }
