@@ -234,11 +234,7 @@
             return;
           }
         }
-        // Декодируем URL-кодированные символы в ссылках
-        this.toc = tocHTML.replace(
-          /href="#(.+?)"/g,
-          (_, encodedId) => `href="#${decodeURIComponent(encodedId)}"`
-        );
+        this.toc = tocHTML;
       },
       prepareMarkdown(content) {
         // Преобразуем встроенный код в объекты документов
