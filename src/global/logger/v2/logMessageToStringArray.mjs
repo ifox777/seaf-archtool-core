@@ -47,7 +47,7 @@ export function logMessageToStringArray(message) {
                 try {
                     return `${el.title} ${JSON.stringify(el.obj)}`;
                 } catch (e) {
-                    return `Error when concat string of el (el.title + el.obj) ${JSON.stringify(el)}`;
+                    return `${el.title} [JSON.stringify(el.obj) error ${e.message}]`;
                 }
             }
         });
