@@ -153,4 +153,7 @@ export default (): void => {
   };
 };
 
-papiSettingUpdated();
+//Событие обновления настроек кидаем только если запущены в vscode о чем нам говорит наличие DochubVsCodeExt
+if (window.DochubVsCodeExt) {
+  papiSettingUpdated();
+}
