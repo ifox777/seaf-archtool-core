@@ -35,7 +35,7 @@
 import jsonataDriver from '@global/jsonata/driver.mjs';
 import queries from '@global/jsonata/queries.mjs';
 import jsonataFunctions from '@global/jsonata/functions.mjs';
-import env from '@front/helpers/env';
+import env, {Plugins} from '@front/helpers/env';
 import requests from '@front/helpers/requests';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
 import datasets from '@front/helpers/datasets';
@@ -47,23 +47,26 @@ const logger = getLoggerWithTag(LOG_TAG);
 
 jsonataDriver.getDatasetDriver = () => datasets();
 let pluginLogFunc;
-addPapiSettingUpdateCallbacks({
-    funcName: 'change isJsonataLogFuncEnable',
-    func: () => {
-        const isJsonataLogFuncEnable = env.isJsonataLogFuncEnable;
-        jsonataDriver.isJsonataLogFuncEnable = isJsonataLogFuncEnable;
-        logger.debug(() => `change isJsonataLogFuncEnable = ${isJsonataLogFuncEnable}`);
-        pluginLogFunc = (content, tag) => {
-            if(isJsonataLogFuncEnable) {
-                window.$PAPI.sendJsonataLog({
-                    level: 'info',
-                    tag: tag ?? 'log-func-no-tag',
-                    message: JSON.stringify(content, null, 2)
-                });
-            }
-        };
-    }
-});
+
+if (env.isPlugin(Plugins.idea)) { // window.$PAPI.sendJsonataLog реализован только для jetbrains
+    addPapiSettingUpdateCallbacks({
+        funcName: 'change isJsonataLogFuncEnable',
+        func: () => {
+            const isJsonataLogFuncEnable = env.isJsonataLogFuncEnable;
+            jsonataDriver.isJsonataLogFuncEnable = isJsonataLogFuncEnable;
+            logger.debug(() => `change isJsonataLogFuncEnable = ${isJsonataLogFuncEnable}`);
+            pluginLogFunc = (content, tag) => {
+                if (isJsonataLogFuncEnable) {
+                    window.$PAPI.sendJsonataLog({
+                        level: 'info',
+                        tag: tag ?? 'log-func-no-tag',
+                        message: JSON.stringify(content, null, 2)
+                    });
+                }
+            };
+        }
+    });
+}
 
 // Возвращает тело запроса в зависимости от платформы развертывания
 function resolveJSONataRequest(ID, params) {
