@@ -23,6 +23,7 @@
 
 import generateDatasetErrorDesc from '../helpers/generate-dataset-error-desc.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import objectHash from 'object-hash';
 
 export default async function recalculateDatasets(manifest, driver, peeper) {
     const LOG_TAG = 'datasets-calculate';
@@ -34,6 +35,8 @@ export default async function recalculateDatasets(manifest, driver, peeper) {
     };
     const registeredProblems = new Set();
     let current = 0;
+
+    const manifetDeps = {};
     
     for (const key in (manifest.datasets ?? [])) {
         logger.debug(() => `Calculating dataset ${key}`);
@@ -50,6 +53,20 @@ export default async function recalculateDatasets(manifest, driver, peeper) {
             });
             continue;
         }
+
+        const dataset = manifest. datasets[key];
+        let deps;
+        if (typeof dataset.origin === 'string') {
+            deps = [dataset.origin];
+        } else if ((typeof dataset.origin === 'object') && !Array.isArray(dataset.origin)) {
+            deps = Object.values(dataset.origin);
+        }
+
+        manifetDeps[key] = {
+            deps: deps,
+            hash: objectHash(dataset.source)
+        };
+
         await driver.getData(manifest, { origin: key, source: '({})' }).catch((err) => {
             if (!registeredProblems.has(key)) {
                 registeredProblems.add(key);
@@ -65,5 +82,7 @@ export default async function recalculateDatasets(manifest, driver, peeper) {
         peeper.progress = 100;
         peeper.current = 'Done';
     }
+
+    logger.info(() => [{ title: 'manifetDeps', obj: manifetDeps}]);
     return problems;
 }

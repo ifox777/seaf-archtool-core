@@ -55,7 +55,7 @@ addPapiSettingUpdateCallbacks({
         logger.debug(() => `change isJsonataLogFuncEnable = ${isJsonataLogFuncEnable}`);
         pluginLogFunc = (content, tag) => {
             if(isJsonataLogFuncEnable) {
-                window.$PAPI.sendJsonataLog({
+                window.$PAPI?.sendJsonataLog({
                     level: 'info',
                     tag: tag ?? 'log-func-no-tag',
                     message: JSON.stringify(content, null, 2)

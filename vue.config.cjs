@@ -114,6 +114,7 @@ if (process.env.VUE_APP_DOCHUB_MODE === 'plugin') {
 
 // Дефолтная конфигурация dev-сервера
 let config = {
+	publicPath: './',
 	runtimeCompiler: true,
 	devServer: {
 		headers: {
