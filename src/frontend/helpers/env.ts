@@ -46,7 +46,8 @@ export type TProcessEnvValues = { [key: string | symbol]: TEnvValue };
 
 export enum Plugins {
   idea = 'idea',
-  vscode = 'vscode'
+  vscode = 'vscode',
+  electron = 'electron'
 }
 
 export enum CACHE_LEVEL {
@@ -67,6 +68,7 @@ export default {
   isPlugin(plugin?: Plugins): boolean {
     const isIdea = !!window.DocHubIDEACodeExt;
     const isVsCode = !!window.DochubVsCodeExt;
+    const isElectron = !!window.DocHubElectronCodeExt;
 
     switch (plugin) {
       case Plugins.idea: {
@@ -75,8 +77,11 @@ export default {
       case Plugins.vscode: {
         return isVsCode;
       }
+      case Plugins.electron: {
+        return isElectron;
+      }
       default: {
-        return isIdea || isVsCode;
+        return isIdea || isVsCode || isElectron;
       }
     }
   },
@@ -87,6 +92,9 @@ export default {
       return Plugins.idea;
     } else if (this.isPlugin(Plugins.vscode)) {
       return Plugins.vscode;
+    } else if (this.isPlugin(Plugins.electron)) {
+      logger.info(() => `return plugin name ${Plugins.electron}`);
+      return Plugins.electron;
     } else {
       return undefined;
     }
@@ -146,7 +154,7 @@ export default {
     throw new Error(`Неправильно указан параметр "VUE_APP_DOCHUB_CACHE=${currentMethod}" в env!`);
   },
   get ideSettings() {
-    return (window.DocHubIDEACodeExt || window.DochubVsCodeExt)?.settings;
+    return (window.DocHubIDEACodeExt || window.DochubVsCodeExt || window.DocHubElectronCodeExt)?.settings;
   },
   get logLevel() {
     return this.ideSettings?.logLevel;
@@ -166,6 +174,8 @@ export default {
       return consts.plugin.ROOT_MANIFEST;
     } else if (this.isPlugin(Plugins.vscode)) {
       return window.DochubVsCodeExt.rootManifest;
+    } else if (this.isPlugin(Plugins.electron)) {
+      return window.DocHubElectronCodeExt.rootManifest;
     } else return this.dochub.VUE_APP_DOCHUB_ROOT_MANIFEST;
   },
   get renderCore(): TEnvValue {

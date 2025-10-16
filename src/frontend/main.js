@@ -50,6 +50,8 @@ const app = init(process.env);
 initUiLogger();
 const logger = getLoggerWithTag('main.js');
 
+logger.info(() => `is electron ${window.DocHubElectronCodeExt}`);
+
 addPapiSettingUpdateCallbacks({
   funcName: 'init plugin logger',
   func: () => {

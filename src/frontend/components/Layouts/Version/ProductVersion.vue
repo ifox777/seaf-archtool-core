@@ -128,6 +128,7 @@
           const pluginName = env.pluginName;
           const mode = env.isPlugin() ? 'plugin' : env.isBackendMode ? 'portal' : 'fat_client';
           const pluginMode = env.pluginMode;
+          console.log('PRODUC VERSION', 'pluginVersion', pluginVersion,'pluginName', pluginName);
           this.versionsCache = {
             coreVersion: versions.coreVersion,
             pluginVersion: pluginVersion,
