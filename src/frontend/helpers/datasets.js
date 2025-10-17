@@ -41,7 +41,7 @@ import query from '../manifest/query';
 import source from '../../global/datasets/source.mjs';
 import datasetDriver from '@global/datasets/driver.mjs';
 import pathTool from '@global/manifest/tools/path.mjs';
-import env from '@front/helpers/env';
+import env, {Plugins} from '@front/helpers/env';
 import compress from '@global/compress/compress.mjs';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
 import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
@@ -89,7 +89,7 @@ export default function() {
       performanceLogger: env.isPerfLoggerEnabled ? new PerformanceLogger(getLogger()) : null,
       async parseSource(context, data, subject, params, baseURI) {
         const sourceType = source.type(data);
-        if (sourceType === 'id' && env.isPlugin()) {
+        if (sourceType === 'id' && (env.isPlugin(Plugins.idea) || env.isPlugin(Plugins.vscode))) {
           const args = { context, data, subject, params, baseURI };
           return await window.$PAPI.pullFromCache(`{"path":"/datasets/${data}"}`, async() => {
             return await this.parentParseSource(context, data, subject, params, baseURI);

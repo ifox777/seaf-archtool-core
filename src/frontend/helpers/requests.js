@@ -153,6 +153,8 @@ export default {
 	getSourceRoot() {
 		if (env.isPlugin(Plugins.idea)) {
 			return 'plugin:/idea/source/';
+		} else if (env.isPlugin(Plugins.electron)) {
+			return env.backendURL + '/source-file/';
 		} else {
 			return window.origin + '/';
 		}

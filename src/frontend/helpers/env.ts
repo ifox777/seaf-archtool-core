@@ -61,6 +61,13 @@ const logger = getLoggerWithTag(ENV_ERROR_TAG);
 const DEF_METAMODEL_URI_PORTAL = '/metamodel/root.yaml';
 const DEF_METAMODEL_URI_IDEA = 'plugin:/idea/metamodel/root.yaml';
 
+if (window.DocHubElectronCodeExt2) {
+  window.DocHubElectronCodeExt2.getServerInfo().then(settings => {
+    console.log('electron settings', settings);
+    window.DocHubElectronCodeExt = settings;
+  });
+}
+
 let configFromBack;
 
 export default {
@@ -101,6 +108,9 @@ export default {
   },
   // Адрес backend сервере
   get backendURL(): string {
+    if (this.isPlugin(Plugins.electron)) {
+      this.ideSettings.backendUrl;
+    }
     return this.dochub?.VUE_APP_DOCHUB_BACKEND_URL || (window?.origin && (window?.origin !== 'null') ? window?.origin : 'http://localhost:3030/');
   },
   // Адрес API доступа к файлам backend сервера
@@ -236,6 +246,9 @@ export default {
     return (this.appendDocHubDocs || 'y').toLowerCase() === 'y';
   },
   get uriMetamodel(): string {
+    if (this.isPlugin(Plugins.electron)) {
+      return window.DocHubElectronCodeExt.metamodelUri;
+    }
     let result = this.dochub.VUE_APP_DOCHUB_METAMODEL || DEF_METAMODEL_URI_PORTAL;
     let host = window.location.toString();
     if (this.isPlugin(Plugins.idea)) {
