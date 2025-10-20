@@ -346,7 +346,7 @@ export default {
                             return obj.store[key];
                         });
                         for (const name in funcs || {}) {
-                            this.core.registerFunction(name, funcs[name]);
+                            if (funcs[name]) this.core.registerFunction(name, funcs[name]);
                         }
                     }
 
