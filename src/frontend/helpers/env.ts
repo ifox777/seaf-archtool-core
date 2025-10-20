@@ -61,12 +61,6 @@ const logger = getLoggerWithTag(ENV_ERROR_TAG);
 const DEF_METAMODEL_URI_PORTAL = '/metamodel/root.yaml';
 const DEF_METAMODEL_URI_IDEA = 'plugin:/idea/metamodel/root.yaml';
 
-if (window.DocHubElectronCodeExt2) {
-  window.DocHubElectronCodeExt2.getServerInfo().then(settings => {
-    console.log('electron settings', settings);
-    window.DocHubElectronCodeExt = settings;
-  });
-}
 
 let configFromBack;
 

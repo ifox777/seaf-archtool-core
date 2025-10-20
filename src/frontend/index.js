@@ -79,6 +79,7 @@ import 'vue-toastification/dist/index.css';
 import {UserManager, getOidcSettings} from '@front/oidc-settings';
 import {registerJsonataVersionFunction} from '@front/helpers/jsonata/versionsFunc';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {initElectronPapi} from '@ide/electron/papi';
 
 const logger = getLoggerWithTag('f/index');
 
@@ -107,6 +108,9 @@ Vue.use(Toast, {
 Vue.prototype.$axios = Axios;
 Vuex.Store.prototype.$axios = Axios;
 
+if (window.DocHubElectronCodeExt2) {
+  await initElectronPapi();
+}
 if (window.DochubVsCodeExt) {
   VsCode.pipe();
 }
