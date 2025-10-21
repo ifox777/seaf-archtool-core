@@ -20,18 +20,17 @@
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
-import winston from './logger.mjs';
-import jsonataLogger from './jsonata-logger.mjs';
 import { PerformanceLogger } from './perf-logger.mjs';
-import defaultLogger from '../../../global/logger/logger.mjs';
 import performanceRecorder from './perf-recorder.mjs';
+import {getLogger} from '@global/logger/v2/logger.mjs';
+import {jsonataLogger} from '@back/utils/logger/constLoggers.mjs';
 
-const loggerEnabled = process.env.VUE_APP_DOCHUB_LOGGER_ENABLE?.toLowerCase() === 'on';
 const performanceLoggerEnabled = process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE?.toLowerCase() === 'on';
 
-const logger = loggerEnabled ? winston : defaultLogger;
+const logger = getLogger();
 
 const performanceLogger = performanceLoggerEnabled ? new PerformanceLogger(logger, performanceRecorder) : null;
 const jsonataPerformanceLogger = performanceLoggerEnabled ? new PerformanceLogger(jsonataLogger, performanceRecorder) : null;
+
 
 export { jsonataLogger, logger, performanceLogger, jsonataPerformanceLogger };

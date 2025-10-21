@@ -34,13 +34,36 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2024
       Rostislav Kabalin <kabalin2009@yandex.ru> - 2023
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import { init } from './bootstrap';
-import {handledRequest} from '@front/components/Uploader/lib/helpers/api.helper';
-import env from '@front/helpers/env';
+import env, {Plugins} from '@front/helpers/env';
+import {requestToBackend} from '@front/helpers/backend.api.helper.js';
+import {initUiLogger} from '@front/logger/logger';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {addPapiSettingUpdateCallbacks} from '@ide/papiLifeCycle';
+import {initPluginLogger} from '@ide/logger';
 
 const app = init(process.env);
+
+initUiLogger();
+const logger = getLoggerWithTag('main.js');
+
+addPapiSettingUpdateCallbacks({
+  funcName: 'init plugin logger',
+  func: () => {
+    if (env.isPlugin(Plugins.idea)) {
+      logger.info(() => 'Запущены в idea, меняем ui логгер на логгер idea');
+      initPluginLogger();
+      if (env.logLevel) {
+        getLogger().setLevel(env.logLevel);
+      }
+    } else {
+      logger.info(() => 'Запущены в vscode, оставляем ui логгер');
+    }
+  }
+});
 
 document.addEventListener('DOMContentLoaded', async() => {
   const {
@@ -62,15 +85,15 @@ document.addEventListener('DOMContentLoaded', async() => {
 
   if(env.isBackendMode) {
     try {
-      const data = await handledRequest(env.backendURL + '/api/title');
+      const data = await requestToBackend('/api/title');
 
       const headerTitle = document.querySelector('.v-toolbar__title');
 
       if(headerTitle) {
         headerTitle.textContent = data.title;
-      } else console.warn('Header title not found');
+      } else logger.warn(() => 'Header title not found');
     } catch(e) {
-      console.error('Error fetching title', e);
+      logger.error(() => 'Error fetching title', e);
     }
   }
 

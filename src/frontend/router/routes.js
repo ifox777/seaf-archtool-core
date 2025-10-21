@@ -45,13 +45,15 @@ import DevTool from '@front/components/JSONata/DevTool';
 import Entity from '@front/components/Entities/Entity';
 import SSOError from '@front/components/sso/SSOError';
 import oidcClient from '@front/auth/oidc-client';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const logger = getLoggerWithTag('f/r/routes');
 
 const middleware = (route) => {
 
     window.OidcUserManager.getUser().then(user => {
       if (user) {
-        // eslint-disable-next-line no-console
-        console.log(user.profile.roles);
+        logger.info(() => user.profile.roles);
       }
     });
 
@@ -59,7 +61,7 @@ const middleware = (route) => {
 };
 
 const login = async function() {
-  console.log('window.Vuex',window.Vuex);
+  logger.info(() => `window.Vuex ${window.Vuex}`);
   await oidcClient.signinCallback();
 };
 

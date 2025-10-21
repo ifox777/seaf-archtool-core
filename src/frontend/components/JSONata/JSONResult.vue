@@ -32,11 +32,18 @@
 
 <template>
   <pre class="language-json" tabindex="0">
+    <div class="buttons">
+      <v-btn type="button" class="save-btn" icon v-on:click="saveResult"><v-icon>{{ 'mdi-content-save' }}</v-icon></v-btn>
+      <v-btn type="button" class="save-btn" icon v-on:click="copyResult"><v-icon>{{ 'mdi-content-copy' }}</v-icon></v-btn>
+    </div>
     <code v-if="!isReload" class="language-json">{{ jsoncode }}</code>
   </pre>
 </template>
 
 <script>
+  import writeToClipboard from '@front/helpers/clipboard.js';
+  import downloadHelper from '@front/helpers/download.js';
+
   export default {
     name: 'JSONResult',
     props: {
@@ -68,11 +75,28 @@
             this.$nextTick(() => Prism.highlightAll());
           }
         });
+      },
+      async saveResult() {
+        const data = window.btoa(unescape(encodeURIComponent(this.jsoncode)));
+        downloadHelper.download(`data:text/plain;base64,${data}`, 'jsonata-output.txt');
+      },
+      copyResult() {
+        writeToClipboard(this.jsoncode);
       }
     }
   };
 </script>
 
 <style scoped>
+.language-json {
+  position: relative;
+}
+
+.buttons {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: flex;
+}
 
 </style>

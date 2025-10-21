@@ -136,6 +136,11 @@ docs:
     description: Продуктовая аналитика с ClickStream
     type: markdown
     source: clickstream-setup.md
+  markaper:
+    location: SEAF.ArchTool/Руководство/Документы/Markaper
+    description: Markaper
+    type: markdown
+    source: markaper.md
 #**************************************************************
 #                       Сущности
 #**************************************************************

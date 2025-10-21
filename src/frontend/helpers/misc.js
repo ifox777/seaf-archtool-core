@@ -34,12 +34,14 @@
 import mustache from 'mustache/mustache';
 import requests from '@front/helpers/requests';
 import { asyncApiStyles } from '@front/components/Docs/styles/asyncapi';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const logger = getLoggerWithTag('f/h/misc');
 
 const isObjectEmpty = obj => Object.entries(obj).length === 0 && obj.constructor === Object;
 
 const warn = msg => {
-	// eslint-disable-next-line no-console
-	console.warn(msg);
+    logger.warn(() => msg);
 	return null;
 };
 

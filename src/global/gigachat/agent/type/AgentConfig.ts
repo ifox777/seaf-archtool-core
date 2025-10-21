@@ -20,6 +20,7 @@
       Alexander Romashin, Sber - 2025
 */
 
-import {SimpleAgentConfig} from "@global/gigachat/agent/type/SimpleAgentConfig";
+import {SimpleAgentConfig} from '@global/gigachat/agent/type/SimpleAgentConfig';
+import {ReactAgentConfig} from '@global/gigachat/agent/type/ReactAgentConfig';
 
-export type AgentConfig = SimpleAgentConfig; // впоследствии будет объединение типов конфигураций агентов, например SimpleAgentConfig | ReactAgentConfig
+export type AgentConfig = SimpleAgentConfig | ReactAgentConfig; // объединяем конфиги simple/react

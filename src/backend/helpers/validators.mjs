@@ -35,11 +35,14 @@
 
 import validators from '../../global/rules/validators.mjs';
 import datasets from './datasets.mjs';
-import { logger } from '../utils/logger/index.mjs';
+import {loadValidatedConfigs} from '@back/helpers/configValidator.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {isRolesMode} from '@back/utils/roles.mjs';
 
 const LOG_TAG = 'validators';
+const logger = getLoggerWithTag(LOG_TAG);
 
-const waitForStackToClear = async (context) => {
+const waitForStackToClear = async(context) => {
 	return new Promise((resolve) => {
 		context.events.on('stackEmpty', () => {
 			context.events.removeAllListeners('stackEmpty');
@@ -47,7 +50,11 @@ const waitForStackToClear = async (context) => {
 		});
 		if(!context.stack.length) context.events.emit('stackEmpty');
 	});
-}
+};
+
+const configs = loadValidatedConfigs();
+
+logger.trace(() => `Validated Configs: ${JSON.stringify(configs)}`);
 
 // Выполняет валидаторы и накладывает исключения
 export default async function(app) {
@@ -55,10 +62,11 @@ export default async function(app) {
 	const pushValidator = (validator) => {
 		app.storage.problems.push(validator);
 	};
-	let storageManifest = app.storage.manifest;
-	logger.log('Executing validators...', LOG_TAG, 'info');
+	//При включенной ролевой модели для валидации используем полный манифест в origin
+	const storageManifest = isRolesMode() ? app.storage.manifests.origin : app.storage.manifest;
+	logger.info(() => 'Executing validators...');
 	const context = validators(datasets(app), storageManifest, pushValidator, pushValidator);
 
 	await waitForStackToClear(context);
-	logger.log('Done.', LOG_TAG, 'info');
+	logger.info(() => 'Done.');
 }

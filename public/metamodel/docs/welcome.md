@@ -1,15 +1,22 @@
-# Добро пожаловать в SEAF.ArchTool!
+# Добро пожаловать в SEAF.ArchTool!👋
 
-Для начала работы вызови меню (слева вверху).
 
-Подробная документация [https://dochub.info/](https://dochub.info/).
+**SEAF.ArchTool** - инструмент управления архитектурой как кодом.
 
-Сообщество где тебе всегда помогут - [t.me/archascode](t.me/archascode). 
-Если ты найдешь баги, оставляй информацию о них в репе [https://github.com/RabotaRu/DocHub](https://github.com/RabotaRu/DocHub). 
-А еще лучше pull request с исправлением ;)
+**SEAF (Sber Enterprise Architect Framework)** представляет собой набор методов и инструментов, позволяющих управлять корпоративной архитектурой Группы Сбер. Он подойдет и другим компаниям, потому что является open sourse и его можно адаптировать под разные нужды.
 
-Чтобы заменить стартовую страницу, создай собственный документ с идентификатором
-dochub.welcome. Пример:
+Документация на SEAF.ArchTool доступна в [репозитории GitVerse](https://gitverse.ru/seafteam/seaf-archtool-core).
+
+Присоединяйся к [сообществу в Телеграм](https://t.me/+VyrIlFp_KSbrD3-c), где тебе всегда помогут!
+
+# Возможности 🎯
+Узнайте, как SEAF.ArchTool помогает управлять архитектурой компании.
+Это [видео](https://rutube.ru/video/private/33f9264905f9b66ff102d8c0ad71aa8a/?p=T89IYZ9DuOsbbMj9MxiIjA) расскажет о возможностях инструмента и принципах его работы.
+
+# Быстрый старт 🚀
+
+Чтобы заменить эту стартовую страницу, создай собственный документ с идентификатором
+dochub.welcome по примеру:
 
 ```yaml
   ...
@@ -18,11 +25,15 @@ dochub.welcome. Пример:
       title: Моя стартовая страница
       type: markdown      # Тип документа
       source: welcome.md  # Файл с документом
-  ...
+    ...
 ```
 
-Подробнее о создании документов и их видах тут [https://dochub.info/entities/docs/blank?dh-doc-id=dochub.docs](https://dochub.info/entities/docs/blank?dh-doc-id=dochub.docs).
+Подробнее о создании документов и их видах [тут](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/docs/manual/docs/docs.md).
+
+# Обратная связь🤝
+Если ты найдешь баги, оставляй информацию о них в [репозитории](https://gitverse.ru/seafteam/seaf-archtool-core).
+А еще лучше pull request с исправлением ;)
 
 Успехов!
 
-Команда SEAF.ArchTool
+Команда SEAF

@@ -22,19 +22,35 @@
 */
 
 import cache from '../storage/cache.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
+const logger = getLoggerWithTag('b/u/roles.mjs');
 export const DEFAULT_ROLE = 'default';
 
+let roleManifest;
+
 export async function retrieveRolesManifest() {
+    if (roleManifest) {
+        return roleManifest;
+    }
     const { URI } = global.$roles;
     const url = new URL(URI);
-    return await loader(url);
+    logger.debug(() => `load role manifest from url ${url.toString()}`);
+    roleManifest = await loader(url);
+    return roleManifest;
 }
 
 export async function getCurrentRoleId(roles) {
     const ids = await getCurrentRoles(roles);
     if(ids.length === 0) return DEFAULT_ROLE;
-    if(ids.length > 1) throw Error('User must be assigned by only one role');
+    if(ids.length > 1){
+        logger.info(() => [
+            'A user must be assigned only one role in a project. A user can have multiple roles, but only one role can match the role in the role manifest (in a project)',
+            {title: 'user roles', obj: roles},
+            {title: 'user project roles', obj: ids}
+        ]);
+        throw Error('User must be assigned by only one role');
+    }
     return ids[0];
 }
 
@@ -82,20 +98,23 @@ function matchRegex(string, filters){
 
     for (let i = 0; i < len; i++) {
         if (string.match(filters[i])) {
+            logger.trace(() => `[matchRegex] build menu element [${string}] = TRUE by filter [${filters[i]}]`);
             return true;
         }
     }
+    logger.trace(() => `[matchRegex] build menu element [${string}] = FALSE`);
     return false;
 }
 
 function matchExclude(string, exclude) {
     const len = exclude.length;
-
     for (let i = 0; i < len; i++) {
         if (string === exclude[i]) {
+            logger.trace(() => `[matchExclude] build menu element [${string}] = TRUE by filter exclude [${exclude[i]}]`);
             return true;
         }
     }
+    logger.trace(() => `[matchExclude] build menu element [${string}] = FALSE`);
     return false;
 }
 

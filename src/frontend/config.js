@@ -34,35 +34,42 @@
 
 import env from '@front/helpers/env';
 import {enableClickstream} from '@front/clickstream/clickstream';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {addPapiSettingUpdateCallbacks} from '@ide/papiLifeCycle';
 
-// eslint-disable-next-line no-console
-console.info('MAIN ENVIRONMENTS:');
+const logger = getLoggerWithTag('f/config');
+logger.info(() => 'MAIN ENVIRONMENTS:');
 
 const hiddenEnvs = [];
 
 for(const key in env.dochub) {
-	// eslint-disable-next-line no-console
-	console.info(`  ${key}=`, hiddenEnvs.indexOf(key) < 0 ? JSON.stringify(env.dochub[key]) : '**HIDDEN**');
+  logger.info(() => `  ${key}=${hiddenEnvs.indexOf(key) < 0 ? JSON.stringify(env.dochub[key]) : '**HIDDEN**'}`);
 }
 
 const config = {};
 
 const reloadConfig = () => {
-  if (!env.gitlabUrl && !env.bitbucketUrl) {
-    // eslint-disable-next-line no-console
-    console.warn('Not specified the URL of the GitLab (VUE_APP_DOCHUB_GITLAB_URL) or BitBucket(VUE_APP_DOCHUB_BITBUCKET_URL)');
+  if (env.gitlabUrl || env.bitbucketUrl) {
+    if (env.gitlabUrl) {
+      config.gitlab_server = env.gitlabUrl;
+    }
+    if (env.bitbucketUrl) {
+      config.bitbucket_server = env.bitbucketUrl;
+    }
+    config.personalToken = env.personalToken;
     config.oauth = false;
-    return;
   }
-  config.gitlab_server = env.gitlabUrl;
-  config.personalToken = env.personalToken;
-  config.oauth = false;
-  config.bitbucket_server = env.bitbucketUrl;
   void enableClickstream();
 };
 
-if (window.$PAPI?.onReloadSetting) window.$PAPI.onReloadSetting = reloadConfig;
+addPapiSettingUpdateCallbacks({
+  funcName: 'reload config.js',
+  func: () => reloadConfig()
+});
 
-reloadConfig();
+// прямой вызов если мы запущены не как плагин
+if (!env.isPlugin()) {
+  reloadConfig();
+}
 
 export default config;

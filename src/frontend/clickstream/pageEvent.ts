@@ -30,7 +30,9 @@ import {
   PAGE_TO_PATH_SESSION_STORE_KEY,
   PAGE_LOAD_START_SESSION_STORE_KEY, ROUTE_UID_SESSION_STORE_KEY, ClickstreamState
 } from '@front/clickstream/clickstream';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
+const logger = getLoggerWithTag('cs/pageEvent.ts');
 
 /**
  * Информация о загрузке одной страницы
@@ -101,8 +103,7 @@ let pageLoadEvent: PageLoadEvent | null;
  */
 function __resetTimeout(event: PageLoadEvent) {
   if (event && event.waitToSendTimeout) {
-    // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-    // console.log('wait timeout removed, waitToSendMs set to 0, potentialEndTime set to null');
+    logger.trace(() => 'wait timeout removed, waitToSendMs set to 0, potentialEndTime set to null');
     clearTimeout(event.waitToSendTimeout);
     event.waitToSendTimeout = null;
     event.waitToSendMs = 0;
@@ -133,8 +134,7 @@ function __calcTimeRange(loadTimeMs: number): string {
  */
 export const startPageEvent = (componentName: string, uid: number) => {
   if (getClickstreamState() === ClickstreamState.CannotStart) {
-    // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-    // console.log('clickstream не запущен (CannotStart), не можем начать отслеживание события');
+    logger.trace(() => 'clickstream не запущен (CannotStart), не можем начать отслеживание события');
     return;
   }
 
@@ -145,8 +145,7 @@ export const startPageEvent = (componentName: string, uid: number) => {
   }
 
   if (pageLoadEvent) { // если страница поменялась, но старое событие почему-то не отправилось, отправим вручную
-    // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-    // console.log(`start new page, but old event not ended, send it manually`);
+    logger.trace(() => 'start new page, but old event not ended, send it manually');
     sendPageLoadEvent(pageLoadEvent);
   }
   // Записи в sessionStorage отсутствуют, значит запуск выполняется, вероятно, из ide. Применяются стандартные значения настроек.
@@ -167,8 +166,7 @@ export const startPageEvent = (componentName: string, uid: number) => {
     potentialEndTime: null,
     waitToSendTimeout: null
   };
-  // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-  // console.log(`start page Event: ${JSON.stringify(pageLoadEvent)}`);
+  logger.trace(() => `start page Event: ${JSON.stringify(pageLoadEvent)}`);
 };
 
 /**
@@ -179,8 +177,7 @@ export const pageEventRegDoc = () => {
   if (pageLoadEvent) {
     pageLoadEvent.docCount++;
   }
-  // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-  // console.log(`pageEventRegDoc eval? : ${(!!pageLoadEvent)}`);
+  logger.trace(() => `pageEventRegDoc eval? : ${(!!pageLoadEvent)}`);
 };
 
 /**
@@ -191,8 +188,7 @@ export const pageEventRegDoc = () => {
 export const waitNextDoc = (ms: number) => {
   if (pageLoadEvent) {
     pageLoadEvent.waitToSendMs = ms;
-    // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-    // console.log(`waitNextDoc set ms: ${ms}`);
+    logger.trace(() => `waitNextDoc set ms: ${ms}`);
   }
 };
 
@@ -203,14 +199,12 @@ export const waitNextDoc = (ms: number) => {
  * или отложено с использованием таймера.
  */
 export const pageEventDocOnLoad = () => {
-  // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-  // console.log(`pageEventDocOnLoad eval? : ${(!!pageLoadEvent)}`);
+  logger.trace(() => `pageEventDocOnLoad eval? : ${(!!pageLoadEvent)}`);
   if (pageLoadEvent) {
     pageLoadEvent.docLoaded++;
     if (pageLoadEvent.docLoaded >= pageLoadEvent.docCount) {
       if (pageLoadEvent.waitToSendMs > 0) {
-        // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-        // console.log(`for event wait timeout exist, then not send immediately, create wait next event timeout with ${pageLoadEvent.waitToSendMs} ms`);
+        logger.trace(() => `for event wait timeout exist, then not send immediately, create wait next event timeout with ${pageLoadEvent.waitToSendMs} ms`);
         // Установлен таймер ожидания нового компонента, поэтому делаем отложенную отправку события, если новый компонент успеет появиться,
         // то событие будет ждать завершения его отрисовки иначе отправится по расписанию.
         clearTimeout(pageLoadEvent.waitToSendTimeout);
@@ -228,18 +222,15 @@ export const pageEventDocOnLoad = () => {
  */
 function sendPageLoadEvent(event: PageLoadEvent) {
   if (getClickstreamState() !== ClickstreamState.Running) {
-    // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-    // console.log(
-    //   'clickstream не запущен (!= Running), не можем отправить событие' +
-    //   (env.isPlugin() ? ', мы в плагине, запуск clickstream может быть позже, после получения всех настроек' : '')
-    // );
+    logger.trace(() => 'clickstream не запущен (!= Running), не можем отправить событие' +
+        (env.isPlugin() ? ', мы в плагине, запуск clickstream может быть позже, после получения всех настроек' : '')
+    );
     pageLoadEvent = null;
     return;
   }
   __resetTimeout(event);
   const endTime = event.potentialEndTime || Date.now();
-  // TODO: вернуть лог с уровнем дебаг после доработки ERA-1219
-  // console.log(`pageEventDocOnLoad finish, endTime = [${endTime}], event = [${JSON.stringify(event)}]`);
+  logger.trace(() => `sendPageLoadEvent endTime = [${endTime}], event = [${JSON.stringify(event)}]`);
   const loadTimeMs = endTime - event.startTime;
   const timeRange = __calcTimeRange(loadTimeMs);
   const eventProperties = [{
@@ -277,7 +268,7 @@ function sendPageLoadEvent(event: PageLoadEvent) {
     value: event.toPage,
     properties: eventProperties
   }).catch(e => {
-    console.log('Ошибка отправки события page_view в clickstream: ', e);
+    logger.warn(() => 'Ошибка отправки события page_view в clickstream:', e);
   });
   sendEvent({
     eventCategory: 'general',
@@ -285,7 +276,7 @@ function sendPageLoadEvent(event: PageLoadEvent) {
     value: timeRange,
     properties: eventProperties
   }).catch(e => {
-    console.log('Ошибка отправки события timing в clickstream: ', e);
+    logger.warn(() => 'Ошибка отправки события timing в clickstream:', e);
   });
   if (event.rootComponentUid === pageLoadEvent.rootComponentUid) {
     // Если обработанное событие соответствует последнему отправленному нами событию, очищаем его.

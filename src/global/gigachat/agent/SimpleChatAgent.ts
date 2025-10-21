@@ -24,7 +24,6 @@ import {AiAgent} from '@global/gigachat/agent/AiAgent';
 import {SessionStorageRepository} from '@global/gigachat/session/SessionStorageRepository';
 import {GigaChat} from 'gigachat';
 import {AgentType} from '@global/gigachat/agent/type/AgentType';
-import logger from '@global/logger/logger.mjs';
 import {Message} from 'gigachat/interfaces/message';
 import {PullDataToolFn} from '@global/gigachat/agent/type/PullDataToolFn';
 import {GigachatOptionsFn} from '@global/gigachat/agent/type/GigachatOptionsFn';
@@ -33,15 +32,20 @@ import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 import {SessionMessage} from '@global/gigachat/session/type/SessionMessage';
 import {Chat} from 'gigachat/interfaces';
 import {SimpleAgentConfig} from '@global/gigachat/agent/type/SimpleAgentConfig';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOGGER_NAME = 'SimpleChatAgent';
+const logger = getLoggerWithTag(LOGGER_NAME);
 
 export class SimpleChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
   gigachat: GigaChat;
   gigachatOptions: GigachatOptionsFn;
 
-  constructor(sessionManager: SessionStorageRepository, gigachatOptions: GigachatOptionsFn) {
+  constructor(
+    sessionManager: SessionStorageRepository,
+    gigachatOptions: GigachatOptionsFn
+  ) {
     this.sessionManager = sessionManager;
     this.gigachatOptions = gigachatOptions;
   }
@@ -57,16 +61,22 @@ export class SimpleChatAgent implements AiAgent {
       await this.sessionManager.touch(sessionId);
       return sessionId;
     }
-    if (config.jsonataQuery) {
-      logger.log(`Enriching system prompt with JSONata query: ${config.jsonataQuery}`, LOGGER_NAME, 'debug');
-      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool);
-      logger.log(`Enriched system prompt: ${systemPrompt}`, LOGGER_NAME, 'debug');
-    }
     const sessionSerializable = await this.sessionManager.create({
       systemPrompt,
       type: this.type,
       agentConfig: config
     });
+
+    if (config.jsonataQuery) {
+      logger.debug(() => `Enriching system prompt with JSONata query: ${config.jsonataQuery}`);
+      systemPrompt = await this.enrichSystemPrompt(systemPrompt, config.jsonataQuery, config.pullDataTool, config.jsonataParams, config.jsonataOrigin, sessionSerializable.id);
+      logger.debug(() => `Enriched system prompt: ${systemPrompt}`);
+
+      // Обновляем системный промпт в сессии
+      sessionSerializable.messages[0].content = systemPrompt;
+      await this.sessionManager.update(sessionSerializable);
+    }
+
     return sessionSerializable.id;
   }
 
@@ -76,7 +86,18 @@ export class SimpleChatAgent implements AiAgent {
     }
     const session = await this.sessionManager.get(sessionId);
     session.messages.push({type: 'human', content: message});
-    await this.sessionManager.update(session);
+
+    // Отправляем накопленные логи (если есть) при первом сообщении
+    const pendingLogs = session.pendingLogs;
+    if (pendingLogs && pendingLogs.length > 0) {
+      // Отправляем логи и очищаем их из сессии
+      session.pendingLogs = [];
+      await this.sessionManager.update(session);
+      yield { logs: pendingLogs };
+    } else {
+      await this.sessionManager.update(session);
+    }
+
     const gigachatMessages = mapMessagesForModel(session.messages);
     const agentConfig = session.config as SimpleAgentConfig;
     const streamConfig: Chat = {
@@ -89,20 +110,97 @@ export class SimpleChatAgent implements AiAgent {
       n: agentConfig.n,
       repetition_penalty: agentConfig.repetitionPenalty
     };
+
+    // Логируем запрос к LLM
+    logger.debug(() => 'Sending request to GigaChat API:');
+    logger.debug(() => `Model: ${streamConfig.model}`);
+    logger.debug(() => `Temperature: ${streamConfig.temperature}, Top-p: ${streamConfig.top_p}`);
+    logger.debug(() => `Max tokens: ${streamConfig.max_tokens}`);
+    logger.debug(() => `Messages count: ${gigachatMessages.length}`);
+    logger.debug(() => `Request config: ${JSON.stringify(streamConfig, null, 2)}`);
+
+    let totalTokens = 0;
+    let responseTokens = 0;
+    let lastChunkWithTokens = null;
+    let fullResponse = ''; // Накапливаем полный ответ
+
     for await (const chunk of this.gigachat.stream(streamConfig)) {
       const content = chunk?.choices[0].delta.content;
-      session.messages.push({type: 'ai', content});
-      yield {content};
+
+      // Накапливаем полный ответ вместо добавления каждого чанка как отдельное сообщение
+      if (content) {
+        fullResponse += content;
+      }
+
+      // Считаем токены из ответа (если доступно)
+      if (chunk && 'usage' in chunk && chunk.usage) {
+        totalTokens = (chunk.usage as any).total_tokens || 0;
+        responseTokens = (chunk.usage as any).completion_tokens || 0;
+        lastChunkWithTokens = chunk;
+      }
+
+      // Передаем токены только если это последний chunk с usage
+      const tokens = (chunk && 'usage' in chunk && chunk.usage) ? {
+        total: (chunk.usage as any).total_tokens || 0,
+        prompt: (chunk.usage as any).prompt_tokens || 0,
+        completion: (chunk.usage as any).completion_tokens || 0
+      } : undefined;
+
+      yield {content, tokens};
+    }
+
+    // После завершения стрима добавляем полный ответ в сессию как одно сообщение
+    if (fullResponse) {
+      session.messages.push({type: 'ai', content: fullResponse});
+      await this.sessionManager.update(session);
+    }
+
+    // Если токены были получены, отправляем их в последнем chunk'е
+    if (lastChunkWithTokens && totalTokens > 0) {
+      const finalTokens = {
+        total: totalTokens,
+        prompt: (lastChunkWithTokens.usage as any).prompt_tokens || 0,
+        completion: responseTokens
+      };
+      logger.debug(() => `Sending final tokens to frontend: ${JSON.stringify(finalTokens)}`);
+      yield {tokens: finalTokens};
+    } else {
+      logger.debug(() => `No tokens to send - lastChunkWithTokens: ${!!lastChunkWithTokens}, totalTokens: ${totalTokens}`);
+    }
+
+    // Логируем статистику токенов
+    if (totalTokens > 0) {
+      logger.debug(() => `GigaChat API response - Total tokens: ${totalTokens}, Response tokens: ${responseTokens}`);
+    } else {
+      logger.debug(() => 'GigaChat API response completed (token count not available)');
     }
   }
 
-  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string, pullDataTool: PullDataToolFn): Promise<string> {
+  async enrichSystemPrompt(systemPrompt: string, jsonataQuery: string, pullDataTool: PullDataToolFn, jsonataParams?: any, jsonataOrigin?: any, sessionId?: string): Promise<string> {
     if (!jsonataQuery) return systemPrompt;
     try {
-      const queryResult = await pullDataTool(jsonataQuery);
+      const queryResponse = await pullDataTool(jsonataQuery, jsonataParams, jsonataOrigin);
+
+      // Проверяем, возвращает ли pullDataTool объект с result и logs
+      let queryResult: any;
+      if (queryResponse && typeof queryResponse === 'object' && 'result' in queryResponse) {
+        queryResult = queryResponse.result;
+        // Сохраняем логи в сессии для отправки при первом сообщении
+        if (queryResponse.logs && Array.isArray(queryResponse.logs) && sessionId) {
+          const session = await this.sessionManager.get(sessionId);
+          if (session) {
+            session.pendingLogs = queryResponse.logs;
+            await this.sessionManager.update(session);
+          }
+        }
+      } else {
+        // Обратная совместимость: если возвращается просто результат
+        queryResult = queryResponse;
+      }
+
       return formatContextPrompt(systemPrompt, queryResult);
     } catch (error) {
-      logger.error(`Error executing JSONata query: ${error}`, LOGGER_NAME);
+      logger.error(() => 'Error executing JSONata query:', error);
       return systemPrompt;
     }
   }

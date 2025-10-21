@@ -22,6 +22,9 @@
       Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const logger = getLoggerWithTag('BaseEntities');
 
 // Обрабатывает кастомные сущности
 export class BaseEntities {
@@ -100,10 +103,7 @@ export class BaseEntities {
 			}
 			return rels;
 		} catch (e) {
-			// eslint-disable-next-line no-console
-			console.error('Error of building of relations enumeration!');
-			// eslint-disable-next-line no-console
-			console.error(e);
+			logger.error(() => `Error of building of relations enumeration! ${e.message}`, e);
 			return {};
 		}
 	}
@@ -115,10 +115,7 @@ export class BaseEntities {
 			items = Object.keys($defs).map((item) => `"#/$defs/${item}"`);
 			Object.keys($rels).map((item) => items.push(`"#/$rels/${item}"`));
 		} catch (e) {
-			// eslint-disable-next-line no-console
-			console.error('Error of building of definitions enumeration!');
-			// eslint-disable-next-line no-console
-			console.error(e);
+			logger.error(() => `Error of building of definitions enumeration! ${e.message}`, e);
 
 		}
 		return {
@@ -163,8 +160,7 @@ export class BaseEntities {
 			$rels
 		};
 
-		// eslint-disable-next-line no-console
-		console.log('schema created');
+		logger.info(() => 'schema created');
 
 		return schema;
 	}

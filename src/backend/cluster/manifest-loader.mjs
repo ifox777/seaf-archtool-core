@@ -18,34 +18,42 @@
 
   Contributors:
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
-      Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2024, 2025
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 */
 
-import redis from '../drivers/redis.mjs';
+import { ClusterCache } from './cache.mjs';
 import storeManager from '../storage/manager.mjs';
-import { logger } from '../utils/logger/index.mjs';
 import { parentPort } from 'node:worker_threads';
 import { CLUSTER_MANIFEST } from './constants.mjs';
+import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
+
+changeLoggerImpl(mainLogger);
 
 const LOG_TAG = 'manifest_loader';
+const logger = getLoggerWithTag(LOG_TAG);
 
-logger.log(`Manifest loader process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
-const redisClient = await redis();
+logger.info(() => `Manifest loader process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`);
 
 storeManager.reloadManifest(null).then(async(result) => {
-    logger.log('Loading manifest in manifest loader is finished', LOG_TAG, 'info');
+    logger.info(() => 'Loading manifest in manifest loader is finished');
     const app = {};
     result.isCluster = true;
     await storeManager.applyManifest(app, result, true, true);
-    logger.log('Manifest loader successfully applied manifest', LOG_TAG, 'verbose');
+    logger.debug(() => 'Manifest loader successfully applied manifest');
     app.storage.parser = app.storage.parser.getSourceData();
-    await redisClient.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
-    logger.log(`Manifest loader successfully set manifest to redis: ${app.storage.hash}`, LOG_TAG, 'verbose');
+    const clusterCache = new ClusterCache();
+    const cacheDriver = await clusterCache.getClusterCache();
+    await cacheDriver.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
+    logger.debug(() => `Manifest loader successfully set manifest to cache: ${app.storage.hash}`);
+    logger.debug(() => `send post message with hash ${app.storage.hash}`);
     parentPort.postMessage({ manifestHash: app.storage.hash });
-    process.exit(0);
+    await clusterCache.close();
+    logger.debug(() => 'Connection to cache closed after load manifest');
+    process.exitCode = 0;
 }).catch((error) => {
-    logger.log(`Manifest loader failed to set manifest. Error ${error}`, LOG_TAG, 'error');
+    logger.error(() => 'Manifest loader failed to set manifest.', error);
     parentPort.postMessage({ error });
-    process.exit(2);
+    process.exitCode = 2;
 });

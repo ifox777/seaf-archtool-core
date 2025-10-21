@@ -25,8 +25,13 @@ import {gigachatOptions} from './GigachatOptionsHelper';
 import {ChatServiceImpl} from '@global/gigachat/ChatServiceImpl';
 import {LocalSessionStorageImpl} from '@global/gigachat/session/LocalSessionStorageImpl';
 import {RedisSessionStorageImpl} from '@global/gigachat/session/RedisSessionStorageImpl';
+import {ReactChatAgent} from '@global/gigachat/agent/ReactChatAgent';
 
 export const chatService = (isCluster: boolean): ChatService => {
   const sessionManager = isCluster ? new RedisSessionStorageImpl() : new LocalSessionStorageImpl();
-  return new ChatServiceImpl(sessionManager, gigachatOptions);
+  // В портальном режиме разрешаем simple и react
+  const service = new ChatServiceImpl(sessionManager, gigachatOptions, ['simple', 'react']);
+  // Реакт-агент доступен только на бэкенде (портальный режим)
+  service.registerAgent(new ReactChatAgent(sessionManager));
+  return service;
 };

@@ -37,6 +37,8 @@
 */
 
 import consts from '@front/consts';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {requestToBackend} from '@front/helpers/backend.api.helper';
 
 export type TCacheMethods = 'GET' | 'HEAD';
 export type TEnvValue = string | undefined;
@@ -53,9 +55,12 @@ export enum CACHE_LEVEL {
 }
 
 const ENV_ERROR_TAG = '[env.dochub]';
+const logger = getLoggerWithTag(ENV_ERROR_TAG);
 
 const DEF_METAMODEL_URI_PORTAL = '/metamodel/root.yaml';
 const DEF_METAMODEL_URI_IDEA = 'plugin:/idea/metamodel/root.yaml';
+
+let configFromBack;
 
 export default {
   dochub: <TProcessEnvValues>{},
@@ -75,6 +80,17 @@ export default {
       }
     }
   },
+  get pluginName(): Plugins | undefined {
+    if (!this.isPlugin()) {
+      return undefined;
+    } else if (this.isPlugin(Plugins.idea)) {
+      return Plugins.idea;
+    } else if (this.isPlugin(Plugins.vscode)) {
+      return Plugins.vscode;
+    } else {
+      return undefined;
+    }
+  },
   // Адрес backend сервере
   get backendURL(): string {
     return this.dochub?.VUE_APP_DOCHUB_BACKEND_URL || (window?.origin && (window?.origin !== 'null') ? window?.origin : 'http://localhost:3030/');
@@ -87,16 +103,18 @@ export default {
     return (this.isBackendMode && process.env.VUE_APP_DOCHUB_SMART_ANTS_MODE) ? process.env.VUE_APP_DOCHUB_SMART_ANTS_MODE.toLowerCase() : 'front';
   },
   get isBackendMode() {
-    return !this.isPlugin() && (process.env.VUE_APP_DOCHUB_BACKEND_URL || ((process.env.VUE_APP_DOCHUB_MODE || '').toLowerCase() === 'backend'));
+    const backendUrl = process.env.VUE_APP_DOCHUB_BACKEND_URL;
+    const mode = (process.env.VUE_APP_DOCHUB_MODE || '').toLowerCase().trim();
+    return !this.isPlugin() && (backendUrl || (mode === 'backend'));
   },
   get isRolesMode(): boolean {
-    return (process.env.VUE_APP_DOCHUB_ROLES_MODEL || 'N').toUpperCase() === 'Y';
+    return (configFromBack?.roleModeEnabled || process.env.VUE_APP_DOCHUB_ROLES_MODEL || 'N').toUpperCase() === 'Y';
   },
   get isProduction(): boolean {
     return this.dochub.NODE_ENV === 'production';
   },
   get isTraceJSONata(): boolean {
-    return (this.dochub.VUE_APP_DOCHUB_JSONATA_ANALYZER || 'N').toUpperCase() === 'Y';
+    return (this.dochub.VUE_APP_DOCHUB_JSONATA_ANALYZER || this.additionalIdeEnv?.VUE_APP_DOCHUB_JSONATA_ANALYZER || 'N').toUpperCase() === 'Y';
   },
   get isPerfLoggerEnabled(): boolean {
     return !this.isBackendMode && process?.env?.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE === 'on';
@@ -109,8 +127,7 @@ export default {
         return systemSetting === priority;
       }
     } else if (systemSetting) {
-      // eslint-disable-next-line no-console
-      console.error(`Неправильно указан параметр "VUE_APP_DOCHUB_CACHE_LEVEL=${systemSetting}" в env!`, ENV_ERROR_TAG);
+      logger.error(() => `Неправильно указан параметр "VUE_APP_DOCHUB_CACHE_LEVEL=${systemSetting}" в env!`);
     }
 
     return false;
@@ -130,6 +147,12 @@ export default {
   },
   get ideSettings() {
     return (window.DocHubIDEACodeExt || window.DochubVsCodeExt)?.settings;
+  },
+  get logLevel() {
+    return this.ideSettings?.logLevel;
+  },
+  get isJsonataLogFuncEnable() {
+    return this.ideSettings?.isJsonataLogFuncEnable ?? this.dochub.VUE_APP_DOCHUB_JSONATA_LOG_FUNC_ENABLE?.toLowerCase() !== 'off' ?? true;
   },
   // Приходят из настройки env в ide в настройках плагина
   get additionalIdeEnv() {
@@ -175,6 +198,13 @@ export default {
       return this.ideSettings?.render.server;
     } else return envValue;
   },
+  get s3CloudUrl(): string {
+    if (this.isPlugin(Plugins.idea)) {
+      const url = this.ideSettings?.s3Cloud ?? '';
+      return `${url}`;
+    }
+    return '';
+  },
   // Определяет тип запроса к серверу рендеринга
   get plantUmlRequestType(): TEnvValue {
     if (!this.ideSettings?.isEnterprise) {
@@ -209,8 +239,7 @@ export default {
       } else host = this.ideSettings?.enterpriseServer;
     }
     result = (new URL(result, host)).toString();
-    // eslint-disable-next-line no-console
-    console.info('Source of metamodel is ', result);
+    logger.info(() => `Source of metamodel is ${result}`);
     return result;
   },
   get gigachatCredential(): string {
@@ -233,5 +262,26 @@ export default {
   },
   get pluginVersion(): string | null {
     return this.ideSettings?.pluginVersion;
+  },
+  get pluginMode(): string | null {
+    if (!this.isPlugin() || !this.ideSettings) {
+      return undefined;
+    }
+    return this.ideSettings.isEnterprise ? 'enterprise' : 'personal';
+  },
+  get authorityServer(): string | null {
+    return configFromBack?.authorityServer || process.env.VUE_APP_DOCHUB_AUTHORITY_SERVER;
+  },
+  get authorityClientId(): string | null {
+    return configFromBack?.authorityClientId || process.env.VUE_APP_DOCHUB_AUTHORITY_CLIENT_ID;
+  },
+  get authorityScope(): string | null {
+    return configFromBack?.authorityScope || process.env.VUE_APP_DOCHUB_AUTHORITY_SCOPE;
+  },
+  get backendEnv() {
+    return configFromBack;
+  },
+  async updateBackendEnv() {
+    configFromBack = await requestToBackend('/api/env-config', {}, null);
   }
 };

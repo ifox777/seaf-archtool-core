@@ -21,21 +21,52 @@
 */
 
 import express from 'express';
-import { logger } from '../utils/logger/index.mjs';
+import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import { parentPort } from 'worker_threads';
+import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
+
+changeLoggerImpl(mainLogger);
 
 const LOG_TAG = 'liveness';
+const logger = getLoggerWithTag(LOG_TAG);
 
-logger.log(`Liveness process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`, LOG_TAG, 'info');
+logger.info(() => `Liveness process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`);
 
 const livenessPort = process.env.VUE_APP_DOCHUB_LIVENESS_PORT || 8090;
 const app = express();
+let messageCurrent = 'The cluster is loading';
+let status = 'loading';
+let lastSuccessfulReloadTimestamp = null;
+let lastReloadTimestamp = null;
+let lastReloadSuccess = null;
+let launchTimestamp = null;
+
+parentPort.on('message', (message) => {
+  ({ messageCurrent, status, launchTimestamp, lastSuccessfulReloadTimestamp, lastReloadTimestamp, lastReloadSuccess } = message);
+});
+
+function timeSince(timestamp) {
+  if (!timestamp) return null;
+  const uptimeSec = (Date.now() - timestamp) / 1000;
+  const seconds = Math.floor(uptimeSec % 60);
+  const minutes = Math.floor(uptimeSec / 60 % 60);
+  const hours = Math.floor(uptimeSec / 3600);
+  return `${hours}:${minutes}:${seconds}`;
+}
 
 function startLivenessWorker(app, serverPort) {
   app.get('/health/livez', async(_, res) => {
-    return res.status(200).json({ status: 'alive' });
+    return res.status(200).json({ status });
   });
 
-  app.listen(serverPort, () => logger.log(`Liveness fork ${process.pid} running on ${serverPort}`, LOG_TAG, 'info'));
+  app.get('/health/info', async(_, res) => {
+    const uptime = timeSince(launchTimestamp);
+    const sinceLastSuccessfulReload = timeSince(lastSuccessfulReloadTimestamp);
+    const sinceLastReload = timeSince(lastReloadTimestamp);
+    return res.status(200).json({ status, messageCurrent, uptime, sinceLastSuccessfulReload, sinceLastReload, lastReloadSuccess });
+  });
+
+  app.listen(serverPort, () => logger.info(() => `Liveness worker ${process.pid} running on ${serverPort}`));
 }
 
 startLivenessWorker(app, livenessPort);

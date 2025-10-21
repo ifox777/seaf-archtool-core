@@ -31,11 +31,23 @@ import {
 } from './helpers.mjs';
 import {extractFrontmatter} from '@global/manifest/tools/yamlHeader.mjs';
 import { validateManifestData } from './manifestValidator.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const LOG_TAG = 'parser3.index.mjs';
+const logger = getLoggerWithTag(LOG_TAG);
 
 class PackageError extends Error {
   constructor(uri, message) {
     super(message);
     this.name = 'Package';
+    this.uri = uri;
+  }
+}
+
+class SyntaxError extends Error {
+  constructor(uri, message) {
+    super(message);
+    this.name = 'syntax';
     this.uri = uri;
   }
 }
@@ -54,12 +66,18 @@ class SourceItem {
 }
 
 export class Parser {
-  constructor() {
+  constructor(options = {}) {
+    const {
+      strictMode = false
+    } = options;
+    
+    this.strictMode = strictMode;
     this.parserVersion = 'v3';
 
     this.rootImports = [];
     this.imports = [];
     this.sources = {};
+    this.metamodels = {};
 
     this.sourceMap = {};
     this.mergeMap = {};
@@ -69,6 +87,9 @@ export class Parser {
     this.errors = {};
 
     this.isManifestBuilded = false;
+    // признак того, что манифест в процесс загрузки
+    this.manifestLoadInProgress = true;
+    this.afterLoadedCallbacks = [];
   }
 
   // ***************************** ОБРАБОТКА ОШИБОК *****************************
@@ -113,7 +134,7 @@ export class Parser {
       });
   }
 
-  refreshErrors() {
+  refreshErrors = function() {
     for(let uri in this.errors) {
       this.registerError(this.errors[uri], uri);
     }
@@ -130,7 +151,7 @@ export class Parser {
       ? this.onPullSource(uri,  baseURI ?? '/', this)
       : this.cache.request(uri, '/');
 
-    return new Promise((res) => {
+    return new Promise((res, rej) => {
       request
         .then((response) => {
           let data;
@@ -147,10 +168,19 @@ export class Parser {
             validateManifestData(data);
             res(data);
           } else {
-            throw new SyntaxError('Файл пустой или содержит ошибку в манифесте');
+            throw new SyntaxError(sourceUri, 'Файл пустой или содержит ошибку в манифесте');
           }
         })
         .catch((err) => {
+
+          if(this.strictMode) {
+            // todo: систематизировать ошибки в парсере [ERA-1330]
+            const error = err instanceof SyntaxError || err instanceof PackageError || err.response
+              ? err 
+              : new SyntaxError(sourceUri, 'Файл пустой или содержит ошибку в манифесте');
+            rej(error);
+          }
+
           this.isManifestBuilded
             ? this.errors[sourceUri] = err
             : this.registerError(err, sourceUri);
@@ -197,6 +227,9 @@ export class Parser {
           });
         });
       })
+      .catch((err) => {
+        root.rej(err);
+      })
       .finally(() => {
         root.isRootImport = false;
 
@@ -225,11 +258,24 @@ export class Parser {
       let startIndex = this.imports.indexOf(uri) + this.imports.length + 1;
       this.imports.splice(startIndex, 0, ...imports);
       Object.assign(this.sources, sources);
+      Object.assign(this.metamodels, this._getMetamodelVersions());
       this.rootImports.push(uri);
     } catch (e) {
+      if(this.strictMode) throw e;
       this.registerError(e, e?.uri || uri);
     }
   };
+
+  _getMetamodelVersions() {
+    return Object.values(this.sources)
+        .filter( el => { return el.manifest.$package; })
+        .map(el => {
+          const pkg = el.manifest.$package;
+          const key = Object.keys(pkg)[0];
+          return { [key]: pkg[key].version };
+        })
+        .reduce((acc, curr) => ({ ...acc, ...curr }), {});
+  }
 
   // ****************************** ОБХОД ДЕРЕВА ********************************
   // ****************************************************************************
@@ -723,6 +769,7 @@ export class Parser {
     this.rootImports = [];
     this.imports = [];
     this.sources = {};
+    this.metamodels = {};
 
     this.sourceMap = {};
     this.mergeMap = {};
@@ -733,13 +780,51 @@ export class Parser {
     this.isManifestBuilded = false;
   }
 
+  registerAfterLoadedCallback(name, func) {
+    if (typeof func !== 'function') {
+      logger.warn(
+          () => `Функция ${name} переданная для регистрации как callback после загрузки не является функцией и не может быть зарегистрирована`
+      );
+      return;
+    }
+
+    if (this.manifestLoadInProgress) {
+      logger.debug(
+          () => `Функция ${name} зарегистрирована как callback после загрузки`
+      );
+      this.afterLoadedCallbacks.push({
+        name: name,
+        func: func
+      });
+    } else {
+      try {
+        logger.debug(() => `Вызываем функцию [${name}] сейчас т.к. манифест уже загружен`);
+        func();
+      } catch (err) {
+        logger.warn(() => `Ошибка при вызове afterLoadedCallback ${name}`, err);
+      }
+    }
+  }
+
   startLoad() {
+    logger.debug(() => 'Загрузка манифеста началась');
+    this.manifestLoadInProgress = true;
     this.onStartReload && this.onStartReload(parser);
   }
 
   stopLoad() {
     this.build();
     this.onReloaded && this.onReloaded(this);
+    logger.debug(() => 'Загрузка манифеста завершена');
+    this.manifestLoadInProgress = false;
+    this.afterLoadedCallbacks.forEach(cb => {
+      try {
+        logger.debug(() => `Вызываем функцию [${cb.name}] после загрузки манифеста`);
+        cb.func();
+      } catch (err) {
+        logger.warn(() => `Ошибка при вызове afterLoadedCallback ${cb.name}`, err);
+      }
+    });
   }
 
   checkAwaitedPackages() {

@@ -32,9 +32,10 @@
 */
 
 import request from './request.mjs';
-import { logger } from '../utils/logger/index.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'storage-manager';
+const logger = getLoggerWithTag(LOG_TAG);
 const listeners = global.$listeners;
 
 export default {
@@ -43,9 +44,9 @@ export default {
         if (listeners.onFoundLoadingError) {
             request(listeners.onFoundLoadingError)
                 .catch((e) => {
-                    logger.error(`Error of delivery event onFoundLoadingError to [${listeners.onFoundLoadingError}] with error [${e.message}]`, LOG_TAG);
+                    logger.error(() => `Error of delivery event onFoundLoadingError to [${listeners.onFoundLoadingError}] with error [${e.message}]`);
                 });
-            logger.log(`Sent event onFoundLoadingError to [${listeners.onFoundLoadingError}]`, LOG_TAG, 'info');
+            logger.info(() => `Sent event onFoundLoadingError to [${listeners.onFoundLoadingError}]`);
         }
     }
 };

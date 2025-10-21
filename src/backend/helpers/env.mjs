@@ -42,6 +42,7 @@ import process from 'node:process';
 
 dotenv.config();
 
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -86,6 +87,7 @@ global.$logger = {
     logfile: process.env.VUE_APP_DOCHUB_LOGGER_LOGFILE,
     jsonataLogfile: process.env.VUE_APP_DOCHUB_JSONATA_LOGFILE,
     profileEnable: process.env.VUE_APP_DOCHUB_PERF_LOGGER_ENABLE === 'on',
+    profileLogToConsole: process.env.VUE_APP_DOCHUB_PERF_TO_CONSOLE === 'on',
     perfLogfile: process.env.VUE_APP_DOCHUB_PERF_LOGFILE
 };
 

@@ -1,6 +1,6 @@
 {
   "name": "seaf-archtool-core",
-  "version": "3.19.0",
+  "version": "3.21.1",
   "main": "src/backend/main.mjs",
   "type": "module",
   "files": [
@@ -30,6 +30,8 @@
     "@asyncapi/react-component": "2.6.3",
     "@asyncapi/web-component": "2.6.3",
     "@fontsource/cascadia-code": "5.2.2",
+    "@langchain/core": "0.3.26",
+    "@langchain/langgraph": "0.2.38",
     "@mdi/font": "5.9.55",
     "@mermaid-js/mermaid-mindmap": "9.3.0",
     "@sbol/clickstream-agent": "file:libs/sbol-clickstream-agent-0.8.15.tgz",
@@ -41,6 +43,7 @@
     "axios": "0.30.0",
     "babel-plugin-prismjs": "2.1.0",
     "babel-runtime": "6.26.0",
+    "colorspace": "file:./libs/colorspace",
     "compression": "1.8.1",
     "core-js": "3.26.1",
     "cors": "2.8.5",
@@ -53,6 +56,8 @@
     "gigachat": "0.0.14",
     "jsonata": "2.0.6",
     "jsrsasign": "11.1.0",
+    "langchain": "0.3.10",
+    "langchain-gigachat": "0.0.13",
     "markdown-it-katex": "file:./dummies/markdown-it-katex",
     "md5": "2.3.0",
     "mermaid": "11.6.0",
@@ -61,6 +66,7 @@
     "object-hash": "3.0.0",
     "oidc-client-ts": "2.4.0",
     "openapi-ui": "1.0.4",
+    "pg": "8.16.3",
     "prismjs": "1.30.0",
     "redis": "4.6.10",
     "semver": "7.7.1",
@@ -75,11 +81,14 @@
     "vue-cookie": "1.1.4",
     "vue-markdown": "2.2.4",
     "vue-router": "3.6.5",
+    "vue-toastification": "1.7.14",
     "vuetify": "2.6.14",
     "vuex": "3.6.2",
-    "winston": "3.15.0",
+    "winston": "3.17.0",
     "xml2js": "0.6.2",
-    "yaml": "1.10.2"
+    "yaml": "1.10.2",
+    "zod": "3.25.76",
+    "zod-to-json-schema": "3.24.6"
   },
   "devDependencies": {
     "@babel/eslint-parser": "7.19.1",
@@ -129,12 +138,15 @@
   },
   "overrides": {
     "cacheable-request": "13.0.8",
+    "colorspace": "file:./libs/colorspace",
     "cross-spawn": "7.0.6",
     "markdown-it": "14.1.0",
     "nth-check": "2.1.1",
     "prismjs": "1.30.0",
     "semver-regex": "3.1.4",
-    "trim-newlines": "5.0.0"
+    "trim-newlines": "5.0.0",
+    "http-proxy-middleware": "2.0.9",
+    "semver": "7.7.1"
   },
   "postcss": {
     "plugins": {

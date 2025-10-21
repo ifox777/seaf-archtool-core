@@ -107,7 +107,7 @@ export default {
 					}).catch(reject);
 				} break;
 				case 'data-manifest': {
-					const parser = new Parser();
+					const parser = new Parser({strictMode: true});
 					parser.onPullSource = (uri, baseURI) => this.request(uri, baseURI);
 
 					parser.import(data, baseURI)

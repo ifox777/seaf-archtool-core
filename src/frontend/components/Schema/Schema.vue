@@ -50,8 +50,10 @@
   import uri from '@front/helpers/uri';
   import copyToClipboard from '@front/helpers/clipboard';
   import env from '@front/helpers/env';
-
   import PlantUML from './PlantUML';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+  const logger = getLoggerWithTag('f/c/S/Schema');
 
   export default {
     name: 'Schema',
@@ -109,8 +111,7 @@
             const dsl = await requests.request(this.schema.uml.$dsl, this.baseURI);
             uml += dsl.data;
           } catch (e) {
-            // eslint-disable-next-line no-console
-            console.error(`Не получилось подключить кастомный DSL ${this.schema.uml.$dsl}`);
+            logger.error(() => `Не получилось подключить кастомный DSL ${this.schema.uml.$dsl}`);
             uml += `${PlantUMLDSL}\n`;
           }
         } else {

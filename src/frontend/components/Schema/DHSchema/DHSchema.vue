@@ -166,6 +166,9 @@
   import compress from '@global/compress/compress.mjs';
 
   import ZoomAndPan from '../zoomAndPan';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+  const logger = getLoggerWithTag('f/c/S/D/DHSchema');
 
   const CACHE_VERSION = 1; //Версия кеша, для контроля совместимости в новых версиях
 
@@ -220,8 +223,7 @@
                       // md5 && localStorage.setItem(cacheKey, JSON.stringify(message.graph));
                     } catch (e) {
                       //todo:разобраться с переполнением кэша
-                      // eslint-disable-next-line no-console
-                      console.warn(`Can't cache SA result: ${e}`);
+                      logger.warn(() => `Can't cache SA result:`, e);
                     }
                   }
                   success(message.graph);
@@ -697,8 +699,7 @@
           })
           .catch((e) => {
             this.error = e.text;
-            // eslint-disable-next-line no-console
-            console.error(e);
+            logger.error(() => '', e);
           })
           .finally(() => {
             this.isBuilding > 0 && this.isBuilding--;

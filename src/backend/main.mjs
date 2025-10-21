@@ -34,8 +34,9 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 */
 
+
+import { v4 as uuidv4 } from 'uuid';
 import './helpers/env.mjs';
-import {logger} from './utils/logger/index.mjs';
 import storeManager from './storage/manager.mjs';
 import express from 'express';
 import middlewareCompression from './middlewares/compression.mjs';
@@ -51,14 +52,19 @@ import middlewareHeaders from './middlewares/headers.mjs';
 import middlewareAccess from './middlewares/access.mjs';
 import manifestMutator from './controllers/manifestMutator.mjs';
 import recorder from './utils/logger/perf-recorder.mjs';
-
-const LOG_TAG = 'server';
+import {registerJsonataVersionFunction} from './helpers/jsonata/versionsFunc.mjs';
+import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 
 if (global.$logger.profileEnable) recorder.start();
 
 const app = express();
 const serverPort = process.env.VUE_APP_DOCHUB_BACKEND_PORT || 3030;
-const loggerEnabled = process.env.VUE_APP_DOCHUB_LOGGER_ENABLE?.toLowerCase() === 'on';
+
+//регистрируем основной логгер
+changeLoggerImpl(mainLogger);
+
+const logger = getLoggerWithTag('server');
 
 // Актуальный манифест
 app.storage = null;
@@ -72,11 +78,14 @@ middlewareHeaders(app);
 // Подключаем контроль доступа
 middlewareAccess(app);
 
+registerJsonataVersionFunction();
+
 // Основной цикл приложения
 const mainLoop = async function() {
+    const runUuid = uuidv4();
     // Загружаем манифест
     const server = app.listen(serverPort, function() {
-        logger.log(`DocHub server running on ${serverPort}`, LOG_TAG, 'info');
+        logger.info(() => `[${runUuid}] DocHub server running on ${serverPort}, wait message: "[${runUuid}] The application is ready...", maybe before`);
     });
 
     server.setTimeout(500000);
@@ -101,9 +110,7 @@ const mainLoop = async function() {
             controllerStorage(app);
 
             // Контроллер логирования
-            if (loggerEnabled) {
-                controllerLogger(app);
-            }
+            controllerLogger(app);
 
             // Мутатор манифеста
             if (process.env.MANIFEST_MUTATION === 'y') {
@@ -117,9 +124,11 @@ const mainLoop = async function() {
             controllerStatic(app);
 
             app.isReady = true;
+            logger.info(() => `[${runUuid}] The application is ready to accept requests`);
         }).catch(err => {
             app.isReady = false;
             app.errorMessage = err.message;
+            logger.error(() => `[${runUuid}] Error when start app`, err);
         });
 };
 

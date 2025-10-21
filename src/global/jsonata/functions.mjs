@@ -186,7 +186,7 @@ export default (queryDriver, functions, performanceLogger) => {
                 );
             }
             const result = await func.executor.evaluate(input?.context);
-            func.funcs = input.funcs;
+            func.funcs = input?.funcs;
             const output = prepareResult(func, result);
             logger?.setEnd(output);
             return output;

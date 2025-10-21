@@ -21,18 +21,13 @@
 */
 
 import * as fs from 'fs';
-import {Agent} from 'node:https';
-import {AgentOptions} from 'node:https';
+import {Agent, AgentOptions} from 'node:https';
 import {GigaChatClientConfig} from 'gigachat';
 
 const httpsAgent = (options?: AgentOptions, ca_bundle_file?: string, cert_file?: string, key_file?: string): Agent => {
 
   if (ca_bundle_file && fs.existsSync(ca_bundle_file)) {
     options.ca = fs.readFileSync(ca_bundle_file);
-    options = {
-      ...options,
-      rejectUnauthorized: true
-    };
   }
 
   if (cert_file && key_file && fs.existsSync(cert_file) && fs.existsSync(key_file)) {
@@ -51,12 +46,12 @@ export const gigachatOptions = async(options?: GigaChatClientConfig): Promise<Gi
   const cert_file = process.env.VUE_APP_GIGACHAT_CERT_FILE;
   const key_file = process.env.VUE_APP_GIGACHAT_KEY_FILE;
 
-  // Если указаны параметры сертификатов и нет credentials, используем их
   if (!process.env.VUE_APP_GIGACHAT_CREDENTIAL && ca_bundle_file && cert_file && key_file) {
     options.httpsAgent = httpsAgent({}, ca_bundle_file, cert_file, key_file);
+  } else if(ca_bundle_file) {
+    options.httpsAgent = httpsAgent({}, ca_bundle_file);
   } else {
-    // В противном случае используем агент без проверки сертификатов
-    options.httpsAgent = httpsAgent({rejectUnauthorized: false});
+    options.httpsAgent = httpsAgent();
   }
 
   // Добавляем base_url, если он задан

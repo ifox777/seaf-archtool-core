@@ -69,7 +69,7 @@ function htmlEscape(str) {
     .replace(/'/g, '&#39;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/\n/g, '<br>');
+    .replace(/\n/g, '&#10;');
 }
 
 export default function exportToExcel(headers, data = [], worksheetName) {
@@ -83,9 +83,7 @@ export default function exportToExcel(headers, data = [], worksheetName) {
       return (
         '<tr>' +
         headers
-          .map(({ value }) => {
-            return `<td>${htmlEscape(row[value] || '')}</td>`;
-          })
+          .map(({ value }) => `<td style="vertical-align: top;" x:str="${htmlEscape(row[value] || '')}"></td>`)
           .join('') +
         '</tr>'
       );

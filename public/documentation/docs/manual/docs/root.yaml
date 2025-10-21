@@ -36,6 +36,7 @@ imports:
   - examples/charts.yaml
   - examples/editable-table.yaml
   - examples/inlinemeta.md
+  - examples/markaper.yaml
 docs:
   # *****************************************  
   #        Руководство по документам 

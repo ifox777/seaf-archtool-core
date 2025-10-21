@@ -20,6 +20,7 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
 */
 
-import plugin from './components/index.vue';
+import plugin from './index.vue';
 
+export const logger = DocHub.documents.getLoggerWithTag('editable-table');
 DocHub.documents.register('editable-table', plugin);

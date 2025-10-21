@@ -39,7 +39,6 @@
   <box class="space">
     <context-menu v-model="menu.show" v-bind:x="menu.x" v-bind:y="menu.y" v-bind:items="contextMenu" />
     <dochub-anchor id="" />
-    <div v-if="toc" class="toc" v-html="toc" />
     <markdown
       v-if="(markdown !== null)"
       toc
@@ -75,9 +74,12 @@
   import Spinner from '@front/components/Controls/Spinner.vue';
   import env from '@front/helpers/env';
   import sanitizeUrl from '@global/helpers/sanitizeUrl.mjs';
-  import {extractFrontmatter} from "@global/manifest/tools/yamlHeader.mjs";
+  import {extractFrontmatter} from '@global/manifest/tools/yamlHeader.mjs';
   import {pageEventRegDoc, waitNextDoc} from '@front/clickstream/pageEvent.ts';
-  import consts from "@front/consts.js";
+  import consts from '@front/consts.js';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+  const logger = getLoggerWithTag('f/c/D/DocMarkdown');
 
   export default {
     name: 'DocMarkdown',
@@ -161,8 +163,7 @@
         const route = Object.assign({}, this.$router.currentRoute);
         const query = Object.assign({}, this.$router.currentRoute.query);
         query.redirect =  uri.makeURIByBaseURI(ref, this.currentURL);
-        // eslint-disable-next-line no-console
-        console.info(route.query);
+        logger.info(() => route.query);
         this.$router.push({
           params: route.query,
           query
@@ -172,7 +173,7 @@
       rendered(outHtml) {
         let docCount = 0; // счетчик количества сработавших replace, нужен ниже
         // Парсим ссылки на объекты DocHub
-        const result = outHtml.replace(/<img /g, () => { docCount++; return '<dochub-object :baseURI="baseURI" :inline="true" ';})
+        let result = outHtml.replace(/<img /g, () => { docCount++; return '<dochub-object :baseURI="baseURI" :inline="true" ';})
           .replace(/\{\{/g, '<span v-pre>{{</span>')
           .replace(/\}\}/g, '<span v-pre>}}</span>');
         // если replace сработал хоть 1 раз, значит будет подгрузка вложенных документов
@@ -180,6 +181,9 @@
         if (docCount > 0) {
           waitNextDoc(consts.clickstream.MARKDOWN_WAIT_SUBDOC_RENDER_MS);
         }
+        // Заменяем [[toc]] на содержимое TOC, если оно присутствует
+        result = this.insertTOCIfNeeded(result);
+
         if (this.outHTML != result) {
           this.showDocument = false;
           this.outHTML = result;
@@ -196,11 +200,41 @@
         Prism.highlightAll();
         return '';
       },
+      insertTOCIfNeeded(result) {
+        if (!this.toc) {
+          return result;
+        }
+
+        const replaced = result.replace(/\[\[toc]]/, `<div class="toc">${this.toc}</div>`);
+        // если замена произошла, значит пользователь добавить плейсхолдер [[toc]] и мы на это место добавили оглавление
+        if (replaced !== result) {
+          return replaced;
+        }
+
+        // Если пользователь не вставил [[toc]], добавим в начало
+        return `<div class="toc">${this.toc}</div>\n\n` + result;
+      },
+      /**
+       * callback для библиотеки markdown. Сюда приходит отрендеренный toc в виде html
+       * @param tocHTML - html содержащий toc
+       */
       tocRendered(tocHTML) {
-        // Не выводим оглавление, если в нем всего три раздела или меньше
-        // eslint-disable-next-line no-useless-escape
-        if (!this.inline && this.tocShow && ((tocHTML.match(/\<li\>.*\<\/li\>/g) || []).length > 3))
-          this.toc = tocHTML;
+        // если явно указано, что toc не нужен в документе или во вложении, тогда не сохраняем его
+        if (this.profile?.toc === false || this.inline || !this.tocShow) {
+          this.toc = null;
+          return;
+        }
+        if (this.profile?.toc !== true) {
+          // Считаем количество заголовков только если пользователь явно не указал, что toc нужен
+          // т.е. если нет toc или он не равен true
+          const listItemsCount = (tocHTML.match(/<li>.*?<\/li>/g) || []).length;
+
+          if (listItemsCount <= 3) {
+            this.toc = null;
+            return;
+          }
+        }
+        this.toc = tocHTML;
       },
       prepareMarkdown(content) {
         // Преобразуем встроенный код в объекты документов
@@ -245,6 +279,9 @@
   };
 </script>
 
+<!--todo: ERA-1329: создание toc работает в любом месте, но по какой-то причине вылетает ошибка
+          vue-router.esm.js:2046 Uncaught (in promise) NavigationDuplicated: Avoided redundant navigation to current location: "/entities/docs/blank?dh-doc-id=seaf.no-toc".
+          так же при скролле выбранный заголовок прячется за шапкой, надо править-->
 <style>
 
 .table-of-contents {

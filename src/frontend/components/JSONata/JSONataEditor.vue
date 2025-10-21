@@ -108,6 +108,15 @@
         automaticLayout: true
       });
       this.editor.setModel(this.model);
+      this.editor.addAction({
+        id: 'custom.select-all',
+        label: 'Select All',
+        contextMenuGroupId: 'navigation',
+        run: function(editor) {
+          const range = editor.getModel().getFullModelRange();
+          editor.setSelection(range);
+        }
+      });
     },
     unmounted() {
       this.editor.dispose();

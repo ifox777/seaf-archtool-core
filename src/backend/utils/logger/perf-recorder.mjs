@@ -21,7 +21,10 @@
 */
 
 import { recorder } from '../../../global/logger/perf-recorder.mjs';
-import perfLogger from './profile-logger.mjs';
+import { profileLogger } from '@back/utils/logger/constLoggers.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const logger = getLoggerWithTag('perf-recorder');
 
 const object = {};
 const INTERVAL = process.env.VUE_APP_DOCHUB_PERF_INTERVAL || 30000;
@@ -55,7 +58,7 @@ export default Object.assign(object, recorder, {
 			object.reportGc(entry.detail.kind, entry.duration);
 		}
 	}),
-	perfLogger,
+	profileLogger,
 	reportGc(kind, duration) {
 		const ops = KIND_LIST[kind];
 		accumNum[ops]++;
@@ -71,14 +74,18 @@ export default Object.assign(object, recorder, {
 	},
     start() {
         if (!this.observer) return;
+		if (!profileLogger) {
+			logger.info(() => 'Perf recorder observe is not running because the logger for it has not been created.');
+			return;
+		}
         this.observer.observe({ entryTypes: ['gc'] });
         setInterval(() => {
             const mem = process.memoryUsage();
-            this.perfLogger.log(`Scavenge: ${accumNum.scavenge} ops, ${accumDur.scavenge.toFixed(2)} ms`, 'gc', 'debug');
-            this.perfLogger.log(`MarkCompact: ${accumNum.markCompact} ops, ${accumDur.markCompact.toFixed(2)} ms`, 'gc', 'debug');
-            this.perfLogger.log(`MarkSweep: ${accumNum.markSweep} ops, ${accumDur.markSweep.toFixed(2)} ms`, 'gc', 'debug');
+			profileLogger.trace('gc', () => `Scavenge: ${accumNum.scavenge} ops, ${accumDur.scavenge.toFixed(2)} ms`);
+			profileLogger.trace('gc', () => `MarkCompact: ${accumNum.markCompact} ops, ${accumDur.markCompact.toFixed(2)} ms`);
+			profileLogger.trace('gc', () => `MarkSweep: ${accumNum.markSweep} ops, ${accumDur.markSweep.toFixed(2)} ms`);
             for (const funcId in this.jsonataStore) {
-                this.perfLogger.log(`${funcId} called ${this.jsonataStore[funcId].count} times, took ${this.jsonataStore[funcId].duration.toFixed(2)} ms`, 'jsonata', 'debug');
+				profileLogger.trace('jsonata-func-perf', () => `${funcId} called ${this.jsonataStore[funcId].count} times, took ${this.jsonataStore[funcId].duration.toFixed(2)} ms`, 'jsonata');
                 delete this.jsonataStore[funcId];
             }
 			if (currentDatasets.size) {
@@ -86,10 +93,10 @@ export default Object.assign(object, recorder, {
 				currentDatasets.forEach((value, key) => {
 					data += `${key}: ${value}; `;
 				});
-				this.perfLogger.log(`Current datasets: ${data}`, 'datasets', 'debug');
+				profileLogger.trace('datasets', () => `Current datasets: ${data}`);
 			}
-            this.perfLogger.log(`RSS: ${(mem.rss / 1024 / 1024).toFixed(2)} MB`, 'memory', 'debug');
-            this.perfLogger.log(`Used heap: ${(mem.heapUsed / 1024 / 1024).toFixed(2)} MB`, 'memory', 'debug');
+			profileLogger.trace('memory', () => `RSS: ${(mem.rss / 1024 / 1024).toFixed(2)} MB`);
+			profileLogger.trace('memory', () => `Used heap: ${(mem.heapUsed / 1024 / 1024).toFixed(2)} MB`);
             accumNum = {...INIT_NUMBERS};
             accumDur = {...INIT_DURATION};
         }, INTERVAL);

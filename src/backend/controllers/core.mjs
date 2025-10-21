@@ -31,8 +31,9 @@
 	  R.Piontik <r.piontik@mail.ru> - 2024
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2025
-      Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
+      Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024, 2025
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import datasets from '../helpers/datasets.mjs';
@@ -42,17 +43,19 @@ import cache from '../storage/cache.mjs';
 import queries from '../../global/jsonata/queries.mjs';
 import helpers from './helpers.mjs';
 import compression from '../../global/compress/compress.mjs';
-import {logger} from '../utils/logger/index.mjs';
 import {isRolesMode} from '../utils/roles.mjs';
 import {prepareRequestBody} from '../middlewares/prepareRequestBody.mjs';
 import objectHash from 'object-hash';
 import {commitToBitbucket} from '../helpers/bitbucketCommit.mjs';
 import {checkRepositoryAPI} from '../middlewares/checkRepositoryAPI.mjs';
 import {buildUserMenu} from '@global/manifest/services/menu-builder.mjs';
+import {extractUserData, generateLogoutUrl, getLogoutConfigForIssuer} from '../helpers/account.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const compressor = compression();
 
 const LOG_TAG = 'controller-core';
+const logger = getLoggerWithTag(LOG_TAG);
 export default (app) => {
 
     // Парсит переданные во внутреннем формате данные
@@ -70,6 +73,20 @@ export default (app) => {
         res.json({title: process.env.VUE_APP_DOCHUB_TITLE || 'SEAF'});
     });
 
+    // Динамическая конфигурация фронта
+    app.get('/api/env-config', (_, res) => {
+        res.json(
+            {
+                clickstreamReportUrl: process.env.VUE_APP_CLICKSTREAM_REPORT_URL,
+                clickstreamApiKey: process.env.VUE_APP_CLICKSTREAM_API_KEY,
+                roleModeEnabled: global.$roles.MODE,
+                authorityServer: process.env.VUE_APP_DOCHUB_AUTHORITY_SERVER,
+                authorityClientId: process.env.VUE_APP_DOCHUB_AUTHORITY_CLIENT_ID,
+                authorityScope: process.env.VUE_APP_DOCHUB_AUTHORITY_SCOPE
+            }
+        );
+    });
+
     // Выполняет произвольные запросы 
     app.get('/core/storage/jsonata/:query', async function(req, res) {
         if (!helpers.isServiceReady(app, res)) return;
@@ -80,12 +97,12 @@ export default (app) => {
             : request.query;
 
         await jsonata.makeJSONataQueryResponse(app, query, res, request.params, request.subject, req.userProfile?.roleId);
-        const jsonLog = JSON.stringify({
+        const end = Date.now();
+        logger.info(() => JSON.stringify({
             userName: req.userProfile?.userName,
-            time: Date.now() - start,
+            time: end - start,
             originalUrl: req.originalUrl
-        });
-        logger.log(jsonLog, LOG_TAG, 'info');
+        }));
     });
 
     // Запрос на обновление манифеста
@@ -110,12 +127,12 @@ export default (app) => {
                 .then(() => cache.clearCache(oldHash))
                 .then(() => res.json({message: 'success'}));
 
-            const jsonLog = JSON.stringify({
+            const end = Date.now();
+            logger.info(() => JSON.stringify({
                 userName: req.userProfile?.userName,
-                time: Date.now() - start,
+                time: end - start,
                 originalUrl: req.route.path
-            });
-            logger.log(jsonLog, LOG_TAG, 'info');
+            }));
         }
     });
 
@@ -173,15 +190,14 @@ export default (app) => {
                 return await ds.getData(storageManifest, profile, params);
             }
         }, res).catch(() => {
-            logger.error('Error of release data', LOG_TAG);
+            logger.error(() => 'Error of release data');
         });
-
-        const jsonLog = JSON.stringify({
+        const end = Date.now();
+        logger.info(() => JSON.stringify({
             userName: req.userProfile?.userName,
-            time: Date.now() - start,
+            time: end - start,
             originalUrl: req.originalUrl
-        });
-        logger.log(jsonLog, LOG_TAG, 'info');
+        }));
     });
 
     // Возвращает главное меню
@@ -197,9 +213,22 @@ export default (app) => {
 
         await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async() => {
             const datasetDriver = datasets(app);
-            return await buildUserMenu(storageManifest, datasetDriver.jsonataDriver, logger);
+            return await buildUserMenu(storageManifest, datasetDriver.jsonataDriver);
         }, res).catch((err) => {
-            logger.error(`Error while building user menu: ${err}`, LOG_TAG, 'error');
+            logger.error(() => `Error while building user menu: ${err}`);
+        });
+    });
+
+    // флаг меняется только с перезапуском, так что вычисляем его один раз
+    const enableVersionChecker = process.env.VUE_APP_VERSION_CHECKER_ENABLE !== 'false';
+    // Возвращает версии
+    app.get('/core/storage/versions', async function(req, res) {
+        if (!helpers.isServiceReady(app, res)) return;
+        res.status(200).json({
+            metamodels: app.storage.parser.metamodels,
+            archHash: app.storage.hash,
+            coreVersion: process.env.npm_package_version,
+            enableChecker: enableVersionChecker
         });
     });
 
@@ -209,12 +238,12 @@ export default (app) => {
         const start = Date.now();
 
         res.json(app.storage.problems || []);
-        const jsonLog = JSON.stringify({
+        const end = Date.now();
+        logger.info(() => JSON.stringify({
             userName: req.userProfile?.userName,
-            time: Date.now() - start,
+            time: end - start,
             originalUrl: req.originalUrl
-        });
-        logger.log(jsonLog, LOG_TAG, 'info');
+        }));
     });
 
     // Создает коммит в репозитории
@@ -223,6 +252,8 @@ export default (app) => {
         checkRepositoryAPI,
         prepareRequestBody,
         async function requestBitbucket(req, res) {
+            const start = Date.now();
+
             const hash = req.params.hash || '$unknown$';
             const rootPath = app.storage?.md5Map[hash]
                 .split('@')[1]
@@ -246,19 +277,75 @@ export default (app) => {
                 updatedContent[path] = content[url];
             }
 
+            const jsonLog = {
+                userName: req.userProfile?.userName,
+                originalUrl: req.originalUrl
+            };     
+
             try {
                 await commitToBitbucket(updatedContent);
+                jsonLog.time = Date.now() - start;
+                jsonLog.message = 'On change: bitbucket repository has been updated';
+                logger.info(() => JSON.stringify(jsonLog));
 
                 await app.storage.parser.onChange(layersToUpdate);
+                jsonLog.time = Date.now() - start;
+                jsonLog.message = 'On change: manifest has been changed';
+                logger.info(() => JSON.stringify(jsonLog));
 
                 app.storage.hash = objectHash(app.storage.manifest);
 
                 res.status(201).json({message: 'Created'});
             } catch (err) {
-                res.status(err?.response?.status).json(err?.response?.data);
+                jsonLog.time = Date.now() - start;
+                jsonLog.message = err;
+                logger.error(() => JSON.stringify(jsonLog));
+
+                res.status(err?.response?.status || 500).json(err?.message);
             }
 
         }
     );
+
+    // Получаем информацию о пользователе с учетом конфигурации в .env.
+    app.get('/core/user-info', (req, res) => {
+        if (isRolesMode()) {
+            const payload = req.userProfile.payload;
+            const user = extractUserData(payload);
+            res.json({ user });
+        }
+    });
+
+    // Формируем logout URL для различных oidc providers.
+    app.get('/core/logout-url', (req, res) => {
+        if (isRolesMode()) {
+            // Получаем redirect URL из query параметров.
+            const postLogoutRedirectUri = req.query?.post_logout_redirect_uri;
+
+            if (!postLogoutRedirectUri) {
+                return res.status(400).json({errorMessage: 'No post_logout_redirect_uri provided'});
+            }
+
+            const payload = req.userProfile.payload;
+            const iss = payload?.iss;
+
+            // Получаем конфигурацию провайдера
+            const providerConfig = getLogoutConfigForIssuer(iss);
+
+            if (!providerConfig) {
+                return res.status(500).json({errorMessage: 'Logout is currently unavailable. Please contact support.'});
+            }
+
+            // Генерируем URL-адрес выхода из системы на основе конфигурации провайдера.
+            const logoutUrl = generateLogoutUrl(providerConfig, postLogoutRedirectUri);
+
+            if (!logoutUrl) {
+                return res.status(500).json({errorMessage: 'Logout URL could not be generated'});
+            }
+
+            // Везвращаем URL-адрес выхода из системы на фронтенд.
+            return res.status(200).json({logoutUrl});
+        }
+    });
 };
 

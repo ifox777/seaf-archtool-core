@@ -76,6 +76,7 @@
   .mkr-grid-row {
     display: grid;
     grid-template-columns: 0.8fr 1fr;
+    overflow-inline: auto;
   }
   @media (max-width: 640px) {
     .mkr-grid-row {

@@ -35,7 +35,6 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
 */
 
-import { logger } from '../utils/logger/index.mjs';
 import manifestParser from '@global/manifest/parser3/index.mjs';
 import cache from './cache.mjs';
 import md5 from 'md5';
@@ -52,24 +51,26 @@ import datasetsWarmup from '../cluster/datasets-warmup.mjs';
 import {BaseEntities} from '@global/entities/entities.mjs';
 import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
 import userMenuWarmup from '../cluster/user-menu-warmup.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'storage-manager';
-logger.log(`Storage manager uses manifest parser ${manifestParser.parserVersion}`, LOG_TAG, 'info');
+const logger = getLoggerWithTag(LOG_TAG);
+logger.info(() => `Storage manager uses manifest parser ${manifestParser.parserVersion}`);
 
 manifestParser.logger = logger;
 manifestParser.cache = cache;
 manifestParser.onError = (error) => {
-	logger.error(`Error of loading manifest ${error}`, LOG_TAG);
+	logger.error(() => `Error of loading manifest ${error}`);
 };
 
 // eslint-disable-next-line no-unused-vars
 manifestParser.onStartReload = (parser) => {
-	logger.log('Manifest start reloading', LOG_TAG, 'info');
+	logger.info(() => 'Manifest start reloading');
 };
 
 // eslint-disable-next-line no-unused-vars
 manifestParser.onReloaded = (parser) => {
-	logger.log('Manifest is reloaded', LOG_TAG, 'info');
+	logger.info(() => 'Manifest is reloaded');
 };
 
 export default {
@@ -90,7 +91,7 @@ export default {
 	onApplyManifest: [],
 	reloadManifest: async function(app) {
 
-		logger.log('Run full reload manifest', LOG_TAG, 'info');
+		logger.info(() => 'Run full reload manifest');
 		// Загрузку начинаем с виртуального манифеста
 		cache.errorClear();
 		let storageManifest = {};
@@ -104,9 +105,9 @@ export default {
 		};
 
 		let createRoleManifest = async function() {
+			// загружаю основной файл с ролями
+			const {URI} =  global.$roles;
 			try {
-				// загружаю основной файл с ролями
-				const {URI} =  global.$roles;
 				const url = uriTool.makeURL(URI).url;
 				const manifest = await loader(url);
 				// загружаю правила по умолчанию
@@ -117,10 +118,12 @@ export default {
 
 				for (const role in manifest?.roles) {
 					const filters = systemRoles.concat(manifest?.roles[role]);
+					logger.debug(() => `start build manifest for role [${role}]`);
 					storageManifest.manifests[role] = newManifest(storageManifest.manifests.origin, exclude, filters);
+					logger.debug(() => `finish build manifest for role [${role}]`);
 				}
 			} catch (e) {
-				logger.error(`Ошибка при загрузке манифеста с ролями ${e.uri || url}: ${e.message}`, LOG_TAG);
+				logger.error(() => `Ошибка при загрузке манифеста с ролями ${e.uri || URI}: ${e.message}`);
 			}
 		};
 
@@ -135,13 +138,16 @@ export default {
 			baseManifest = storageManifest.manifests[DEFAULT_ROLE];
 		}
 
-		entities(baseManifest);
+		// Полный манифест. Если включена ролевая модель, то берем манифест origin (в котором есть все элементы), без ролевой просто манифест
+		const fullManifest = isRolesMode() ? storageManifest.manifests : manifestParser.manifest;
+		const hash = objectHash(fullManifest);
+		entities(isRolesMode() ? storageManifest.manifests.origin : manifestParser.manifest);
 
-		logger.log('Full reload is done', LOG_TAG, 'info');
+		logger.info(() => 'Full reload is done');
 		const result = {
 			manifest: baseManifest,
 			parser: manifestParser,
-			hash: objectHash(baseManifest), // HASH состояния для контроля в кластере
+			hash: hash, // HASH состояния для контроля в кластере
 			mergeMap: {},								// Карта склейки объектов
 			md5Map: {}, 								// Карта путей к ресурсам по md5 пути
 			manifests: {...storageManifest.manifests},
@@ -152,7 +158,7 @@ export default {
 		};
 
 		// Выводим информацию о текущем hash состояния
-		logger.log(`Hash of manifest is ${result.hash}`, LOG_TAG, 'info');
+		logger.info(() => `Hash of manifest is ${result.hash}`);
 
 		// Если есть ошибки загрузки, то дергаем callback 
 		result.problems.length && events.onFoundLoadingError();
@@ -168,13 +174,15 @@ export default {
 	},
 	applyManifest: async function(app, storage, isCluster = false, isPrimary = false) {
 		app.storage = storage;  // Инициализируем данные хранилища
-		this.resetCustomFunctions(storage.manifest);
+		// При включенной ролевой модели берем функции из полного манифеста (origin)
+		this.resetCustomFunctions(isRolesMode() ? app.storage.manifests.origin : app.storage.manifest);
 		if (isCluster && !isPrimary) {
 			app.storage.parser = {
 				...manifestParser,
 				...app.storage.parser,
 				mergeMap: storage.mergeMap,
-				manifest: storage.manifest
+				manifest: storage.manifest,
+				isManifestBuilded: true
 			};
 			entities(storage.manifest, app.storage.schema);
 		} else {

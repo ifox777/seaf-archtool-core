@@ -27,6 +27,8 @@ declare var DochubVsCodeExt: {
     gigachatScope: string;
     gigachatDefaultModel: string;
     gigachatTimeout: number;
+    logLevel: string;
+    isJsonataLogFuncEnable: boolean;
     additionalEnv: string;
   }
 };
@@ -54,6 +56,8 @@ declare var DocHubIDEACodeExt: {
     gigachatScope: string;
     gigachatDefaultModel: string;
     gigachatTimeout: number;
+    logLevel: string;
+    isJsonataLogFuncEnable: boolean;
     additionalEnv: string; // Строка с любыми env для переопределения, когда не делаем отдельную настройку, но оставляем возможность поменять значение
   }
 };

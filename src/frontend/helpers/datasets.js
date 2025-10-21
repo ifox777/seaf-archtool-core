@@ -44,7 +44,7 @@ import pathTool from '@global/manifest/tools/path.mjs';
 import env from '@front/helpers/env';
 import compress from '@global/compress/compress.mjs';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
-import logger from '@global/logger/logger.mjs';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const compressor = compress({
   // eslint-disable-next-line no-undef
@@ -54,6 +54,7 @@ const compressor = compress({
 });
 
 const LOG_TAG = 'dataset-driver';
+const logger = getLoggerWithTag(LOG_TAG);
 
 export default function() {
   return Object.assign({
@@ -85,7 +86,7 @@ export default function() {
       },
       // Драйвер запросов JSONata
       jsonataDriver: query,
-      performanceLogger: env.isPerfLoggerEnabled ? new PerformanceLogger(logger) : null,
+      performanceLogger: env.isPerfLoggerEnabled ? new PerformanceLogger(getLogger()) : null,
       async parseSource(context, data, subject, params, baseURI) {
         const sourceType = source.type(data);
         if (sourceType === 'id' && env.isPlugin()) {
@@ -113,7 +114,7 @@ export default function() {
             return response.data;
           } catch (e) {
             if (e?.response?.data) {
-              logger.error(e, LOG_TAG);
+              logger.error(() => `Error request to url ${url}` ,e);
               return Promise.reject(e.response.data.message ?? e.response.data);
             } else return Promise.reject(e);
           }

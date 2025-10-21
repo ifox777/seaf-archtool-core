@@ -20,7 +20,9 @@
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
-import logger from './logger.mjs';
+import {getLogger} from '@global/logger/v2/logger.mjs';
+
+let logger = getLogger();
 
 export const recorder = {
 	jsonataStore: {},

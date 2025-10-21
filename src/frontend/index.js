@@ -44,6 +44,7 @@ import Prism from 'prismjs';
 import Axios from 'axios';
 import Vue from 'vue';
 import VueCookie from 'vue-cookie';
+import Toast from 'vue-toastification';
 import Vuetify from 'vuetify';
 import Vuex from 'vuex';
 import '@idea/papi';
@@ -74,18 +75,34 @@ import '@assets/styles/main.css';
 import '@front/storage/indexedDB';
 import 'swagger-ui/dist/swagger-ui.css';
 import 'vuetify/dist/vuetify.min.css';
-import {UserManager, settings as oidcSettings} from '@/oidc-settings';
+import 'vue-toastification/dist/index.css';
+import {UserManager, getOidcSettings} from '@front/oidc-settings';
+import {registerJsonataVersionFunction} from '@front/helpers/jsonata/versionsFunc';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const logger = getLoggerWithTag('f/index');
+
+if (env.isBackendMode) {
+  await env.updateBackendEnv();
+}
+
+const odicSettings = getOidcSettings();
 
 window.Vue = Vue;
 window.Router = router;
 window.EventBus = new Vue();
-window.OidcUserManager = new UserManager(oidcSettings);
+window.OidcUserManager = new UserManager(odicSettings);
 
 Vue.use(Vuex);
 Vue.use(Vuetify);
 Vue.use(VueCookie);
 Vue.use(VueSplit);
 Vue.use(AsyncComputed);
+Vue.use(Toast, {
+  transition: 'Vue-Toastification__fade',
+  maxToasts: 2,
+  newestOnTop: false
+});
 
 Vue.prototype.$axios = Axios;
 Vuex.Store.prototype.$axios = Axios;
@@ -130,8 +147,10 @@ const vuetify = new Vuetify({
 if (!env.isPlugin()) {
   void enableClickstream();
 } else {
-  console.log('In plugin: запуск clickstream будет позже, после получения настроек');
+  logger.info(() => 'In plugin: запуск clickstream будет позже, после получения настроек');
 }
+
+registerJsonataVersionFunction();
 
 export default {
   router,

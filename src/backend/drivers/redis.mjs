@@ -33,27 +33,40 @@
 */
 
 // Обеспечивает подключение к Redis
-import { logger } from '../utils/logger/index.mjs';
 import { createClient } from 'redis';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'redis-driver';
+const logger = getLoggerWithTag(LOG_TAG);
 
 let client = null;
 
 export default async function() {
     if (client) return client;
-    const url = process.env.VUE_APP_DOCHUB_REDIS_URL;
-    client = url ? createClient({url}) : createClient();
-    client.on('error', err => logger.error(`Error of redis client: ${err.toString()}`, LOG_TAG));
+    const options = {
+        url: process.env.VUE_APP_DOCHUB_REDIS_URL
+    };
+    const pingInterval = parseInt(process.env.VUE_APP_DOCHUB_REDIS_PING_INTERVAL);
+    const keepAlive = parseInt(process.env.VUE_APP_DOCHUB_REDIS_KEEPALIVE);
+    if(!Number.isNaN(pingInterval)) {
+        options.pingInterval = pingInterval;
+    }
+    if(!Number.isNaN(keepAlive)) {
+        options.socket = {
+            keepAlive
+        };
+    }
+    client = createClient(options);
+    client.on('error', err => logger.error(() => `Error of redis client: ${err.toString()}`));
     await client.connect();
-    logger.log('Redis client is enabled', LOG_TAG, 'info');
+    logger.info(() => 'Redis client is enabled');
     if (process.env.VUE_APP_DOCHUB_REDIS_DEL) {
       const delCommand = process.env.VUE_APP_DOCHUB_REDIS_DEL;
       client.del = async function(keys) {
         const keysArray = Array.isArray(keys) ? keys : [keys];
         await this.sendCommand([delCommand, ...keysArray]);
       };
-      logger.log(`Redis del command is overridden by ${delCommand}.`, LOG_TAG, 'info');
+      logger.info(() => `Redis del command is overridden by ${delCommand}.`);
     }
     return client;
 }

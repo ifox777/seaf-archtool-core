@@ -31,14 +31,15 @@
 */
 
 import {getCurrentRoleId, isRolesMode} from '@back/utils/roles.mjs';
-import {logger} from '@back/utils/logger/index.mjs';
 import {KJUR} from 'jsrsasign';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'role-access';
+const logger = getLoggerWithTag(LOG_TAG);
 
 export default (app) => {
     app.use(async(req, res, next) => {
-        logger.log(`Headers: ${JSON.stringify(req.headers, null, 2)}`, LOG_TAG, 'debug');
+        logger.trace(() => `Headers: ${JSON.stringify(req.headers, null, 2)}`);
 
         if (isRolesMode()) {
             const jwt = req.headers?.authorization?.slice('Bearer '.length);
@@ -46,23 +47,25 @@ export default (app) => {
                 try {
                     if (KJUR.jws.JWS.verifyJWT(jwt, process.env.VUE_APP_DOCHUB_AUTH_PUBLIC_KEY, {alg: ['RS256']})) {
                         const parsedJWT = KJUR.jws.JWS.parse(jwt);
-                        logger.log(`Parsed JWT: ${JSON.stringify(parsedJWT, null, 2)}`, LOG_TAG, 'debug');
+                        logger.trace(() => `Parsed JWT: ${JSON.stringify(parsedJWT, null, 2)}`);
                         req.userProfile = {
                             userName: parsedJWT?.payloadObj.preferred_username,
-                            roleId: await getCurrentRoleId(parsedJWT?.payloadObj?.realm_access?.roles || [])
+                            roleId: await getCurrentRoleId(parsedJWT?.payloadObj?.realm_access?.roles || []),
+                            payload: parsedJWT?.payloadObj
                         };
                     } else {
-                        logger.log(`JWT signature is not verified. JWT: ${JSON.stringify(jwt)}`, LOG_TAG, 'warn');
+                        logger.warn(() => `JWT signature is not verified. JWT: ${JSON.stringify(jwt)}`);
                     }
                 } catch (e) {
-                    logger.log(`User info retrieve error: ${e.message}`, LOG_TAG, 'warn');
+                    logger.warn(() => `User info retrieve error: ${e.message}`);
                 }
             }
 
             if (!req.userProfile){
                 req.userProfile = {
                     userName: 'default',
-                    roleId: 'default'
+                    roleId: 'default',
+                    payload: {}
                 };
             }
         }

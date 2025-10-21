@@ -31,6 +31,10 @@
        Rostislav Kabalin <kabalin2009@yandex.ru> - 2022
 */
 
+const {getLoggerWithTag} = require('@global/logger/v2/logger.mjs');
+
+const logger = getLoggerWithTag('/tools/meta/parser');
+
 module.exports = {
 	files: {},
 	idmap: {}, // Карта связей идентификаторов из данных в код
@@ -80,8 +84,7 @@ module.exports = {
 		prefix && (deepid = `${deepid}.${prefix}`);
 		deepid = `${deepid}.${this.guidToKey(id)}`;
 		this.idmap[id] = deepid;
-		// eslint-disable-next-line no-console
-		console.info('deepid=', deepid);
+		logger.info(() => `deepid=${deepid}`);
 		return deepid;
 	},
 	parseDefaultSystemFields(element) {
@@ -109,8 +112,7 @@ module.exports = {
 		const system = this.parseDefaultSystemFields(element);
 		system.entity = 'system';
 
-		// eslint-disable-next-line no-console
-		console.log('Detected system ', system.title);
+		logger.info(() => `Detected system ${system.title}`);
 
 		const deepID = this.makeDeepID(element.guid, element.centralizationLevel);
 		const deepIDStruct = deepID.split('.');
@@ -175,8 +177,7 @@ module.exports = {
 		const subSystem = this.parseDefaultSystemFields(element);
 		subSystem.entity = 'component';
 
-		// eslint-disable-next-line no-console
-		console.log('Detected subsystem ', subSystem.title);
+		logger.info(() => `Detected subsystem ${subSystem.title}`);
 
 		const deepID = this.makeDeepID(element.guid, 'subsystems');
 
@@ -202,8 +203,7 @@ module.exports = {
 			entity: 'component'
 		};
 
-		// eslint-disable-next-line no-console
-		console.log('Detected module ', module.title);
+		logger.info(() => `Detected module ${module.title}`);
 
 		const deepID = this.makeDeepID(element.guid);
 
@@ -225,8 +225,7 @@ module.exports = {
 			entity: 'component'
 		};
 
-		// eslint-disable-next-line no-console
-		console.log('Detected submodule ', submodule.title);
+		logger.info(() => `Detected submodule ${submodule.title}`);
 
 		const deepID = this.makeDeepID(element.guid);
 		this.context.contexts[this.getContextIDByComponentID(deepID)].components.push(deepID);
@@ -252,8 +251,7 @@ module.exports = {
 	},
 	// Парсинг точек взаимодействия
 	IntegrationPoint(element) {
-		// eslint-disable-next-line no-console
-		console.log('Detected integration point ', element.name);
+		logger.info(() => `Detected integration point ${element.name}`);
 
 		const ownerDeepID = this.idmap[element.parentYamlId];
 		const contextDeepID = `${ownerDeepID}.ip`;
@@ -286,8 +284,7 @@ module.exports = {
 				};
 				this.context.contexts['SBER.SBERBANK'].components.push(deepID);
 				const ownerLinks = this.context.components[ownerDeepID].links || [];
-				// eslint-disable-next-line no-console
-				console.info('ownerDeepID=', ownerDeepID);
+				logger.info(() => `ownerDeepID=${ownerDeepID}`);
 				ownerLinks.push({
 					id: deepID,
 					title : element.name,
@@ -306,8 +303,7 @@ module.exports = {
 	},
 	// Парсинг технических компонентов
 	parseTechnologicalComponent(element) {
-		// eslint-disable-next-line no-console
-		console.log('Detected technological component ', element.name);
+		logger.info(() => `Detected technological component ${element.name}`);
 
 		const ownerDeepID = this.makeDeepID(element.parentYamlId);
 		const zoneDeepID = `${ownerDeepID}.tc.${element.networkSecurityZoneSegment.toLowerCase()}`;
@@ -346,8 +342,7 @@ module.exports = {
 	},
 	// Взаимодействие технологических компонентов
 	TechnologicalInteraction(element) {
-		// eslint-disable-next-line no-console
-		console.log('Detected technological component ', element.name);
+		logger.info(() => `Detected technological component ${element.name}`);
 
 		const consumerDeepID = this.idmap[element.consumerTechnologicalComponentYamlId];
 		const producerDeepID = this.idmap[element.producerTechnologicalComponentYamlId];
@@ -362,8 +357,7 @@ module.exports = {
 	},
 	// Сценарий взаимодействия
 	InteractionScenario(element) {
-		// eslint-disable-next-line no-console
-		console.log('Detected interaction scenario ', element.name);
+		logger.info(() => `Detected interaction scenario ${element.name}`);
 		const ownerDeepID = this.idmap[element.parentYamlId];
 		const owner = this.context.components[ownerDeepID];
 		const deepID = `IS.${this.earepoCodeToKey(element.earepoCode)}`;
@@ -397,8 +391,7 @@ module.exports = {
 		uml += content.join('\n');
 		uml += '\nend\n@enduml';
 
-		// eslint-disable-next-line no-console
-		console.info(uml.split('\n'));
+		logger.info(() => uml.split('\n'));
 
 		this.files[`${deepID}.puml`] = uml;
 	},
@@ -456,8 +449,7 @@ module.exports = {
 			case 'integrationpoint': this.IntegrationPoint(element); break;
 			case 'interactionscenario': this.InteractionScenario(element); break;
 			default:
-				// eslint-disable-next-line no-console
-				console.error(`Неопределенный тип компонента [${element.kind}]`);
+				logger.info(() => `Неопределенный тип компонента [${element.kind}]`);
 			}
 		});
 

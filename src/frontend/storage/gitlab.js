@@ -53,6 +53,10 @@ import GitLab from '@front/helpers/gitlab';
 import validatorErrors from '@front/constants/validators';
 
 import axios from 'axios';
+import { clearEditableTableCache } from '@front/helpers/plugins';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const logger = getLoggerWithTag('f/s/gitlab');
 
 const NET_CODES_ENUM = {
     NOT_FOUND: 404
@@ -186,8 +190,7 @@ export default {
             let rulesContext = null;
 
             storageManager.onReloaded = (parser) => {
-                // eslint-disable-next-line no-console
-                console.info('TIME OF RELOAD SOURCES = ', (Number.parseFloat((Date.now() - tickCounter) / 1000)).toFixed(4));
+                logger.info(() => `TIME OF RELOAD SOURCES = ${(Number.parseFloat((Date.now() - tickCounter) / 1000)).toFixed(4)}`);
                 // Очищаем прошлую загрузку
                 context.commit('clean');
                 // Регистрируем обнаруженные ошибки
@@ -211,16 +214,16 @@ export default {
                 rulesContext = rules(manifest,
                     (problems) => context.commit('appendProblems', problems),
                     (error) => {
-                        // eslint-disable-next-line no-console
-                        console.error(error);
+                        logger.error(() => '', error);
                         context.commit('appendProblems', error);
                     });
-                // eslint-disable-next-line no-console
-                console.info('TIME OF EXECUTE RULES = ', (Number.parseFloat((Date.now() - startRules) / 1000)).toFixed(4));
-                // eslint-disable-next-line no-console
-                console.info('TIME OF FULL RELOAD = ', (Number.parseFloat((Date.now() - tickCounter) / 1000)).toFixed(4));
-                // eslint-disable-next-line no-console
-                console.info('MEMORY STATUS ', window?.performance?.memory);
+                logger.info(() => `TIME OF EXECUTE RULES = ${(Number.parseFloat((Date.now() - startRules) / 1000)).toFixed(4)}`);
+                logger.info(() => `TIME OF FULL RELOAD = ${(Number.parseFloat((Date.now() - tickCounter) / 1000)).toFixed(4)}`);
+                logger.info(() => ['MEMORY STATUS',
+                    {title: 'jsHeapSizeLimit', obj: window?.performance?.memory?.jsHeapSizeLimit},
+                    {title: 'totalJSHeapSize', obj: window?.performance?.memory?.totalJSHeapSize},
+                    {title: 'usedJSHeapSize', obj: window?.performance?.memory?.usedJSHeapSize}
+                ]);
 
                 setScroll(currentScrollY);
             };
@@ -371,6 +374,7 @@ export default {
 
             const reloadSourceAll = (data) => {
                 if (data) {
+                  clearEditableTableCache();
 
                   if (env.isPlugin()) {
                     window.$PAPI.invalidateCache();
@@ -381,8 +385,7 @@ export default {
                     refreshTimer = setTimeout(async() => {
                         rulesContext && rulesContext.stop();
                         tickCounter = Date.now();
-                        // eslint-disable-next-line no-console
-                        console.info('>>>>>> ON CHANGED SOURCES <<<<<<<<<<', changes);
+                        logger.info(() => `>>>>>> ON CHANGED SOURCES <<<<<<<<<< ${JSON.stringify(changes)}`);
                         if (storageManager.onChange)
                             await storageManager.onChange(Object.keys(changes));
                         else
@@ -399,12 +402,6 @@ export default {
 
 			gateway.appendListener('source/changed', reloadSourceAll);
 		},
-        //парсим токен с ролями
-        setRolesFromToken(context){
-        console.log('ACTION.............');
-        context.commit('setAvailableRoles', {roles : {users: ['test']}});
-
-        },
 		// Вызывается при необходимости получить access_token
 		refreshAccessToken(context, OAuthCode) {
 			const params = OAuthCode ? {
@@ -441,8 +438,7 @@ export default {
                         target: '_blank',
                         title: `${validatorErrors.title.gitlab_auth} [${e.toString()}]`
                     }]);
-                    // eslint-disable-next-line no-console
-                    console.error(validatorErrors.title.gitlab_auth, e);
+                    logger.error(() => validatorErrors.title.gitlab_auth, e);
                 }).finally(() => context.commit('setIsOAuthProcess', false));
         },
 
@@ -453,7 +449,7 @@ export default {
 
 		// Reload root manifest
 		async reloadRootManifest(_context, payload) {
-            console.log('reload root manifest');
+            logger.info(() => 'reload root manifest');
 			// Если работаем в режиме backend, берем все оттуда
 			if (env.isBackendMode) {
 				storageManager.onStartReload();

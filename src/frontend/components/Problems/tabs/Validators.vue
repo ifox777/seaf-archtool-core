@@ -203,7 +203,7 @@
       calculateDatasets() {
         if (this.isCalculatingDatasets) return;
         this.isCalculatingDatasets = true;
-        recalculateDatasets(this.manifest, datasets(), undefined, this.datasetPeeper).then((problems) => {
+        recalculateDatasets(this.manifest, datasets(), this.datasetPeeper).then((problems) => {
           this.$store.commit('appendProblems', problems);
           this.isCalculatingDatasets = false;
         });

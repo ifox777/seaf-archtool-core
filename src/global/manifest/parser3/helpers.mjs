@@ -34,8 +34,10 @@ export const checkIsObject = (object) => {
 
 export const getStorePath = (path) => {
   const structPath = (path || '/').split('/');
+  const entityName = structPath[1];
+  const deepSize = sectionDeepLog[entityName] ?? sectionDeepLog['$default$'];
   const storePath = structPath
-    .slice(0, sectionDeepLog[structPath[1] || '$default$'] + 1)
+    .slice(0, deepSize + 1)
     .join('/');
 
   return storePath;

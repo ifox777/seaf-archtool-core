@@ -22,6 +22,9 @@
 
 import * as cache from './cache';
 import env from '@front/helpers/env';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const logger = getLoggerWithTag('f/s/i/index');
 
 export type TCache = typeof cache;
 
@@ -31,9 +34,9 @@ export type TIdbState = {
 
 export default (async(): Promise<TIdbState> => {
   if (!self.indexedDB) {
-    console.warn('[indexedDB]: Браузер не поддерживает indexedDB!');
+    logger.warn(() => '[indexedDB]: Браузер не поддерживает indexedDB!');
   } else if (!env.cache) {
-    console.warn('[indexedDB]: Кэширование отключено.');
+    logger.warn(() => '[indexedDB]: Кэширование отключено.');
   } else {
     /**
      * Таблицы инициализировать здесь

@@ -54,7 +54,10 @@
   import InputText from './InputText.vue';
   import UploadFiles from './UploadFiles.vue';
   import { uploadFile } from './lib/helpers/api.helper.js';
-  import { FILE_UPLOAD } from './lib/constants/api.constants.js';
+  import env from '@front/helpers/env.ts';
+  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+  const logger = getLoggerWithTag('f/c/U/ActionFileModal');
 
   export default {
     name: 'FileUploadModal',
@@ -117,7 +120,8 @@
         }
       },
       async uploadUserFile(requestData) {
-        return await uploadFile(FILE_UPLOAD, requestData, {
+        const fileUploadUrl = `${env.s3CloudUrl}/upload`;
+        return await uploadFile(fileUploadUrl, requestData, {
           successMsg: (info) => {
             const { descriptor: { uploadCloudInfo: { serviceUrl } } } = info;
             return `Файл «${serviceUrl}» успешно загружен`;
@@ -151,10 +155,7 @@
           if (uploadFile) {
             this.isShowModal(false);
           } else {
-            console.error({
-              text: 'Произошла ошибка на стороне сервера',
-              type: 'error'
-            });
+            logger.error(() => 'Произошла ошибка на стороне сервера');
           }
         } else {
           this.isError = true;

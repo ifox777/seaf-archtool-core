@@ -25,6 +25,9 @@ import queries from '../../global/jsonata/queries.mjs';
 import driver from '../helpers/jsonata.mjs';
 import yaml from 'yaml';
 import {loadFromAssets} from '../storage/cache.mjs';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+
+const logger = getLoggerWithTag('b/e/entities');
 
 class BackendEntities extends BaseEntities {
 
@@ -40,8 +43,7 @@ class BackendEntities extends BaseEntities {
         .expression(query)
         .evaluate(manifest);
     } catch (e) {
-        // eslint-disable-next-line no-console
-        console.error(e);
+        logger.error(() => 'Ошибка выполнения JSONata выражения', e);
         throw e;
       }
       return result;

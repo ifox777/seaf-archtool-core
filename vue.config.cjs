@@ -74,8 +74,8 @@ process.env.VUE_APP_DOCHUB_IDE_IDEA_API = Array.isArray(vscodeAPIAvailable) ? vs
 
 // Добавляем в манифест внешние плагины
 const manifest = {
-	name: 'DocHub',
-	short_name: 'DocHub',
+	name: 'SEAF.ArchTool',
+	short_name: 'SEAF.ArchTool',
 	description: 'Architecture as a code',
 	background_color: '#ffffff',
 	crossorigin: 'use-credentials',
@@ -177,12 +177,14 @@ let config = {
 						{
 							loader: 'ts-loader',
 							options: {
+								transpileOnly: true,
 								compilerOptions: {
 									noEmit: false
 								}
 							}
 						}
-					]
+					],
+					exclude: /node_modules/
 				}
 			]
 		},

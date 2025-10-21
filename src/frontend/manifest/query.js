@@ -35,13 +35,38 @@
 import jsonataDriver from '@global/jsonata/driver.mjs';
 import queries from '@global/jsonata/queries.mjs';
 import jsonataFunctions from '@global/jsonata/functions.mjs';
-import env from '@front/helpers/env';
+import env, {Plugins} from '@front/helpers/env';
 import requests from '@front/helpers/requests';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
-import logger from '@global/logger/logger.mjs';
 import datasets from '@front/helpers/datasets';
+import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {addPapiSettingUpdateCallbacks} from '@ide/papiLifeCycle';
+
+const LOG_TAG = 'front-jsonata-helper';
+const logger = getLoggerWithTag(LOG_TAG);
 
 jsonataDriver.getDatasetDriver = () => datasets();
+let pluginLogFunc;
+
+if (env.isPlugin(Plugins.idea)) { // window.$PAPI.sendJsonataLog реализован только для jetbrains
+    addPapiSettingUpdateCallbacks({
+        funcName: 'change isJsonataLogFuncEnable',
+        func: () => {
+            const isJsonataLogFuncEnable = env.isJsonataLogFuncEnable;
+            jsonataDriver.isJsonataLogFuncEnable = isJsonataLogFuncEnable;
+            logger.debug(() => `change isJsonataLogFuncEnable = ${isJsonataLogFuncEnable}`);
+            pluginLogFunc = (content, tag) => {
+                if (isJsonataLogFuncEnable) {
+                    window.$PAPI.sendJsonataLog({
+                        level: 'info',
+                        tag: tag ?? 'log-func-no-tag',
+                        message: JSON.stringify(content, null, 2)
+                    });
+                }
+            };
+        }
+    });
+}
 
 // Возвращает тело запроса в зависимости от платформы развертывания
 function resolveJSONataRequest(ID, params) {
@@ -55,8 +80,7 @@ function resolveJSONataRequest(ID, params) {
     return result;
 }
 
-const LOG_TAG = 'front-jsonata-helper';
-const perfLogger = env.isPerfLoggerEnabled ? new PerformanceLogger(logger) : null;
+const perfLogger = env.isPerfLoggerEnabled ? new PerformanceLogger(getLogger()) : null;
 
 const queryDriver = {
     driver: jsonataDriver,
@@ -86,6 +110,8 @@ const queryDriver = {
                         url += `&subject=${encodeURIComponent(JSON.stringify(self_ || null))}`;
                         result = (await requests.request(url)).data;
                     } else {
+                        funcs = funcs || {};
+                        funcs.log = funcs.log || pluginLogFunc;
                         !this.expOrigin && (this.expOrigin = this.driver.expression(expression, self_, params, isTrace || env.isTraceJSONata, funcs));
                         result = await this.expOrigin.evaluate(context || window.Vuex.state.manifest || {});
                     }
@@ -94,7 +120,7 @@ const queryDriver = {
                     if (env.isBackendMode && e?.request?.response) {
                         const content = typeof e?.request?.response === 'object' ? e?.request?.response : JSON.parse(e?.request?.response);
                         message = content.message;
-                        logger.error(message, LOG_TAG);
+                        logger.error(() => message);
                         throw content.error;
                     } else throw e;
                 }
