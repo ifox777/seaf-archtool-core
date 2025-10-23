@@ -43,7 +43,7 @@ export default {
 		MAIN_PAGE: '/main'
 	},
 	plantuml: {
-		DEFAULT_SERVER: 'seaf.slsdev.ru/seafplantuml/svg/',
+		DEFAULT_SERVER: 'https://seaf.slsdev.ru/seafplantuml/svg/',
     ORIGIN: 		    `${window.origin}/plantuml/svg/`
 	},
 	transports: {

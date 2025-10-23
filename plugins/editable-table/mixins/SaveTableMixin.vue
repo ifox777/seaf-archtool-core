@@ -31,7 +31,7 @@
         return this.getContent(path)
           .then((res) => {
             let data;
-            if (env.isPlugin(Plugins.idea)) {
+            if (env.isPlugin(Plugins.idea) || env.isPlugin(Plugins.electron)) {
               data = res.data;
             } else {
               data = yaml.parse(res.data);
@@ -143,6 +143,7 @@
 
             this.markStorageAboutTableSaving();
             this.clearCache();
+            this.tableOptions.hasChange = false;
           })
           .catch((e) => {
             this.activeDialog = {

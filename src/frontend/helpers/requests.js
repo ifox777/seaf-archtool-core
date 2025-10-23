@@ -74,9 +74,9 @@ axios.interceptors.request.use(async(params) => {
 		await requestCacheInterceptor(params);
 	}
   if (env.backendURL && (new URL(params.url)).host === (new URL(env.backendURL)).host) {
-    const accessToken = await oidcClient.getAccessToken();
-    params.headers.common.Authorization = 'Bearer ' + accessToken;
-  }
+		const accessToken = await oidcClient.getAccessToken();
+		params.headers.common.Authorization = 'Bearer ' + accessToken;
+	}
 	return gitlab.axiosInterceptor(params);
 }, (error) => Promise.reject(error));
 
@@ -248,6 +248,10 @@ export default {
       injectPAPIMiddleware();
       return window.$PAPI.downloadBitBucket(paramsUrl);
     }
+
+	if (env.isPlugin(Plugins.electron)) {
+		return window.$PAPI.request(params);
+	}
 
     if (
       env.isPlugin(Plugins.idea) && paramsUrl.startsWith('plugin:') ||
