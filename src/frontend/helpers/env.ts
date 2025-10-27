@@ -103,7 +103,7 @@ export default {
   // Адрес backend сервере
   get backendURL(): string {
     if (this.isPlugin(Plugins.electron)) {
-      this.ideSettings.backendUrl;
+      return this.ideSettings.backendUrl;
     }
     return this.dochub?.VUE_APP_DOCHUB_BACKEND_URL || (window?.origin && (window?.origin !== 'null') ? window?.origin : 'http://localhost:3030/');
   },

@@ -169,12 +169,22 @@
         return window.EventBus;
       },
       is() {
-        return inbuiltTypes[this.docType]
-          || (this.$store.state.plugins.documents[this.docType] && `plugin-doc-${this.docType}`)
+        const inbuiltType = inbuiltTypes[this.docType];
+        if (inbuiltType) {
+          return inbuiltType;
+        }
+        const newVar = this.$store.state.plugins.documents[this.docType] && `plugin-doc-${this.docType}`;
+        if(newVar) {
+          return newVar;
+        }
+        return inbuiltType
+          || newVar
           || null;
       },
       docType() {
-        return (this.profile?.type || 'unknown').toLowerCase();
+        let type = this.profile?.type;
+        let s = (type || 'unknown').toLowerCase();
+        return s;
       },
       baseURI() {
         return uriTool.getBaseURIOfPath(this.currentPath);

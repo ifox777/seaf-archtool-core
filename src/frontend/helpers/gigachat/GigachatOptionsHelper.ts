@@ -31,11 +31,19 @@ export const gigachatOptions = async(options?: GigaChatClientConfig): Promise<Gi
   if(env.gigachatTimeout) {
     options.timeout = env.gigachatTimeout;
   }
+  let serverOptions;
+  if (env.isPlugin(Plugins.idea)) {
+    serverOptions = await ideaPluginOptions();
+  } else if (env.isPlugin(Plugins.electron)) {
+    serverOptions = await electronPluginOptions();
+  } else {
+    serverOptions = devServerOptions();
+  }
   return {
     ...options,
     credentials: env.gigachatCredential,
     scope: env.gigachatScope,
-    ...env.isPlugin(Plugins.idea) ? await ideaPluginOptions() : devServerOptions()
+    ...serverOptions
   };
 };
 
@@ -45,6 +53,15 @@ const ideaPluginOptions = async() => {
     dangerouslyAllowBrowser: true,
     authUrl: `http://localhost:${port}/oauth`,
     baseUrl: `http://localhost:${port}`
+  };
+};
+
+const electronPluginOptions = async() => {
+  const backendUrl = env.backendURL;
+  return {
+    dangerouslyAllowBrowser: true,
+    authUrl: `${backendUrl}/oauth`,
+    baseUrl: `${backendUrl}`
   };
 };
 
