@@ -45,6 +45,7 @@ import env from '@front/helpers/env';
 import compress from '@global/compress/compress.mjs';
 import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
 import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {sourceMapByKey} from "@global/manifestHolder.mjs";
 
 const compressor = compress({
   // eslint-disable-next-line no-undef
@@ -70,14 +71,19 @@ export default function() {
           baseURI: state.sources[`/datasets/${datasetID}`][0]
         };
       },
-      pathResolver(path) {
+      pathResolver(path, context) {
         if (env.isBackendMode)
           throw `pathResolver is not correct call for backend mode ... [${path}]`;
         const state = window.Vuex.state;
-        return {
-          context: state.manifest,
-          subject: pathTool.get(state.manifest, path),
-          baseURI: (state.sources[path] || ['/'])[0]
+          let actualContext = context || state.manifest;
+          let domain = actualContext?.sber?.domain;
+          let sources = sourceMapByKey(domain);
+          let subject = pathTool.get(actualContext, path);
+          let baseURI = (sources[path] || context?.sources[path] || state.sources[path] || ['/'])[0];
+          return {
+          context: actualContext,
+          subject: subject,
+          baseURI: baseURI
         };
       },
       // Драйвер запросов к ресурсам
@@ -87,20 +93,20 @@ export default function() {
       // Драйвер запросов JSONata
       jsonataDriver: query,
       performanceLogger: env.isPerfLoggerEnabled ? new PerformanceLogger(getLogger()) : null,
-      async parseSource(context, data, subject, params, baseURI) {
+      async parseSource(context, data, subject, params, baseURI, domain) {
         const sourceType = source.type(data);
         if (sourceType === 'id' && env.isPlugin()) {
           const args = { context, data, subject, params, baseURI };
           return await window.$PAPI.pullFromCache(`{"path":"/datasets/${data}"}`, async() => {
-            return await this.parentParseSource(context, data, subject, params, baseURI);
+            return await this.parentParseSource(context, data, subject, params, baseURI, null, domain);
           }, args);
         } else {
-          return await this.parentParseSource(context, data, subject, params, baseURI);
+          return await this.parentParseSource(context, data, subject, params, baseURI, null, domain);
         }
       },
       // Переопределяем метод получения данных для работы с бэком
       getDataOriginal: datasetDriver.getData,
-      async getData(context, subject, params, baseURI) {
+      async getData(context, subject, params, baseURI, domain) {
         if (env.isBackendMode) {
           //todo: Нужно разобраться с первопричиной, почему передаётся объект целиком
           // subject.source = `$backend/${md5(subject.source)}`;
@@ -118,15 +124,15 @@ export default function() {
               return Promise.reject(e.response.data.message ?? e.response.data);
             } else return Promise.reject(e);
           }
-        } else return await this.getDataOriginal(context, subject, params, baseURI);
+        } else return await this.getDataOriginal(context, subject, params, baseURI, domain);
       },
       getReleaseData: datasetDriver.releaseData,
-      async releaseData(path, params) {
+      async releaseData(path, params, context) {
         if (env.isBackendMode) {
           let url = `backend://release-data-profile/${encodeURIComponent(path)}`;
           url += `?params=${encodeURIComponent(JSON.stringify(params || null))}`;
           return (await requests.request(url)).data;
-        } else return await this.getReleaseData(path, params);
+        } else return await this.getReleaseData(path, params, context);
       }
     });
 }

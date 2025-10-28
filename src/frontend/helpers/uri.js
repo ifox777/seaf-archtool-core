@@ -35,15 +35,20 @@ import uriTool from '@global/manifest/tools/uri.mjs';
 import env from '@front/helpers/env';
 import md5 from 'md5';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {mergeMapByKey} from "@global/manifestHolder.mjs";
 
 const logger = getLoggerWithTag('f/h/uri');
 
 export default Object.assign({
-    getBaseURIOfPath(path) {
+    getBaseURIOfPath(path, domain) {
         if (env.isBackendMode) {
             return `backend://${md5(path)}/`;
         } else {
-            const paths = window.Vuex?.state?.sources[path];
+            let sourceMap = window.Vuex?.state?.sources;
+            if (domain) {
+                sourceMap = mergeMapByKey(domain);
+            }
+            const paths = sourceMap[path];
             if (!paths) {
                 // eslint-disable-next-line no-console
                 logger.warn(() => `Не найден путь к свойству [${path}]`);

@@ -41,6 +41,7 @@ import { PerformanceLogger } from '@global/logger/perf-logger.mjs';
 import datasets from '@front/helpers/datasets';
 import {getLogger, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 import {addPapiSettingUpdateCallbacks} from '@ide/papiLifeCycle';
+import {manifestByKey} from "@global/manifestHolder.mjs";
 
 const LOG_TAG = 'front-jsonata-helper';
 const logger = getLoggerWithTag(LOG_TAG);
@@ -84,7 +85,7 @@ const perfLogger = env.isPerfLoggerEnabled ? new PerformanceLogger(getLogger()) 
 
 const queryDriver = {
     driver: jsonataDriver,
-    expression(expression, self_, params, isTrace, funcs) {
+    expression(expression, self_, params, isTrace, funcs, domain) {
         return {
             driver: this.driver,
             expOrigin: null,
@@ -112,7 +113,7 @@ const queryDriver = {
                     } else {
                         funcs = funcs || {};
                         funcs.log = funcs.log || pluginLogFunc;
-                        !this.expOrigin && (this.expOrigin = this.driver.expression(expression, self_, params, isTrace || env.isTraceJSONata, funcs));
+                        !this.expOrigin && (this.expOrigin = this.driver.expression(expression, self_, params, isTrace || env.isTraceJSONata, funcs, domain));
                         result = await this.expOrigin.evaluate(context || window.Vuex.state.manifest || {});
                     }
                 } catch (e) {
@@ -164,13 +165,18 @@ const cacheFunction = {
 };
 
 // Регистрация пользовательских функций
-jsonataDriver.customFunctions = () => {
+jsonataDriver.customFunctions = (domain) => {
     const state = window.Vuex?.state || {};
-    if (!state.moment) return {};
-    if (cacheFunction.moment && (cacheFunction.moment === state.moment))
-        return cacheFunction.functions;
+    // if (!state.moment) return {};
+    // if (cacheFunction.moment && (cacheFunction.moment === state.moment))
+    //     return cacheFunction.functions;
 
-    const result = (cacheFunction.functions = jsonataFunctions(queryDriver, state?.manifest?.functions || {}, perfLogger));
+    let manifest = state?.manifest;
+    if (domain) {
+        manifest = manifestByKey([domain]);
+    }
+
+    const result = (cacheFunction.functions = jsonataFunctions(queryDriver, manifest?.functions || {}, perfLogger));
 
     cacheFunction.moment = state.moment;
     return result;

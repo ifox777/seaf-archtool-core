@@ -297,10 +297,10 @@ export default {
     //  isTrace - признак необходимости проанализировать выполнение запроса.
     //          Если true, то в объекте запроса, после его выполнения, появится поле "trace"
     //  funcs - кастомные функции, регистрируемые в JSONata 
-    expression(expression, self_, params, isTrace, funcs) {
+    expression(expression, self_, params, isTrace, funcs, domain) {
         const obj = {
             expression,
-            customFunctions: this.customFunctions ? this.customFunctions() : {},
+            customFunctions: this.customFunctions ? this.customFunctions(domain) : {},
             core: null,
             onError: null,  // Событие ошибки выполнения запроса
             store: {},      // Хранилище вспомогательных переменных для запросов

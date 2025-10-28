@@ -60,10 +60,10 @@ export default function(app, roleId) {
 	const result = Object.assign({}, datasetDriver,
 		{
 			// Возвращаем метаданных об объекте
-			pathResolver(path) {
+			pathResolver(path, context) {
 				return {
-					context: currentContext,
-					subject: pathTool.get(currentContext, path),
+					context: context || currentContext,
+					subject: pathTool.get(context || currentContext, path),
 					baseURI: app.storage.md5Map[md5(path)]
 				};
 			},

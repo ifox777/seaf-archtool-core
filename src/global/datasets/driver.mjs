@@ -46,7 +46,7 @@ export default {
 	//		baseURI	- URI расположения исходников кода для разрешения относительных путей
 	//  }
 	// eslint-disable-next-line no-unused-vars
-	pathResolver(path) {
+	pathResolver(path, context) {
 		throw 'pathResolver is not released for backend yet :(';
 	},
 
@@ -71,7 +71,7 @@ export default {
 	//	subject 	- объект - владелец
 	//  params 		- параметры передающиеся в запрос
 	//  baseURI		- URI от которого будут строиться относительные пути
-	parseSource(context, data, subject, params, baseURI, trace) {
+	parseSource(context, data, subject, params, baseURI, trace, domain) {
 		let logger = null;
 		return new Promise((resolve, reject) => {
 			const sourceType = source.type(data, subject);
@@ -80,7 +80,7 @@ export default {
 					resolve(JSON.parse(JSON.stringify(data)));
 					break;
 				case 'jsonata-query': {
-					const exp = this.jsonataDriver.expression(data, subject, params, trace ?? this.traceJsonata);
+					const exp = this.jsonataDriver.expression(data, subject, params, trace ?? this.traceJsonata, null, domain);
 					exp.onError = reject;
 					exp.evaluate(context)
 						.then((result) => resolve(result))
@@ -101,7 +101,7 @@ export default {
 				case 'data-file': {
 					this.request(data, baseURI)
 					.then((response) => {
-						this.parseSource(context, response.data)
+						this.parseSource(context, response.data, null, null, null, null, domain)
 							.then((result) => resolve(result))
 							.catch((e) => reject(e));
 					}).catch(reject);
@@ -126,9 +126,9 @@ export default {
 				case 'id': {
 					logger = this.performanceLogger?.getDatasetLogger(data);
 					logger?.setStart();
-					const dataSet = this.pathResolver(`/datasets/${data}`);
+					const dataSet = this.pathResolver(`/datasets/${data}`, context);
 					if (dataSet && dataSet.subject) {
-						this.getData(context, dataSet.subject, params, dataSet.baseURI)
+						this.getData(context, dataSet.subject, params, dataSet.baseURI, domain)
 							.then((data) => resolve(data))
 							.catch(reject);
 					} else {
@@ -150,17 +150,17 @@ export default {
 	//  subject - субъект данных
 	//  params 	- параметры передающиеся в запрос
 	//  baseURI	- URI от которого будут строиться относительные пути
-	getData(context, subject, params, baseURI) {
+	getData(context, subject, params, baseURI, domain) {
 		return new Promise((resolve, reject) => {
 			const exec = (origin) => {
-				this.parseSource(origin, subject.source || (subject.data /* depricated */), subject, params, baseURI)
+				this.parseSource(origin, subject.source || (subject.data /* depricated */), subject, params, baseURI, domain)
 					.then((data) => resolve(data))
 					.catch((e) => reject(e));
 			};
 			if (subject.source || (subject.data /* depricated */)) {
 				if (subject.origin) {
 					if (typeof subject.origin === 'string') {
-						this.parseSource(context, subject.origin, subject, params, baseURI)
+						this.parseSource(context, subject.origin, subject, params, baseURI, domain)
 							.then((data) => exec(data))
 							.catch((e) => reject(e));
 					} else if ((typeof subject.origin === 'object') && !Array.isArray(subject.origin)) {
@@ -168,7 +168,7 @@ export default {
 						const data = {};
 						for (const key in subject.origin) {
 							++counter;
-							this.parseSource(context, subject.origin[key], subject, params, baseURI).then((content) => {
+							this.parseSource(context, subject.origin[key], subject, params, baseURI, domain).then((content) => {
 								data[key] = content;
 								if (!--counter) exec(data);
 							}).catch((e) => reject(e));
@@ -185,14 +185,15 @@ export default {
 	// }
 	// Сам объект передается в запрос в переменной $self
 	// $self._id автоматически генерируемое поле содержащее последний сегмент path
-	async releaseData(path, params) {
-		const meta = await this.pathResolver(path);
+	async releaseData(path, params, context) {
+		const meta = await this.pathResolver(path, context);
 		if (!meta) throw `Error of access to object via path [${path}]`;
+		const domain = context.sber.domain;
 
 		const subject = Object.assign({_id: path.split('/').pop()}, meta.subject || {});
 		const baseURI = meta.baseURI || '/';
 
-		return await this.getData(meta.context, subject, params, baseURI);
+		return await this.getData(context || meta.context, subject, params, baseURI, domain);
 	}
 };
 

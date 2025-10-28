@@ -154,15 +154,20 @@
       rowFields(row) {
         const result = this.headers.map((column) => {
           return {
-            value: (row[column.value] || '').toString().replace('\\n','\n'),
-            link: column.link ? row[column.link] : undefined,
+            value: (row[column.value] || '').toString().replace('\\n', '\n'),
+            link: this.appendDomainInLink(column.link ? row[column.link] : undefined),
             align: column.align || 'left'
           };
         });
         return result;
+      },
+      appendDomainInLink(link) {
+        if (!link) {
+          return link;
+        }
+        return link + `&domain=${this.params.domain}`;
       }
     }
-
   };
 </script>
 

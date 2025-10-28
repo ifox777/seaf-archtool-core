@@ -46,6 +46,7 @@ const SOURCE_PENDING = 'pending';
 const SOURCE_READY = 'ready';
 const SOURCE_ERROR = 'error';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {manifestByKey} from "@global/manifestHolder.mjs";
 
 const logger = getLoggerWithTag('f/c/D/DocMixin');
 
@@ -126,8 +127,10 @@ export default {
                 this.source.status = SOURCE_PENDING;
                 this.source.dataset = null;
                 if (this.isTemplate && this.profile?.source) {
-                    const sourceBasePath = uriTool.getBaseURIOfPath(`${this.path}/source`) || this.baseURI;
-                    this.source.provider.getData(null, this.profile, this.params, sourceBasePath)
+                    const contextName = this.params?.domain;
+                    const manifest = manifestByKey([contextName]);
+                    const sourceBasePath = uriTool.getBaseURIOfPath(`${this.path}/source`, this.params.domain) || this.baseURI;
+                    this.source.provider.getData(manifest, this.profile, this.params, sourceBasePath)
                         .then((dataset) => {
                             this.source.dataset = dataset;
                             this.source.status = SOURCE_READY;
@@ -175,13 +178,16 @@ export default {
         isTemplate() {
             return this.profile?.template;
         },
+        context() {
+            return manifestByKey(this.params.domain);
+        },
         baseURI() {
-            let result = uriTool.getBaseURIOfPath(this.path);
+            let result = uriTool.getBaseURIOfPath(this.path, this.params.domain);
             result?.startsWith('res://') && (result = requests.expandResourceURI(result));
             return result;
         },
         contentBasePath() {
-            return uriTool.getBaseURIOfPath(`${this.path}/${this.isTemplate ? 'template' : 'source'}`) || this.baseURI;
+            return uriTool.getBaseURIOfPath(`${this.path}/${this.isTemplate ? 'template' : 'source'}`, this.params.domain) || this.baseURI;
         },
         url() {
             let uri = this.profile.template || this.profile.source;

@@ -101,6 +101,7 @@
   import DocSmartants from './DocSmartAnts.vue';
   import Spinner from '@front/components/Controls/Spinner.vue';
   import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+  import {manifestByKey} from "@global/manifestHolder.mjs";
 
   const logger = getLoggerWithTag('DocHubDoc');
 
@@ -177,7 +178,7 @@
         return (this.profile?.type || 'unknown').toLowerCase();
       },
       baseURI() {
-        return uriTool.getBaseURIOfPath(this.currentPath);
+        return uriTool.getBaseURIOfPath(this.currentPath, this.params.domain);
       },
       isReloadingManifest() {
         return this.$store.state.isReloading;
@@ -247,12 +248,16 @@
       },
       // Достаем данные профиля документа из DataLake
       pullProfileFromDataLake(dateLakeId) {
-        query.expression( query.getObject(dateLakeId), null, this.resolveParams())
-          .evaluate()
+        let domain = this.params?.domain;
+        let manifest = manifestByKey([domain]);
+        let queryString = query.getObject(dateLakeId);
+        query.expression(queryString, null, this.resolveParams(), null, null, domain)
+          .evaluate(manifest)
           .then((profile) => {
             this.profile = Object.assign({ $base: this.path }, profile);
           })
           .catch((e) => {
+            logger.error(() => ['error when get data for document by query', {title: 'query', obj: queryString}], e);
             this.error = e.message;
           })
           .finally(() => {
@@ -302,6 +307,11 @@
       //  params - значение переменной $params в запросе
       //  context - контекст запроса (по умолчанию равен manifest)
       pullData(expression, self_, params, context) {
+        let actualContext = context;
+        if (!actualContext) {
+          let domain = this.params?.domain;
+          actualContext = manifestByKey([domain]);
+        }
         logger.trace(() => [
           'Pull data method',
           {title: 'expression', obj: expression},
@@ -310,10 +320,10 @@
           {title: 'context', obj: context}
         ]);
         if (!expression) {
-          return this.dataProvider.releaseData(this.resolvePath(), params || this.params);
+          return this.dataProvider.releaseData(this.resolvePath(), params || this.params, actualContext);
         }
         const subject = expression.source ? expression : { source: expression };
-        return this.dataProvider.getData(context, subject, params);
+        return this.dataProvider.getData(actualContext, subject, params);
 
       }
     }

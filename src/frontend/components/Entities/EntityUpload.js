@@ -61,11 +61,11 @@ function doUpload(content, mime) {
 //  baseURI     - Базовый URI
 //  params      - Параметры передаваемые в документ
 //  manifest    - архитектурный манифест
-export const uploadDocument = function(profile, path, params) {
+export const uploadDocument = function(profile, path, params, domain) {
   const provider = datasets();
   return new Promise((success, reject) => {
       if (profile.template) {
-        const baseURI = uriTool.getBaseURIOfPath(`${path}/template`);
+        const baseURI = uriTool.getBaseURIOfPath(`${path}/template`, domain);
         requests.request(profile.template, baseURI, { raw: true }).then(({ data }) => {
           let content = data;
           provider.releaseData(path, params)

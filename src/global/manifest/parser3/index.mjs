@@ -178,6 +178,7 @@ export class Parser {
             const error = err instanceof SyntaxError || err instanceof PackageError || err.response
               ? err 
               : new SyntaxError(sourceUri, 'Файл пустой или содержит ошибку в манифесте');
+            logger.error(() => 'error push request', err);
             rej(error);
           }
 
@@ -190,6 +191,7 @@ export class Parser {
   };
 
   _loadSourceTree({ uri, baseURI, owner = null, root, sources, imports }) {
+    logger.debug(() => `load uri ${uri}`);
     return this.pushRequest(uri, baseURI)
       .then((data) => {
         imports.push(uri);
@@ -837,5 +839,9 @@ export class Parser {
 }
 
 const parser = new Parser();
+
+export function newParser() {
+  return new Parser();
+}
 
 export default parser;

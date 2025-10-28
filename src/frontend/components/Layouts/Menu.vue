@@ -75,6 +75,8 @@
   import errexp from '@front/components/JSONata/JSONataErrorExplainer.vue';
   import { getUserMenu } from '@front/helpers/menu.mjs';
   import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+  import {manifestByKey} from "@global/manifestHolder.mjs";
+  import manifestParser from "@front/manifest/manager.js";
 
   const logger = getLoggerWithTag('Menu.vue');
   export default {
@@ -92,6 +94,7 @@
           query: '',
           timer: null
         },
+        menu: null,
         menuCache: null,
         expands: {
           architect: true,
@@ -99,11 +102,52 @@
         }
       };
     },
-    asyncComputed: {
+    computed: {
+      // Выясняем сколько значимых отклонений зафиксировано
+      // исключения не учитываем
+      problemsCount() {
+        let result = 0;
+        this.problems.map((validator) => {
+          (validator.items || []).map((problem) =>
+            !problem.exception && result++
+          );
+        });
+        return result;
+      },
+      problems() {
+        return this.$store.state.problems || [];
+      }
+    },
+    watch: {
+      manifest() {
+        this.menuCache = null;
+      },
+      $route(to) {
+        this.currentRoute = to;
+      },
+      'filter.text'(value) {
+        if (this.filter.timer) clearTimeout(this.filter.timer);
+        const len = (this.menuCache || []).length;
+        let sens = 50;
+        if (len > 1000) sens = 500;
+        else if (len > 500) sens = 300;
+        this.filter.timer = setTimeout(() => {
+          this.filter.query = value && value.length > 1 ? value.toLocaleLowerCase() : '';
+        }, sens);
+      }
+    },
+    mounted() {
+      manifestParser.registerAfterLoadedCallback('Menu.init', this.calcMenu);
+    },
+    methods: {
+
       async treeMenu() {
         const result = { items: {} };
         try {
-          const dataset = (this.menuCache ? this.menuCache : await getUserMenu(this.manifest)) || [];
+          // const dataset = (this.menuCache ? this.menuCache : await getUserMenu(this.manifest)) || [];
+
+          const manifest = manifestByKey(['ecogroup.berezka', 'ecogroup.dub', 'ecogroup.osinka']);
+          const dataset = (this.menuCache ? this.menuCache : await getUserMenu(manifest)) || [];
           logger.debug(() => [
             'build menu tree',
             {title: 'menu dataset', obj: dataset},
@@ -149,24 +193,8 @@
           this.error = err;
         }
         return result;
-      }
-    },
-    computed: {
-      // Выясняем сколько значимых отклонений зафиксировано
-      // исключения не учитываем
-      problemsCount() {
-        let result = 0;
-        this.problems.map((validator) => {
-          (validator.items || []).map((problem) =>
-            !problem.exception && result++
-          );
-        });
-        return result;
       },
-      problems() {
-        return this.$store.state.problems || [];
-      },
-      menu() {
+      async calcMenu() {
         const result = [];
         const expand = (node, location) => {
           for (const key in node.items) {
@@ -185,38 +213,22 @@
             if (Object.keys(item.items).length) {
               menuItem.isGroup = true;
               if (this.expands[menuItem.location] || this.filter.query) {
+                menuItem.expand = true;
                 expand(item, itemLocation);
               }
             }
           }
         };
 
-        this.treeMenu && expand(this.treeMenu);
+        if (this.treeMenu) {
+          let treeMenu = await this.treeMenu();
+          expand(treeMenu);
+        }
 
-        return result;
-      }
-    },
-    watch: {
-      manifest() {
-        this.menuCache = null;
+        this.menu = result;
       },
-      $route(to) {
-        this.currentRoute = to;
-      },
-      'filter.text'(value) {
-        if (this.filter.timer) clearTimeout(this.filter.timer);
-        const len = (this.menuCache || []).length;
-        let sens = 50;
-        if (len > 1000) sens = 500;
-        else if (len > 500) sens = 300;
-        this.filter.timer = setTimeout(() => {
-          this.filter.query = value && value.length > 1 ? value.toLocaleLowerCase() : '';
-        }, sens);
-      }
-    },
-    methods: {
       isExpandItem(item) {
-        return this.expands[item.location];
+        return this.expands[item.location] || item.expand;
       },
       // Прокладка сделана т.к. инпут с v-model тупит при большом меню
       inputFilter(text) {
@@ -238,6 +250,8 @@
       },
       onClickMenuExpand(item) {
         this.$set(this.expands, item.location, !this.expands[item.location]);
+        item.expand = !item.expand;
+        void this.calcMenu();
       },
       //отрабатывает при клике на элементе меню
       onMenuItemMouseDown(event, item) {

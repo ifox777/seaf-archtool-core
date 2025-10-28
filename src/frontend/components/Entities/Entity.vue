@@ -60,6 +60,7 @@
   import { uploadDocument } from './EntityUpload';
   import {startPageEvent} from '@front/clickstream/pageEvent.ts';
   import {logComponentTree} from '@front/logger/loggerExtension';
+  import {manifestByKey} from "@global/manifestHolder.mjs";
 
   export default {
     name: 'Entity',
@@ -222,7 +223,14 @@
           this.refresher = setTimeout(() => {
             if (resetSwitchedPresentation) this.switchedPresentation = null;
             const dateLakeId = this.makeDataLakeID(this.entityPath);
-            query.expression(dateLakeId).evaluate()
+            // TODO context_domain: сюда передавать контекст (this.entityParams.domain), который выбрать исходя из параметра domain в /entities/kadzo.v2023.data_objects/registry?domain=ecogroup.berezka
+            // TODO context_domain: если this.entityParams.domain нет то брать из роли
+            const domain = this.entityParams.domain;
+            let context = this.context;
+            if (domain) {
+              context = manifestByKey([domain]);
+            }
+            query.expression(dateLakeId, null, null, null, null, domain).evaluate(context)
               .then((data) => {
                 // Проверяем, что результат запроса не устарел
                 if (dateLakeId === this.makeDataLakeID(this.entityPath)) {
@@ -269,7 +277,7 @@
         // Если презентация направлена на выгрузку данных, генерируем их без переключения презентации
         if (presProfile.type.toLowerCase() === 'upload') {
           const path = `/entities/${this.entity}/presentations/${presentation}`;
-          uploadDocument(presProfile, path, this.entityParams, this.manifest);
+          uploadDocument(presProfile, path, this.entityParams, this.params.domain);
         } else { // Иначе переключаем презентацию
           this.switchedPresentation = presentation;
           /*

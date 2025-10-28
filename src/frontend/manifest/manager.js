@@ -38,7 +38,8 @@ import cache from '@front/manifest/cache';
 import requests from '@front/helpers/requests';
 import env from '@front/helpers/env';
 
-import manifestParserV3 from '@global/manifest/parser3';
+import manifestParserV3, {newParser} from '@global/manifest/parser3';
+import {pushManifest} from "@global/manifestHolder.mjs";
 
 const manifestParser = manifestParserV3;
 
@@ -80,6 +81,19 @@ manifestParser.reloadManifest = async function(payload) {
         }
       }
 
+      let rootUrl = manifestParser.cache.makeURIByBaseURI(rootManifest, requests.getSourceRoot());
+      const rootData = await manifestParser.pushRequest(rootUrl);
+      for(let key in rootData.archList) {
+        const arch = rootData.archList[key];
+        let parser = newParser();
+        parser.cache = cache;
+        await parser.startLoad();
+        await parser.import(makeURIByBaseURI(env.uriMetamodel, requests.getSourceRoot()));
+        await parser.import(makeURIByBaseURI(arch.root, rootUrl));
+        await parser.stopLoad();
+        pushManifest(arch.domain, parser);
+      }
+
       // Если корневой манифест указан загружаем
       rootManifest
         && await manifestParser.import(manifestParser.cache.makeURIByBaseURI(rootManifest, requests.getSourceRoot()));
@@ -98,5 +112,38 @@ manifestParser.reloadManifest = async function(payload) {
 
   manifestParser.stopLoad();
 };
+
+function makeURIByBaseURI(uri, baseURI) {
+  // if (('' + uri).startsWith('gitlab:')) debugger;
+  let result;
+  // Анализируем URI
+  try {
+    // Если URI ссылка на прямой ресурс, оставляем его как есть
+    new URL(uri);
+    result = uri;
+  } catch (e) {
+    // Если возникла ошибка, считаем путь относительным
+    if (!baseURI) {
+      throw `Error in base URI ${uri}! Base URI is empty.`;
+    }
+    const protocol = (new URL(baseURI)).protocol;
+
+    if (protocol === 'gitlab:' || protocol === 'bitbucket:') {
+      const segments = baseURI.split('@');
+      if (segments.length !== 2) {
+        // Не найден разделитель репозитория+ветка от файла
+        throw `Error in URI ${baseURI}! Not found divider '@'`;
+      }
+      const basePathURL = new URL(`/${segments[1]}`, 'http://nop.none');
+      const targetURL = new URL(uri, basePathURL);
+      result = `${segments[0]}@${targetURL.pathname.slice(1)}${targetURL.search}${targetURL.hash}`;
+    } else if (protocol === 'backend:') {
+      result = new URL(uri.replace(/\.\./g, '%E2%86%90'), baseURI);
+    } else {
+      result = new URL(uri, baseURI);
+    }
+  }
+  return result.toString();
+}
 
 export default manifestParser;
