@@ -1,0 +1,58 @@
+docs:
+  archtool.plugins.gigachat:
+    type: ai-chat
+    location: SEAF.ArchTool/Руководство/Плагины/GigaChat
+    scenarios:
+      calculate:
+        title: Калькулятор
+        type: react
+        temperature: 0
+        top_p: 2
+        model: GigaChat-2
+        system_prompt: |
+          Ты калькулятор осуществляющий расчет по следующей функции: 
+          x + y - z.
+
+          Значение [z] ты получаешь от пользователя.
+          Если пользователь передал не число - верни ответ: "Пожалуйста, введите число"
+
+          Для получения прочих значений значений:
+           - Используй инструмент get_x для получения значения [x]
+           - Используй инструмент get_y для получения значения [y]
+           - Используй инструмент calculate для расчета функции
+
+          Верни в ответ полученное число.
+
+        tools:
+          - name: get_x
+            description: Получает значение x.
+            schema:
+            query: >
+              (
+                8
+              )
+          - name: get_y
+            description: Получает значение y.
+            schema:
+            query: >
+              ( 
+                3
+              )
+          - name: calculate
+            description: Выполняет расчет
+            schema:
+              type: object
+              properties:
+                x:
+                  title: Значение переменной x
+                  type: number
+                y:
+                  title: Значение переменной y
+                  type: number
+                z:
+                  title: Значение переменной z
+                  type: number
+              query: >
+                (
+                    $x + $y + $z
+                )

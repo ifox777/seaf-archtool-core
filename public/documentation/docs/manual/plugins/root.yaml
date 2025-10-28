@@ -30,6 +30,9 @@
 #	 R.Piontik <r.piontik@mail.ru> - 2024
 
 # Источник - https://gitlab.smoletgroup.ru/branch/blob/root.yaml
+imports:
+  - gigachat/root.yaml
+
 datasets:
   archtool.plugins.example:
     origin: archtool.components
