@@ -160,7 +160,7 @@
         search: '',
         jsonata: null,
         selectedLog: 0,
-        autoExec: cookie.get(COOKIE_NAME_AUTOEXEC) === 'false' ? false : true,
+        autoExec: cookie.get(COOKIE_NAME_AUTOEXEC) === 'true',
         origin: null,   // Выбранный базовый источник
         //TODO: нужно в целом уйти от выборки массива к мапе в ориджинах
         originMap: null,
