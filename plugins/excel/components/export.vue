@@ -21,25 +21,26 @@
 -->
 
 <template>
-  <div class="plugin">
-    <h2>ID: {{ templateName }}</h2>
-    <v-btn color="primary" v-on:click="onSave">Сохранить шаблон</v-btn>
+  <div>
+    <h2>{{ templateName }}</h2>
+    <v-alert v-if="error" class="alert" type="error" width="600">{{ error }}</v-alert>
 
-    <v-overlay v-if="loading || error">
-      <spinner v-if="loading" />
-      <v-alert v-else class="alert" type="error" width="600">{{ error }}</v-alert>
-    </v-overlay>
+    <v-btn 
+      v-else
+      v-bind:loading="loading"
+      elevation="2"
+      v-bind:disabled="loading || error"
+      color="primary" 
+      v-on:click="onSave">
+      {{ buttonText }}
+    </v-btn>
   </div>
 </template>
 
 <script>
-  import Spinner from '@front/components/Controls/Spinner.vue';
   import { Book } from '../lib/utils';
 
   export default {
-    components: {
-      Spinner
-    },
     props: {
       profile: {
         type: Object,
@@ -64,7 +65,8 @@
       return {
         data: {},
         loading: false,
-        error: null
+        error: null,
+        buttonText: 'Сохранить шаблон'
       };
     },
 
@@ -76,18 +78,49 @@
     },
 
     mounted() {
-      this.init();
+      this.loading = true;
+
+      this.init().
+        catch((e) => {
+          console.warn(e);
+          this.error = 'Произошла непредвиденная ошибка, при получении данных для компонентов';
+        })
+        .finally(() => this.loading = false);
+
     },
 
     methods: {
+      pullProfileData(expression, extraData) {
+        if (!expression) return;
+
+        const requestProfile = { source: expression };
+        let profileOrigin = this.profile.origin;
+
+        if (profileOrigin && extraData) {
+          if (typeof profileOrigin === 'string') {
+            profileOrigin = { [profileOrigin]: profileOrigin };
+          }
+          requestProfile.origin = Object.assign({}, profileOrigin, extraData);
+        } else if (profileOrigin && !extraData) {
+          requestProfile.origin = profileOrigin;
+        } else if (!profileOrigin && extraData) {
+          requestProfile.origin = extraData;
+        }
+
+        return this.pullData(requestProfile, null, this.$attrs.params);
+      },
+      
       async init() {
-        this.loading = true;
+        if(this.profile.button_text) {
+          this.pullProfileData(this.profile.button_text)
+            .then((res) => this.buttonText = res);
+        }
         const list = [];
         this.profile.pages.forEach(page => {
           if (page.components) {
             page.components.forEach(async(component) => {
               if (component.source) {
-                list.push(this.pullData(component.source).then(res => {
+                list.push(this.pullProfileData(component.source).then(res => {
                   if (typeof res === 'object' && res.body) {
                     this.data[component.name] = res;
                   } else {
@@ -99,12 +132,7 @@
             });
           }
         });
-        Promise.all(list)
-          .catch((e) => {
-            console.warn(e);
-            this.error = 'Произошла непредвиденная ошибка, при получении данных для компонентов';
-          })
-          .finally(() => this.loading = false);
+        return Promise.all(list);
       },
 
       async onSave() {
@@ -151,9 +179,3 @@
     }
   };
 </script>
-
-<style scoped>
-.plugin {
-  padding: 12px;
-}
-</style>
