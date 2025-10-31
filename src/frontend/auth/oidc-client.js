@@ -27,8 +27,7 @@ const logger = getLoggerWithTag('f/a/oidc-client');
 
 export default {
     login() {
-      const currentUrl = window.location.href;
-      window.OidcUserManager.signinRedirect({ state: currentUrl })
+      return window.OidcUserManager.signinRedirect({ state: window.location.href })
         .then(() => {
             logger.info(() => 'Redirecting to login...');
         })
@@ -37,7 +36,7 @@ export default {
         });
     },
     logout() {
-        window.OidcUserManager.signoutRedirect()
+        return window.OidcUserManager.signoutRedirect()
             .then(() => {
                 logger.info(() => 'User logged out');
             })
@@ -46,7 +45,6 @@ export default {
             });
     },
     async signinCallback() {
-      try {
         const user = await window.OidcUserManager.signinCallback();
 
         if (user?.state) {
@@ -54,19 +52,17 @@ export default {
         } else {
           window.location.reload();
         }
-      } catch (err) {
-        logger.error(() => 'Signin callback error:', err);
-      }
     },
     async getAccessToken() {
       const user = await window.OidcUserManager.getUser();
-
       if (user?.expired) {
         logger.warn(() => 'Token is missing or expired. Logging out...');
         this.logout();
         return null;
       }
-
       return user?.access_token;
+    },
+    async getUser() {
+      return await window.OidcUserManager.getUser();
     }
 };

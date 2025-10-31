@@ -28,17 +28,25 @@
 
   Contributors:
       Nikolay Temnyakov <temnjakovn@gmail.com>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 -->
 
 <template>
-  <v-avatar class="login-avatar" v-on:click="$emit('click')">
+  <v-avatar class="login-avatar" v-on:click="login">
     Войти
   </v-avatar>
 </template>
 
 <script>
+  import userStore from '@front/store/userStore.js';
+
   export default {
-    name: 'AccountIcon'
+    name: 'LoginButton',
+    methods: {
+      async login() {
+        await userStore.login();
+      }
+    }
   };
 </script>
 

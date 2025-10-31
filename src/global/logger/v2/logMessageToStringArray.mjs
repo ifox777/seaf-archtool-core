@@ -43,7 +43,7 @@ export function logMessageToStringArray(message) {
         return result.map(el => {
             if (typeof el === 'string') {
                 return el;
-            } else {
+            } else if (el) {
                 try {
                     return `${el.title} ${JSON.stringify(el.obj)}`;
                 } catch (e) {

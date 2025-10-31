@@ -49,7 +49,7 @@ import objectHash from 'object-hash';
 import {commitToBitbucket} from '../helpers/bitbucketCommit.mjs';
 import {checkRepositoryAPI} from '../middlewares/checkRepositoryAPI.mjs';
 import {buildUserMenu} from '@global/manifest/services/menu-builder.mjs';
-import {extractUserData, generateLogoutUrl, getLogoutConfigForIssuer} from '../helpers/account.mjs';
+import {extractUserData} from '../helpers/account.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const compressor = compression();
@@ -311,40 +311,12 @@ export default (app) => {
     app.get('/core/user-info', (req, res) => {
         if (isRolesMode()) {
             const payload = req.userProfile.payload;
-            const user = extractUserData(payload);
-            res.json({ user });
-        }
-    });
-
-    // Формируем logout URL для различных oidc providers.
-    app.get('/core/logout-url', (req, res) => {
-        if (isRolesMode()) {
-            // Получаем redirect URL из query параметров.
-            const postLogoutRedirectUri = req.query?.post_logout_redirect_uri;
-
-            if (!postLogoutRedirectUri) {
-                return res.status(400).json({errorMessage: 'No post_logout_redirect_uri provided'});
+            if (!payload || Object.keys(payload).length === 0) {
+                res.json();
+            } else {
+                const user = extractUserData(payload);
+                res.json({user});
             }
-
-            const payload = req.userProfile.payload;
-            const iss = payload?.iss;
-
-            // Получаем конфигурацию провайдера
-            const providerConfig = getLogoutConfigForIssuer(iss);
-
-            if (!providerConfig) {
-                return res.status(500).json({errorMessage: 'Logout is currently unavailable. Please contact support.'});
-            }
-
-            // Генерируем URL-адрес выхода из системы на основе конфигурации провайдера.
-            const logoutUrl = generateLogoutUrl(providerConfig, postLogoutRedirectUri);
-
-            if (!logoutUrl) {
-                return res.status(500).json({errorMessage: 'Logout URL could not be generated'});
-            }
-
-            // Везвращаем URL-адрес выхода из системы на фронтенд.
-            return res.status(200).json({logoutUrl});
         }
     });
 };

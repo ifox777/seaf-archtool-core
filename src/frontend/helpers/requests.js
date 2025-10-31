@@ -34,6 +34,7 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
       Saveliy Zaznobin <zaznobins@yandex.ru> - 2025
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import axios from 'axios';
@@ -46,8 +47,7 @@ import xml from '@global/helpers/xmlparser';
 
 import env, { Plugins } from './env';
 import { responseCacheInterceptor, requestCacheInterceptor } from './cache';
-import oidcClient from '@front/auth/oidc-client';
-// import uriTool from '@/helpers/uri';
+import userStore from '@front/store/userStore.js';
 
 
 // CRC16 URL задействованных файлов
@@ -73,10 +73,12 @@ axios.interceptors.request.use(async(params) => {
 	if (env.cache) {
 		await requestCacheInterceptor(params);
 	}
-  if (env.backendURL && (new URL(params.url)).host === (new URL(env.backendURL)).host) {
-    const accessToken = await oidcClient.getAccessToken();
-    params.headers.common.Authorization = 'Bearer ' + accessToken;
-  }
+	if (env.backendURL && (new URL(params.url)).host === (new URL(env.backendURL)).host) {
+		const accessToken = await userStore.getAccessToken();
+		if (accessToken) {
+			params.headers.common.Authorization = 'Bearer ' + accessToken;
+		}
+	}
 	return gitlab.axiosInterceptor(params);
 }, (error) => Promise.reject(error));
 

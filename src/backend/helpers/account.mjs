@@ -79,18 +79,11 @@ const getConfigForIssuer = (parsedConfig, issuer, configType) => {
 };
 
 const VUE_APP_DOCHUB_AUTH_USER_CONFIG_PARSED = parseConfigEnv('VUE_APP_DOCHUB_AUTH_USER_CONFIG');
-const VUE_DOCHUB_AUTH_LOGOUT_CONFIG_PARSED = parseConfigEnv('VUE_DOCHUB_AUTH_LOGOUT_CONFIG');
 const VUE_APP_DOCHUB_ROLES_CONFIG_PARSED = parseConfigEnv('VUE_APP_DOCHUB_ROLES_CONFIG');
 
 export const getUserConfigForIssuer = (issuer) => {
     return getConfigForIssuer(VUE_APP_DOCHUB_AUTH_USER_CONFIG_PARSED, issuer, 'User info');
 };
-
-export const getLogoutConfigForIssuer = (issuer) => {
-    logger.trace(() => `VUE_DOCHUB_AUTH_LOGOUT_CONFIG_PARSED = ${VUE_DOCHUB_AUTH_LOGOUT_CONFIG_PARSED}`);
-    return getConfigForIssuer(VUE_DOCHUB_AUTH_LOGOUT_CONFIG_PARSED, issuer, 'Logout');
-};
-
 
 const translateRole = (role) => {
     const roleMapping = VUE_APP_DOCHUB_ROLES_CONFIG_PARSED.find(r => r.role === role);
@@ -117,23 +110,6 @@ const normalize = (value) => {
 
 const toLowerCase = (str) => {
     return str.toLowerCase();
-};
-
-export const generateLogoutUrl = (providerConfig, postLogoutRedirectUri) => {
-
-    if (providerConfig.type === 'tokenHint') {
-        return `${providerConfig.iss}${providerConfig.logoutPath}?post_logout_redirect_uri=${postLogoutRedirectUri}`;
-    }
-
-    if (providerConfig.type === 'clientId') {
-        return `${providerConfig.iss}${providerConfig.logoutPath}?client_id=${providerConfig.clientId}&post_logout_redirect_uri=${postLogoutRedirectUri}`;
-    }
-
-    if (providerConfig.type === 'proxy') {
-        return providerConfig.iss + providerConfig.logoutPath;
-    }
-
-    throw new Error('Invalid provider type in configuration');
 };
 
 const getJsonPathValue = (obj, pathExpr) => {
