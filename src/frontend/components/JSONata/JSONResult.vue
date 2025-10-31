@@ -34,18 +34,21 @@
   <pre class="language-json" tabindex="0">
     <div class="buttons">
       <v-btn type="button" class="save-btn" icon v-on:click="saveResult"><v-icon>{{ 'mdi-content-save' }}</v-icon></v-btn>
-      <v-btn type="button" class="save-btn" icon v-on:click="copyResult"><v-icon>{{ 'mdi-content-copy' }}</v-icon></v-btn>
+      <copy-button v-bind:get-copied-text="getJsonataToCopy" />
     </div>
     <code v-if="!isReload" class="language-json">{{ jsoncode }}</code>
   </pre>
 </template>
 
 <script>
-  import writeToClipboard from '@front/helpers/clipboard.js';
   import downloadHelper from '@front/helpers/download.js';
+  import CopyButton from '@front/components/Buttons/CopyButton.vue';
 
   export default {
     name: 'JSONResult',
+    components: {
+      CopyButton
+    },
     props: {
       jsoncode: {
         type: [String],
@@ -80,8 +83,8 @@
         const data = window.btoa(unescape(encodeURIComponent(this.jsoncode)));
         downloadHelper.download(`data:text/plain;base64,${data}`, 'jsonata-output.txt');
       },
-      copyResult() {
-        writeToClipboard(this.jsoncode);
+      getJsonataToCopy() {
+        return this.jsoncode;
       }
     }
   };
