@@ -21,7 +21,7 @@
 -->
 
 <script>
-  import { DEFAULT_HEADER_ITEM_OPTIONS } from '../lib/const';
+  import { CellDataError, DEFAULT_HEADER_ITEM_OPTIONS } from '../lib/const';
   import { filterValuesByOptions, formatHeaderSelectorOptionList, mergeHeaders } from '../lib/helpers';
   import {
     checkEditableHeaderIncludePathProp,
@@ -33,6 +33,7 @@
     checkMultipleSelectValueFormat,
     checkSelectValueFormat,
     checkSourceDataFormat,
+    checkTextValueFormat,
     TableError
   } from '../lib/tableDataValidate';
 
@@ -88,6 +89,7 @@
           title: this.profile?.['title']
         },
 
+        showDataError: this.profile.show_data_error === true,
         tableLength: null,
         error: null
       };
@@ -249,27 +251,41 @@
           for (let headerID in headers) {
             const { type } = headers[headerID];
 
-            if (type === 'checkbox') {
-              dataTable[rowID][headerID] = !!row[headerID];
-              continue;
-            } else if (type === 'link' && row[headerID]) {
-              let formatedLink;
-              if (typeof row[headerID] === 'string') {
-                formatedLink = [{ href: row[headerID], text: row[headerID] }];
-              } else if (Array.isArray(row[headerID])) {
-                formatedLink = row[headerID];
-              } else if (typeof row[headerID] === 'object') {
-                formatedLink = [row[headerID]];
-              }
-              dataTable[rowID][headerID] = formatedLink;
-              continue;
-            } else if (type === 'select' || type === 'multiple-select') {
-              type === 'select'
-                ? checkSelectValueFormat(row[headerID], rowID, headerID)
-                : checkMultipleSelectValueFormat(row[headerID], rowID, headerID);
+            try {
+              if (type === 'checkbox') {
+                dataTable[rowID][headerID] = !!row[headerID];
+                continue;
+              } else if (type === 'link' && row[headerID]) {
+                let formatedLink;
+                if (typeof row[headerID] === 'string') {
+                  formatedLink = [{ href: row[headerID], text: row[headerID] }];
+                } else if (Array.isArray(row[headerID])) {
+                  formatedLink = row[headerID];
+                } else if (typeof row[headerID] === 'object') {
+                  formatedLink = [row[headerID]];
+                }
+                dataTable[rowID][headerID] = formatedLink;
+                continue;
+              } else if (type === 'select' || type === 'multiple-select') {
+                type === 'select'
+                  ? checkSelectValueFormat(row[headerID], rowID, headerID)
+                  : checkMultipleSelectValueFormat(row[headerID], rowID, headerID);
 
-              const options = headers[headerID].options;
-              row[headerID] = filterValuesByOptions(row[headerID], options);
+                const options = headers[headerID].options;
+                row[headerID] = filterValuesByOptions(row[headerID], options);
+              } else if (type === 'text') {
+                checkTextValueFormat(row[headerID], rowID, headerID);
+                if(typeof row[headerID] === 'boolean') {
+                  dataTable[rowID][headerID] = JSON.stringify(row[headerID]);
+                  continue;
+                }
+              }
+            } catch(error) {
+              if(this.showDataError) {
+                row[headerID] = new CellDataError(row[headerID], error.message);
+              } else {
+                throw error;
+              }
             }
 
             dataTable[rowID][headerID] = row[headerID] ?? null;

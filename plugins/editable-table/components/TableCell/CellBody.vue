@@ -22,8 +22,10 @@
 
 <template>
   <div v-bind:class="classCell" tabindex="0" v-on:keydown="handleKeydown">
+    <dh-error v-if="hasError" v-model="row[headerID]" v-on:reset-error="resetError" />
+
     <dh-text
-      v-if="type === 'text' && disabled"
+      v-else-if="type === 'text' && disabled"
       v-bind:value="row[headerID]"
       v-bind:styles="styles" />
 
@@ -82,6 +84,10 @@
     methods: {
       handleKeydown(...args) {
         this.$emit('keydown', ...args);
+      },
+      resetError() {
+        this.hasError = false;
+        this.row[this.headerID] = null;
       }
     }
   };

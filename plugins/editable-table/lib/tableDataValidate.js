@@ -75,8 +75,8 @@ export const checkIsHeadersIncludeValueProp = (rawHeaders) => {
 export const checkEditableHeaderIncludePathProp = (header) => {
   if (header.editable && !header?.save?.path) {
     const message = `
-      Не заполнены опции сохранения для редактируемой колонки (editable: true).
-      Проверте значение "save/path" для "${header.headerID}"
+ Не заполнены опции сохранения для редактируемой колонки (editable: true).
+ Проверьте значение "save/path" для "${header.headerID}"
     `;
     throw new TableError(message);
   }
@@ -85,8 +85,8 @@ export const checkEditableHeaderIncludePathProp = (header) => {
 export const checkHasSourceInFnHeader = (header) => {
   if (!header?.fn || typeof header.fn !== 'string') {
     const message = `
-      Проверте значение "fn" для "header/${header.headerID}" с типом "fn".
-      Допустимое значение - JSONata выражение с правилом форматирования
+Проверте значение "fn" для "header/${header.headerID}" с типом "fn".
+Допустимое значение - JSONata выражение с правилом форматирования
     `;
     throw new TableError(message);
   }
@@ -95,9 +95,9 @@ export const checkHasSourceInFnHeader = (header) => {
 export const checkHeaderType = (headerType, headerID) => {
   if (!HEADER_TYPES.includes(headerType)) {
     const message = `
-      Проверте значение "type" для header "${headerID}".
-      Указаное значение: ${headerType}.
-      Допустимые значения: [ ${HEADER_TYPES.join(', ')} ]
+ Проверте значение "type" для header "${headerID}".
+ Указаное значение: ${headerType}.
+ Допустимые значения: [ ${HEADER_TYPES.join(', ')} ]
     `;
     throw new TableError(message);
   }
@@ -115,8 +115,8 @@ export const checkIsValidOptionIDPropsInSelectHeaders = (
 
 export const createInvalidOptionListError = (headerID) => {
   const message = `
-    Проверте значение "options" для "header/${headerID}".
-    Опции должны быть массивом или объектом (с обязательным свойством "option_id" - ссылкой на другую колонку)
+Проверте значение "options" для "header/${headerID}".
+Опции должны быть массивом или объектом (с обязательным свойством "option_id" - ссылкой на другую колонку)
   `;
   const example = `
       # 1. Пример с массивом:
@@ -159,23 +159,42 @@ export const createInvalidOptionListError = (headerID) => {
 export const checkHasOptionIDInSelectHeader = (header) => {
   if (!header?.optionID) {
     const message = `
-      Проверте значение "option_id" для "header/${header.value}".
-      Для опций-объектов данное свойство обязательно.
+Проверте значение "option_id" для "header/${header.value}".
+Для опций-объектов данное свойство обязательно.
     `;
 
     throw new TableError(message);
   }
 };
 
+export const checkTextValueFormat = (value, rowID, headerID) => {
+  const isValidType =
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean';
+
+  if (isValidType || !value) return;
+
+  const message = `
+Проверте значение данных в таблице:
+строка: "${rowID}" / колонка: "${headerID}"
+Допустимое значение для "type: text" - string / number / boolean
+Указаное значение: ${typeof value}
+  `;
+
+  throw new TableError(message);
+};
+
 export const checkSelectValueFormat = (value, rowID, headerID) => {
-  const isValidValue = typeof value === 'string' || typeof value === 'boolean' || !value;
+  const isValidValue =
+    typeof value === 'string' || typeof value === 'boolean' || !value;
 
   if (!isValidValue) {
     const message = `
-      Проверте значение данных в таблице:
-      строка: "${rowID}" / колонка: "${headerID}"
-      Допустимое значение для "type: select" - string / boolean
-      Указаное значение: ${typeof value}
+ Проверте значение данных в таблице:
+ строка: "${rowID}" / колонка: "${headerID}"
+ Допустимое значение для "type: select" - string / boolean
+ Указаное значение: ${typeof value}
     `;
 
     throw new TableError(message);
@@ -185,9 +204,9 @@ export const checkSelectValueFormat = (value, rowID, headerID) => {
 export const checkMultipleSelectValueFormat = (value, rowID, headerID) => {
   if (value && !Array.isArray(value)) {
     const message = `
-      Проверте значение данных в таблице:
-      строка: ${rowID} / колонка: ${headerID}
-      Допустимое значение для "type: multiple-select" - массив
+Проверте значение данных в таблице:
+строка: ${rowID} / колонка: ${headerID}
+Допустимое значение для "type: multiple-select" - массив
     `;
 
     throw new TableError(message);

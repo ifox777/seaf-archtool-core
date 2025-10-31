@@ -28,6 +28,8 @@
   import Link from '../components/TableCell/Link/Link.vue';
   import Function from '../components/TableCell/Function/Function.vue';
   import Upload from '../components/TableCell/Upload/Upload.vue';
+  import CellError from '../components/TableCell/CellError.vue';
+  import { CellDataError } from '../lib/const';
 
   export default {
     components: {
@@ -37,7 +39,8 @@
       'dh-text': Text,
       'dh-link': Link,
       'dh-fn': Function,
-      'dh-upload': Upload
+      'dh-upload': Upload,
+      'dh-error': CellError
     },
     props: {
       header: {
@@ -72,7 +75,8 @@
         classCell: {
           'cell_pinned': this.header.pinned,
           'cell_editable': this.header.editable
-        }
+        },
+        hasError: this.row[this.header.headerID] instanceof CellDataError
       };
     }
 

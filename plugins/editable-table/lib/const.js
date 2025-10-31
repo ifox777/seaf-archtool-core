@@ -32,6 +32,13 @@ export const HEADER_TYPES = [
   'upload'
 ];
 
+export class CellDataError {
+  constructor(value, message) {
+    this.value = value;
+    this.message = message;
+  }
+}
+
 export const DEFAULT_HEADER_ITEM_OPTIONS = {
   optionsListSize: 16,
   type: 'text',
