@@ -3,7 +3,13 @@ docs:
     type: ai-chat
     location: SEAF.ArchTool/Руководство/Плагины/GigaChat
     scenarios:
-      calculate:
+      consultant:
+        title: Консультант
+        type: simple
+        system_prompt: Ты архитектор ИТ инфраструктуры, консультируй пользователя по решениям.
+        query: >
+          ($)
+      calculator:
         title: Калькулятор
         type: react
         temperature: 0
@@ -29,17 +35,17 @@ docs:
             schema:
             query: >
               (
-                8
+                100
               )
           - name: get_y
             description: Получает значение y.
             schema:
             query: >
               ( 
-                3
+                50
               )
           - name: calculate
-            description: Выполняет расчет
+            description: Выполняет расчет.
             schema:
               type: object
               properties:
@@ -52,7 +58,7 @@ docs:
                 z:
                   title: Значение переменной z
                   type: number
-              query: >
-                (
-                    $x + $y + $z
-                )
+            query: >
+              (
+                  $x + $y - $z
+              )
