@@ -32,7 +32,7 @@ export default async function(app, cache) {
     logger.trace(() => 'User menu cache warm up started');
     const query = `(${queries.IDS.USER_MENU})`;
     if (!isRolesMode()) {
-        await cache.pullFromCache(app.storage.hash, JSON.stringify({ query }), async() => {
+        await cache.pullFromDataCache(app.storage.hash, JSON.stringify({ query }), async() => {
             return await buildUserMenu(app.storage.manifest, datasets(app).jsonataDriver);
         }).catch(() => {
             logger.error(() => 'User menu warm up failed');
@@ -40,7 +40,7 @@ export default async function(app, cache) {
     } else {
         const roleManifest = retrieveRolesManifest();
         for(const role in roleManifest?.roles) {
-            await cache.pullFromCache(app.storage.hash, JSON.stringify({ query, ruleId: role }), async() => {
+            await cache.pullFromDataCache(app.storage.hash, JSON.stringify({ query, ruleId: role }), async() => {
                 return await buildUserMenu(app.storage.manifests[role], datasets(app).jsonataDriver);
             }).catch(() => {
                 logger.error( () => `User menu warm up failed for role ${role}`);

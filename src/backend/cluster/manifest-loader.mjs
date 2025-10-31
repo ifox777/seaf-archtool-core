@@ -25,7 +25,7 @@
 import { ClusterCache } from './cache.mjs';
 import storeManager from '../storage/manager.mjs';
 import { parentPort } from 'node:worker_threads';
-import { CLUSTER_MANIFEST } from './constants.mjs';
+import { CLUSTER_MANIFEST, CLUSTER_MASTER_INFO } from './constants.mjs';
 import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 
@@ -40,15 +40,16 @@ storeManager.reloadManifest(null).then(async(result) => {
     logger.info(() => 'Loading manifest in manifest loader is finished');
     const app = {};
     result.isCluster = true;
-    await storeManager.applyManifest(app, result, true, true);
-    logger.debug(() => 'Manifest loader successfully applied manifest');
-    app.storage.parser = app.storage.parser.getSourceData();
     const clusterCache = new ClusterCache();
     const cacheDriver = await clusterCache.getClusterCache();
+    const currentMasterRecord = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO));
+    await storeManager.applyManifest(app, result, true, true, currentMasterRecord);
+    logger.debug(() => 'Manifest loader successfully applied manifest');
+    app.storage.parser = app.storage.parser.getSourceData();
     await cacheDriver.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
     logger.debug(() => `Manifest loader successfully set manifest to cache: ${app.storage.hash}`);
     logger.debug(() => `send post message with hash ${app.storage.hash}`);
-    parentPort.postMessage({ manifestHash: app.storage.hash });
+    parentPort.postMessage({ manifestHash: app.storage.hash, datasetHash: app.storage.datasetHash, datasetMeta: app.storage.datasetMeta });
     await clusterCache.close();
     logger.debug(() => 'Connection to cache closed after load manifest');
     process.exitCode = 0;

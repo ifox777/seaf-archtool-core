@@ -24,14 +24,12 @@
 import redis from '../drivers/redis.mjs';
 import postgres from '../drivers/postgres.mjs';
 import { PostgresCacheDriver } from '../drivers/postgres.mjs';
-import { CLUSTER_MANIFEST, NodeStatus } from './constants.mjs';
+import { CLUSTER_MANIFEST, CLUSTER_MASTER_INFO, NodeStatus } from './constants.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
-import os from 'os';
 
 const LOG_TAG = 'cluster-cache';
 const logger = getLoggerWithTag(LOG_TAG);
 
-const CLUSTER_MASTER_INFO = 'SEAF.master';
 const CLUSTER_MASTER_COMMAND = 'SEAF.master.command';
 const CLUSTER_MASTER_COMMAND_STATE = 'SEAF.master.state';
 const CLUSTER_CACHE_PREFIX = 'SEAF.cache.';
@@ -65,6 +63,10 @@ export class ClusterCache {
     async setCommand(command) {
         try {
             await cacheDriver.set(CLUSTER_MASTER_COMMAND, command);
+            logger.debug(() => `Set command ${command} to cache`);
+            if (command === 'manifest_reload') {
+                this.clearCacheAbortController?.abort();
+            }
         } catch (error) {
             logger.warn(() => `Set command ${command} to cache failed. Error ${error}`);
         }
@@ -112,13 +114,19 @@ export class ClusterCache {
         return {status: NodeStatus.WAIT};
     }
     
-    async initializeManifest(hash) {
+    async initializeManifest(hash, datasetHash, datasetMeta) {
         try {
             const info = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO));
             info.updated = Date.now();
             info.manifest = hash;
+            info.datasetHash = datasetHash;
             await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
-            setTimeout(() => this.clearCache(info.manifest), CLEAR_CACHE_DELAY);
+            await cacheDriver.set(CLUSTER_CACHE_PREFIX + hash + '.' + datasetHash, JSON.stringify(datasetMeta)); 
+            const clearCacheTimeout = setTimeout(() => this.clearCache(info.manifest), CLEAR_CACHE_DELAY);
+            this.clearCacheAbortController = new AbortController();
+            this.clearCacheAbortController.signal.addEventListener('abort', () => {
+                clearTimeout(clearCacheTimeout);
+            });
         } catch (error) {
             logger.warn(() => `Initialize manifest from cache failed. Error ${error}`);
         }
@@ -134,6 +142,7 @@ export class ClusterCache {
     }
 
     async clearCache(hash) {
+        logger.debug(() => `Clear cache for hash ${hash}`);
         try {
           if (cacheDriver instanceof PostgresCacheDriver) {
             await cacheDriver.retainClear(CLUSTER_MANIFEST, CLUSTER_MANIFEST + hash);
@@ -147,6 +156,7 @@ export class ClusterCache {
                 return keyStr.startsWith(CLUSTER_MANIFEST) && !keyStr.startsWith(CLUSTER_MANIFEST + hash)
                   || keyStr.startsWith(CLUSTER_CACHE_PREFIX) && !keyStr.startsWith(CLUSTER_CACHE_PREFIX + hash);
               });
+              logger.debug(() => `Keys to delete: ${keysToDelete}`);
               if (keysToDelete.length > 0) {
                 await cacheDriver.del(keysToDelete);
               }

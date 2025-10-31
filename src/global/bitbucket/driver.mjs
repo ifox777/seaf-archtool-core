@@ -54,4 +54,12 @@ export default function(config) {
         );
         return result_v2;
     };
+    
+    this.branchInfo = (projectID, repositoryId, branch) => {
+        const result_v1 = new URL(
+            `rest/api/1.0/projects/${projectID}/repos/${repositoryId}/branches?filterText=${branch}`,
+            config.bitbucket_server
+        );
+        return result_v1;
+    };
 }

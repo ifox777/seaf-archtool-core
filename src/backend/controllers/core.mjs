@@ -159,7 +159,7 @@ export default (app) => {
             };
         }
 
-        await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async() => {
+        await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
             if (request.query.startsWith('/'))
                 return await datasets(app, req.userProfile?.roleId).releaseData(request.query, request.params);
             else {
@@ -211,7 +211,7 @@ export default (app) => {
             storageManifest = app.storage.manifests[key.roleId];
         }
 
-        await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async() => {
+        await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
             const datasetDriver = datasets(app);
             return await buildUserMenu(storageManifest, datasetDriver.jsonataDriver);
         }, res).catch((err) => {

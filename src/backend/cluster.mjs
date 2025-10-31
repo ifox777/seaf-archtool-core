@@ -59,6 +59,8 @@ const logger = getLoggerWithTag(LOG_TAG);
 
 if (global.$logger.profileEnable) perfRecorder.start();
 
+const nodeId = `${uuidv4().split('-')[0]}@${os.hostname()}`;
+
 /**
  * Запускает нового воркера. workerStatusRegistry служит для отслеживания состояния запуска воркеров
  * для своевременной раздачи манифеста в ведомых подах. Если передан manifestHash, хеш будет передан в воркер
@@ -80,8 +82,6 @@ function startWorker(cluster, workerStatusRegistry, manifestHash = null) {
         }
     });
 }
-
-const nodeId = `${uuidv4().split('-')[0]}@${os.hostname()}`;
 
 async function _checkImMaster() {
     const status = await cache.status(nodeId);
@@ -197,7 +197,7 @@ if (cluster.isPrimary) {
         for (const id in cluster.workers) {
             cluster.workers[id].send({type: 'manifest', data: manifestHash});
         }
-        logger.trace(() => 'Spreading manifest to workers');
+        logger.debug(() => 'Spreading manifest to workers');
     };
 
     const spreadReadyz = function(status) {
@@ -207,7 +207,7 @@ if (cluster.isPrimary) {
         for (const id in cluster.workers) {
             cluster.workers[id].send({type: 'readyz', data: status});
         }
-        logger.trace(() => [{ title: 'Spreading readyz to workers finished', obj: status}]);
+        logger.debug(() => [{ title: 'Spreading readyz to workers finished', obj: status}]);
     };
 
 
@@ -253,7 +253,7 @@ if (cluster.isPrimary) {
         spreadReadyz({code: 503, message: {status: 'Loading manifest'}});
 
         manifestLoader.once('message', (result) => {
-            logger.debug(() => [{title: 'accept message from manifestLoader with data', obj: result}]);
+            logger.debug(() => [{title: 'accept message from manifestLoader with data', obj: { datasetHash: result.datasetHash, manifestHash: result.manifestHash }}]);
             if (result?.manifestHash) {
                 setTimeout(() => {
                     isLoading = false;
@@ -261,7 +261,9 @@ if (cluster.isPrimary) {
                 }, CHECK_CLUSTER_STATUS_INTERVAL * 2);
 
                 manifestHash = result.manifestHash;
-                cache.initializeManifest(manifestHash);
+                const datasetHash = result.datasetHash;
+                const datasetMeta = result.datasetMeta;
+                cache.initializeManifest(manifestHash, datasetHash, datasetMeta);
                 spreadManifest();
                 clusterState.update({
                     status: 'ready',
@@ -380,7 +382,7 @@ if (cluster.isPrimary) {
             case 'manifest': {
                 const manifest = await cache.getManifest(message.data);
                 applyManifest(app, manifest).then(() => {
-                    logger.trace(() => `Manifest hash ${message.data}; applied in cluster fork ${process.pid}`);
+                    logger.debug(() => `Manifest hash ${message.data}; applied in cluster fork ${process.pid}`);
                 });
                 break;
             }

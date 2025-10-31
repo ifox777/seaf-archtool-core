@@ -129,6 +129,7 @@ export default {
 
   getObject(data, dataKey, options) {
     let output = data[dataKey];
+    if (!output) return {};
     let type1, type2;
     if (options?.type) {
       const index = options.type.indexOf(':');

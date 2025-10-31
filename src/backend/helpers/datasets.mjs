@@ -27,11 +27,11 @@
       R.Piontik <r.piontik@mail.ru>
 
   Contributors:
-      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 	  R.Piontik <r.piontik@mail.ru> - 2023
 	  R.Piontik <r.piontik@mail.ru> - 2024
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
 import request from './request.mjs';
@@ -45,8 +45,26 @@ import cache from '../storage/cache.mjs';
 import { performanceLogger } from '../utils/logger/index.mjs';
 import {isRolesMode} from '@back/utils/roles.mjs';
 
+async function parseSource(context, data, subject, params, baseURI) {
+	const sourceType = source.type(data);
+	if (sourceType === 'id') {
+		return await cache.pullFromDataCache(this.cachePrefix, `{"path":"/datasets/${data}"}`, async() => {
+			return await this.parentParseSource(context, data, subject, params, baseURI);
+		});
+	} else {
+		return await this.parentParseSource(context, data, subject, params, baseURI);
+	}
+}
 
-export default function(app, roleId) {
+/**
+ * Возвращает драйвер датасетов
+ *
+ * @param {Object} app - приложение
+ * @param {string} roleId - идентификатор роли
+ * @param {string} cachePrefix - используемый префикс кеша, по-умолчанию будет использоваться app.storage.hash
+ * @returns {Object} - драйвер запросов к ресурсам
+ */
+export default function getDatasetDriver(app, roleId, cachePrefix = app.storage.hash) {
 
 	let currentContext;
 
@@ -56,7 +74,7 @@ export default function(app, roleId) {
 	} else {
 		currentContext = isRolesMode() ? app.storage.manifests.origin : app.storage.manifest;
 	}
-
+	
 	const result = Object.assign({}, datasetDriver,
 		{
 			// Возвращаем метаданных об объекте
@@ -67,6 +85,8 @@ export default function(app, roleId) {
 					baseURI: app.storage.md5Map[md5(path)]
 				};
 			},
+			cachePrefix,
+			parseSource,
 			// Драйвер запросов к ресурсам
 			request,
 			// Драйвер запросов JSONata
@@ -74,17 +94,7 @@ export default function(app, roleId) {
 			// Логгер расширенного логирования
 			performanceLogger,
 			// Включает/выключает трассировку запросов JSONata
-			traceJsonata: process.env.VUE_APP_DOCHUB_JSONATA_ANALYZER?.toLowerCase() === 'y',
-			async parseSource(context, data, subject, params, baseURI) {
-				const sourceType = source.type(data);
-				if (sourceType === 'id') {
-					return await cache.pullFromCache(app.storage.hash, `{"path":"/datasets/${data}"}`, async() => {
-						return await this.parentParseSource(context, data, subject, params, baseURI);
-					});
-				} else {
-					return await this.parentParseSource(context, data, subject, params, baseURI);
-				}
-			}
+			traceJsonata: process.env.VUE_APP_DOCHUB_JSONATA_ANALYZER?.toLowerCase() === 'y'
 		});
 
 	result.parentParseSource = datasetDriver.parseSource.bind(result);
