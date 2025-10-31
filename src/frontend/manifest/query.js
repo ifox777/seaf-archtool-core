@@ -57,10 +57,14 @@ if (env.isPlugin(Plugins.idea)) { // window.$PAPI.sendJsonataLog реализо�
             logger.debug(() => `change isJsonataLogFuncEnable = ${isJsonataLogFuncEnable}`);
             pluginLogFunc = (content, tag) => {
                 if (isJsonataLogFuncEnable) {
+                    let contentToSend = 'null or undefined';
+                    if (content) {
+                        contentToSend = JSON.stringify(content, null, 2);
+                    }
                     window.$PAPI.sendJsonataLog({
                         level: 'info',
                         tag: tag ?? 'log-func-no-tag',
-                        message: JSON.stringify(content, null, 2)
+                        message: contentToSend
                     });
                 }
             };
