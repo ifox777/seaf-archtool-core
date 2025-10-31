@@ -1,0 +1,11 @@
+{
+  "name": "acorn",
+  "version": "8.15.100",
+  "description": "dummy",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "Vladislav Markin",
+  "license": "Apache-2.0"
+}
