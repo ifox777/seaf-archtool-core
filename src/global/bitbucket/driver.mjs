@@ -17,6 +17,7 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber
 
   Contributors:
+      Alexander Romashin <romashin.a.va@sberbank.ru>, Sber - 2025
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2024
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
@@ -24,7 +25,7 @@
 
 export default function(config) {
     this.axiosInterceptor = async(params) => {
-        if (config.bitbucket_server && ((new URL(params.url)).host === (new URL(config.bitbucket_server)).host)) {
+        if (['v1', 'v2'].includes(config.bitbucketMode) && config.bitbucket_server && ((new URL(params.url)).host === (new URL(config.bitbucket_server)).host)) {
             if (!params.headers) params.headers = {};
             // eslint-disable-next-line no-undef
             params.headers['Authorization'] = `Bearer ${config.personalToken || Vuex?.state?.access_token}`;
@@ -34,17 +35,28 @@ export default function(config) {
     };
 
     this.makeFileURI = (projectID, repositoryId, source, branch) => {
-        const result_v2 = new URL(
-            `/2.0/repositories/${projectID}/${repositoryId}/src/${branch}/`
-            + encodeURIComponent(source).split('%2F').join('/')
-            , config.bitbucket_server);
-        const result_v1 = new URL(
-            `rest/api/1.0/projects/${projectID}/repos/${repositoryId}/raw/`
-            + encodeURIComponent(source).split('%2F').join('/')
-            + `?at=${branch}`
-            , config.bitbucket_server);
-        const is_bitbacket_v2 = (process.env.VUE_APP_DOCHUB_BITBUCKET_V2 || 'N').toUpperCase() === 'Y';
-        return is_bitbacket_v2 ? result_v2 : result_v1;
+        switch (config.bitbucketMode) {
+            case 'v1':
+                return new URL(
+                    `rest/api/1.0/projects/${projectID}/repos/${repositoryId}/raw/`
+                    + encodeURIComponent(source).split('%2F').join('/')
+                    + `?at=${branch}`
+                    , config.bitbucket_server);
+            case 'v2':
+                return new URL(
+                    `/2.0/repositories/${projectID}/${repositoryId}/src/${branch}/`
+                    + encodeURIComponent(source).split('%2F').join('/')
+                    , config.bitbucket_server);
+            case 'adapter':
+                return new URL('/bitbucket/file/' +
+                    encodeURIComponent(source).split('%2F').join('/') +
+                    `?project=${encodeURIComponent(projectID)}` +
+                    `&repo=${encodeURIComponent(repositoryId)}` +
+                    `&branch=${encodeURIComponent(branch)}`,
+                    config.bitbucketAdapterUrl);
+            default:
+                throw Error('Некорректно указано значение VUE_APP_DOCHUB_BITBUCKET_MODE');
+        }
     };
 
     this.makeSourceURI = (projectID, repositoryId) => {
@@ -56,10 +68,17 @@ export default function(config) {
     };
     
     this.branchInfo = (projectID, repositoryId, branch) => {
-        const result_v1 = new URL(
-            `rest/api/1.0/projects/${projectID}/repos/${repositoryId}/branches?filterText=${branch}`,
-            config.bitbucket_server
-        );
-        return result_v1;
+        if(config.bitbucketMode === 'adapter') {
+            return new URL('/commit/hash' +
+                `?project=${encodeURIComponent(projectID)}` +
+                `&repo=${encodeURIComponent(repositoryId)}` +
+                `&branch=${encodeURIComponent(branch)}`,
+                config.bitbucketAdapterUrl);
+        } else {
+            return new URL(
+                `rest/api/1.0/projects/${projectID}/repos/${repositoryId}/branches?filterText=${encodeURIComponent(branch)}`,
+                config.bitbucket_server
+            );
+        }
     };
 }
