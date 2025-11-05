@@ -150,10 +150,7 @@
     "http-proxy-middleware": "2.0.9",
     "semver": "7.7.1",
     "highlight.js": "11.11.1",
-    "tmp": "0.2.5",
-    "mlly": {
-      "acorn": "file:./dummies/acorn"
-    }
+    "tmp": "0.2.5"
   },
   "postcss": {
     "plugins": {
