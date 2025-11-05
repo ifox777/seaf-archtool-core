@@ -292,11 +292,6 @@
         this.selectedLog = item.id;
       },
       log(value, tag) {
-        if (!this.jsonata) {
-          // eslint-disable-next-line no-console
-          logger.error(() => `this.log has been invoked but this.jsonata is ${this.jsonata}`);
-          return value;
-        }
         this.logItems.push({
           id: this.logItems.length,
           moment: (((new Date()).getTime() - this.jsonata?.expOrigin?.trace?.start || 0) * 0.001).toFixed(5),
