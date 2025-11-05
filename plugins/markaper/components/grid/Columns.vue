@@ -29,10 +29,11 @@
   Contributors:
       R.Piontik <r.piontik@mail.ru> - 2023
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
+      Saveliy Zaznobin <zaznobins@yandex.ru> - 2025
 -->
 
 <template>
-  <div class="mkr-grid-row">
+  <div class="mkr-grid-row" v-bind:style="gridTemplateColumns">
     <dhsection
       v-for="(item, index) in items"
       v-bind:key="index"
@@ -60,15 +61,22 @@
       };
     },
     computed: {
+      gridTemplateColumns() {
+        if (!this.items.some((item) => item.width)) return null;
+        if (this.items.length === 1) return { 'grid-template-columns': '1fr' };
+        let row = '';
+        for (const item of this.items) {
+          if (item.width) {
+            row += `${item.width} `;
+          } else {
+            row += '1fr ';
+          }
+        }
+        return { 'grid-template-columns': row };
+      }
     },
     methods: {
-      makeStyle(item) {
-        const result = {};
-        item.width && (result['max-width'] = item.width);
-        return result;
-      }
     }
-
   };
 </script>
 
@@ -83,5 +91,4 @@
       grid-template-columns: 1fr;
     }
   }
-
 </style>
