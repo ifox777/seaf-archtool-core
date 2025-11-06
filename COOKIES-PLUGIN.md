@@ -81,7 +81,7 @@
     
 ## 8. Заключительные положения
   
-  8.1. Условия вводятся в действие с момента их опубликования на [Gitverse](https://gitverse.ru/seafteam/seaf-archtool-core/COOKIES-PLUGIN.md). 
+  8.1. Условия вводятся в действие с момента их опубликования на [Gitverse](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/COOKIES-PLUGIN.md). 
 
   8.2. Условия могут быть изменены в любой момент по усмотрению Банка.
   
