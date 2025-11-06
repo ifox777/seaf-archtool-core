@@ -118,7 +118,7 @@ function parseFileData(contentType, fileData) {
     } else if (contentType === CONTENT_TYPE_XML) {
         return xml.parse(fileData);
     } else {
-        throw `Неизвестный content type: ${contentType}`;
+        throw fileData;
     }
 }
 
