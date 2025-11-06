@@ -123,7 +123,9 @@ export default (app) => {
             }
             const oldHash = app.storage.hash;
             await storeManager.reloadManifest(app)
-                .then((storage) => storeManager.applyManifest(app, storage))
+                .then((storage) => {
+                    app.storage = storeManager.applyManifest(storage);
+                })
                 .then(() => cache.clearCache(oldHash))
                 .then(() => res.json({message: 'success'}));
 
@@ -161,7 +163,7 @@ export default (app) => {
 
         await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
             if (request.query.startsWith('/'))
-                return await datasets(app, req.userProfile?.roleId).releaseData(request.query, request.params);
+                return await datasets(app.storage, req.userProfile?.roleId).releaseData(request.query, request.params);
             else {
                 let profile;
                 const params = request.params;
@@ -170,7 +172,7 @@ export default (app) => {
                 else
                     profile = JSON.parse(await compressor.decodeBase64(request.query));
 
-                const ds = datasets(app);
+                const ds = datasets(app.storage);
                 if (profile.$base) {
                     const path = ds.pathResolver(profile.$base);
                     if (!path) {
@@ -189,8 +191,8 @@ export default (app) => {
                 }
                 return await ds.getData(storageManifest, profile, params);
             }
-        }, res).catch(() => {
-            logger.error(() => 'Error of release data');
+        }, res).catch((e) => {
+            logger.error(() => 'Error of release data', e);
         });
         const end = Date.now();
         logger.info(() => JSON.stringify({
@@ -212,10 +214,10 @@ export default (app) => {
         }
 
         await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
-            const datasetDriver = datasets(app);
+            const datasetDriver = datasets(app.storage);
             return await buildUserMenu(storageManifest, datasetDriver.jsonataDriver);
         }, res).catch((err) => {
-            logger.error(() => `Error while building user menu: ${err}`);
+            logger.error(() => `Error while building user menu: ${err}`, err);
         });
     });
 
@@ -299,7 +301,7 @@ export default (app) => {
             } catch (err) {
                 jsonLog.time = Date.now() - start;
                 jsonLog.message = err;
-                logger.error(() => JSON.stringify(jsonLog));
+                logger.error(() => JSON.stringify(jsonLog), err);
 
                 res.status(err?.response?.status || 500).json(err?.message);
             }

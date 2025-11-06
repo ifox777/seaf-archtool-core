@@ -38,18 +38,17 @@ logger.info(() => `Manifest loader process node params: ${process.execArgv}; and
 
 storeManager.reloadManifest(null).then(async(result) => {
     logger.info(() => 'Loading manifest in manifest loader is finished');
-    const app = {};
     result.isCluster = true;
     const clusterCache = new ClusterCache();
     const cacheDriver = await clusterCache.getClusterCache();
     const currentMasterRecord = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO));
-    await storeManager.applyManifest(app, result, true, true, currentMasterRecord);
+    const storage = await storeManager.applyManifest(result, true, true, currentMasterRecord);
     logger.debug(() => 'Manifest loader successfully applied manifest');
-    app.storage.parser = app.storage.parser.getSourceData();
-    await cacheDriver.set(CLUSTER_MANIFEST + app.storage.hash, JSON.stringify(app.storage));
-    logger.debug(() => `Manifest loader successfully set manifest to cache: ${app.storage.hash}`);
-    logger.debug(() => `send post message with hash ${app.storage.hash}`);
-    parentPort.postMessage({ manifestHash: app.storage.hash, datasetHash: app.storage.datasetHash, datasetMeta: app.storage.datasetMeta });
+    storage.parser = storage.parser.getSourceData();
+    await cacheDriver.set(CLUSTER_MANIFEST + storage.hash, JSON.stringify(storage));
+    logger.debug(() => `Manifest loader successfully set manifest to cache: ${storage.hash}`);
+    logger.debug(() => `send post message with hash ${storage.hash}`);
+    parentPort.postMessage({ manifestHash: storage.hash, datasetHash: storage.datasetHash, datasetMeta: storage.datasetMeta });
     await clusterCache.close();
     logger.debug(() => 'Connection to cache closed after load manifest');
     process.exitCode = 0;

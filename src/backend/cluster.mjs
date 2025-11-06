@@ -99,7 +99,7 @@ async function applyManifest(app, manifest) {
 
     await storageCache.clearMemoryCache();
 
-    await storeManager.applyManifest(app, manifest, true, false);
+    app.storage = await storeManager.applyManifest(manifest, true, false);
 
     // API ядра
     controllerCore(app);

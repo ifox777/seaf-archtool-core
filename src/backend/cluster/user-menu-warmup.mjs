@@ -28,20 +28,20 @@ import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('menu-warmup');
 
-export default async function(app, cache) {
+export default async function(storage, cache) {
     logger.trace(() => 'User menu cache warm up started');
     const query = `(${queries.IDS.USER_MENU})`;
     if (!isRolesMode()) {
-        await cache.pullFromDataCache(app.storage.hash, JSON.stringify({ query }), async() => {
-            return await buildUserMenu(app.storage.manifest, datasets(app).jsonataDriver);
+        await cache.pullFromDataCache(storage.hash, JSON.stringify({ query }), async() => {
+            return await buildUserMenu(storage.manifest, datasets(storage).jsonataDriver);
         }).catch(() => {
             logger.error(() => 'User menu warm up failed');
         });
     } else {
         const roleManifest = retrieveRolesManifest();
         for(const role in roleManifest?.roles) {
-            await cache.pullFromDataCache(app.storage.hash, JSON.stringify({ query, ruleId: role }), async() => {
-                return await buildUserMenu(app.storage.manifests[role], datasets(app).jsonataDriver);
+            await cache.pullFromDataCache(storage.hash, JSON.stringify({ query, ruleId: role }), async() => {
+                return await buildUserMenu(storage.manifests[role], datasets(storage).jsonataDriver);
             }).catch(() => {
                 logger.error( () => `User menu warm up failed for role ${role}`);
             });

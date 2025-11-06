@@ -87,8 +87,6 @@ export default {
 		};
 
 	},
-	// Стек обработчиков события на обновление манифеста
-	onApplyManifest: [],
 	reloadManifest: async function() {
 
 		logger.info(() => 'Run full reload manifest');
@@ -172,31 +170,26 @@ export default {
 		}
 		return result;
 	},
-	applyManifest: async function(app, storage, isCluster = false, isPrimary = false, oldMasterRecord) {
-		app.storage = storage;  // Инициализируем данные хранилища
+	applyManifest: async function(storage, isCluster = false, isPrimary = false, oldMasterRecord) {
 		// При включенной ролевой модели берем функции из полного манифеста (origin)
-		this.resetCustomFunctions(isRolesMode() ? app.storage.manifests.origin : app.storage.manifest);
+		this.resetCustomFunctions(isRolesMode() ? storage.manifests.origin : storage.manifest);
 		if (isCluster && !isPrimary) {
-			app.storage.parser = {
+			storage.parser = {
 				...manifestParser,
-				...app.storage.parser,
+				...storage.parser,
 				mergeMap: storage.mergeMap,
-				manifest: storage.manifest,
-				isManifestBuilded: true
+				manifest: storage.manifest
 			};
-			entities(storage.manifest, app.storage.schema);
+			entities(storage.manifest, storage.schema);
 		} else {
-			app.storage.schema = await BaseEntities.getSchema();
-			const { checksums, datasetHash } = await datasetsWarmup(app, cache, isCluster, oldMasterRecord);
-			app.storage.datasetHash = datasetHash;
-			app.storage.datasetMeta = checksums;
-			await userMenuWarmup(app, cache);
-			await validators(app);        // Выполняет валидаторы
+			storage.schema = await BaseEntities.getSchema();
+			const { checksums, datasetHash } = await datasetsWarmup(storage, cache, isCluster, oldMasterRecord);
+			storage.datasetHash = datasetHash;
+			storage.datasetMeta = checksums;
+			await userMenuWarmup(storage, cache);
+			await validators(storage);        // Выполняет валидаторы
 		}
-
-		if (!isCluster || !isPrimary) {
-			this.onApplyManifest.map((listener) => listener(app));
-		}
+		return storage;
 	},
 	cleanStorage(app) {
 		this.cacheFunction = null;

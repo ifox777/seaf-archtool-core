@@ -90,9 +90,9 @@ const mainLoop = async function() {
 
     server.setTimeout(500000);
 
-    await storeManager.reloadManifest(app)
+    await storeManager.reloadManifest()
         .then(async(storage) => {
-            await storeManager.applyManifest(app, storage);
+            app.storage = await storeManager.applyManifest(storage);
 
             // Подключаем сжатие контента
             middlewareCompression(app);

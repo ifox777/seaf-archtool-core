@@ -59,20 +59,20 @@ async function parseSource(context, data, subject, params, baseURI) {
 /**
  * Возвращает драйвер датасетов
  *
- * @param {Object} app - приложение
+ * @param {Object} storage - хранилище текущего манифеста
  * @param {string} roleId - идентификатор роли
  * @param {string} cachePrefix - используемый префикс кеша, по-умолчанию будет использоваться app.storage.hash
  * @returns {Object} - драйвер запросов к ресурсам
  */
-export default function getDatasetDriver(app, roleId, cachePrefix = app.storage.hash) {
+export default function getDatasetDriver(storage, roleId, cachePrefix = storage.hash) {
 
 	let currentContext;
 
 	if(roleId) {
-		currentContext = app.storage.manifests[roleId];
+		currentContext = storage.manifests[roleId];
 		entities(currentContext);
 	} else {
-		currentContext = isRolesMode() ? app.storage.manifests.origin : app.storage.manifest;
+		currentContext = isRolesMode() ? storage.manifests.origin : storage.manifest;
 	}
 	
 	const result = Object.assign({}, datasetDriver,
@@ -82,7 +82,7 @@ export default function getDatasetDriver(app, roleId, cachePrefix = app.storage.
 				return {
 					context: currentContext,
 					subject: pathTool.get(currentContext, path),
-					baseURI: app.storage.md5Map[md5(path)]
+					baseURI: storage.md5Map[md5(path)]
 				};
 			},
 			cachePrefix,

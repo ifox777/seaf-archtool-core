@@ -57,15 +57,15 @@ const configs = loadValidatedConfigs();
 logger.trace(() => `Validated Configs: ${JSON.stringify(configs)}`);
 
 // Выполняет валидаторы и накладывает исключения
-export default async function(app) {
-	app.storage.problems = app.storage.problems || [];
+export default async function(storage) {
+	storage.problems = storage.problems || [];
 	const pushValidator = (validator) => {
-		app.storage.problems.push(validator);
+		storage.problems.push(validator);
 	};
 	//При включенной ролевой модели для валидации используем полный манифест в origin
-	const storageManifest = isRolesMode() ? app.storage.manifests.origin : app.storage.manifest;
+	const storageManifest = isRolesMode() ? storage.manifests.origin : storage.manifest;
 	logger.info(() => 'Executing validators...');
-	const context = validators(datasets(app), storageManifest, pushValidator, pushValidator);
+	const context = validators(datasets(storage), storageManifest, pushValidator, pushValidator);
 
 	await waitForStackToClear(context);
 	logger.info(() => 'Done.');

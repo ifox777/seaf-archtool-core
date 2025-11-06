@@ -31,12 +31,14 @@ const LOG_TAG = 'datasets-warmup';
 const UPDATER_PREFIX = 'tmp-dataset-updater-prefix';
 const logger = getLoggerWithTag(LOG_TAG);
 
-export default async function(app, cache, isCluster, oldMasterRecord) {
+export default async function(storage, cache, isCluster, oldMasterRecord) {
     logger.info(() => 'Datasets cache warm up started');
     let oldManifestHash = oldMasterRecord?.manifest;
     let oldDatasetHash = oldMasterRecord?.datasetHash;
     let oldChecksums;
-    if (oldDatasetHash) oldChecksums = await cache.pullFromDataCache(oldManifestHash, oldDatasetHash);
+    if (oldDatasetHash) {
+        oldChecksums = await cache.pullFromDataCache(oldManifestHash, oldDatasetHash);
+    }
 
     async function copyDatasetFromOldCache(key) {
         const cacheKey = `{"path":"/datasets/${key}"}`;
@@ -47,33 +49,33 @@ export default async function(app, cache, isCluster, oldMasterRecord) {
         });
     }
 
-    const datasetUpdater = datasets(app, null, UPDATER_PREFIX);
+    const datasetUpdater = datasets(storage, null, UPDATER_PREFIX);
     const { problems, checksums } = await recalculateDatasets(
-        isRolesMode() ? app.storage.manifests.origin : app.storage.manifest,
+        isRolesMode() ? storage.manifests.origin : storage.manifest,
         datasetUpdater,
         oldChecksums,
         copyDatasetFromOldCache
     );
 
     const datasetHash = md5(JSON.stringify(checksums));
-    app.storage.hash = md5(app.storage.manifestHash + datasetHash);
+    storage.hash = md5(storage.manifestHash + datasetHash);
     
-    if (!isCluster || oldManifestHash !== app.storage.hash) {
+    if (!isCluster || oldManifestHash !== storage.hash) {
         oldManifestHash && logger.debug(() => 'Зафиксировано изменение в манифесте или датасетах.');
         const promises = [];
         for (const key of Object.keys(checksums)) {
             const cacheKey = `{"path":"/datasets/${key}"}`;
-            promises.push(cache.moveInDataCache(UPDATER_PREFIX, cacheKey, app.storage.hash, cacheKey));
+            promises.push(cache.moveInDataCache(UPDATER_PREFIX, cacheKey, storage.hash, cacheKey));
         }
         Promise.allSettled(promises).then(() => {
             cache.clearCache(UPDATER_PREFIX);
         });
-        cache.updateInDataCache(app.storage.hash, datasetHash, () => checksums);
+        cache.updateInDataCache(storage.hash, datasetHash, () => checksums);
     } else {
         logger.debug(() => 'Не зафиксировано изменений в манифесте или датасетах.');
     }
 
-    if (problems.items.length > 0) app.storage.problems.push(problems);
+    if (problems.items.length > 0) storage.problems.push(problems);
 
     logger.info(() => 'Datasets cache warm up finished');
     
