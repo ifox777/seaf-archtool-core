@@ -124,7 +124,12 @@
               const preElement = codeElement.parentElement;
 
               if (preElement && preElement.tagName === 'PRE') {
-                if (preElement.querySelector('.code-copy-button')) continue;
+                // не добавляем кнопку если:
+                // - она уже есть, т.е. есть класс code-copy-button
+                // - это markuper
+                if (preElement.querySelector(
+                  '.code-copy-button, .language-markuper-form-label, .language-markuper-form-field'
+                )) continue;
 
                 const buttonContainer = document.createElement('div');
                 buttonContainer.className = 'code-copy-button';
