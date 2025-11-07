@@ -99,7 +99,9 @@ const endStream = (res: Response) => {
 };
 
 export default (app: ExpressWithStorage) => {
-  chat = chatService(app.storage?.isCluster);
+  // todo ERA-1592
+  // Требуется рефакторинг - в конфигурации передаются несериализумые данные, при кэшировании сессии в redis часть данных теряется
+  chat = chatService(false);
 
   app.use(express.json());
 
