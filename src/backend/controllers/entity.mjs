@@ -124,7 +124,7 @@ export default function(app) {
         try {
             const cacheKey = JSON.stringify({entity: entityID, presentation: presentationID, params: entityParams});
             const data = await cache.pullFromDataCache(app.storage.hash, cacheKey, async()=> {
-                return await datasets(app).releaseData(path, entityParams);
+                return await datasets(app.storage).releaseData(path, entityParams);
             }).catch(() => {
                 logger.error(() => 'Entity fetch failed');
             });

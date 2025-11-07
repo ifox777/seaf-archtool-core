@@ -40,7 +40,7 @@ export async function makeJSONataQueryResponse(app, query, res, params, subject,
   } else {
     key = { query, params, subject };
   }
-  return await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async () => {
+  return await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
     let context;
     if (isRolesMode()) {
       context = app.storage.manifests[roleId];
@@ -48,7 +48,7 @@ export async function makeJSONataQueryResponse(app, query, res, params, subject,
     } else {
       context = app.storage.manifest;
     }
-    return await datasets(app).parseSource(
+    return await datasets(app.storage).parseSource(
       context,
       query,
       subject,

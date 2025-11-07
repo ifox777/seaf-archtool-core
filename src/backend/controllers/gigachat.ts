@@ -144,7 +144,7 @@ export default (app: ExpressWithStorage) => {
 
         if (origin) {
           // Используем datasets API напрямую как в presentations
-          const datasetsInstance = datasets(app, req.userProfile?.roleId);
+          const datasetsInstance = datasets(app.storage, req.userProfile?.roleId);
 
           if (typeof origin === 'string') {
             // Тип 1: origin: "dataset_id" или JSONata запрос
@@ -247,7 +247,7 @@ export default (app: ExpressWithStorage) => {
         }
 
         // Обычный JSONata запрос без origin, но с поддержкой $log()
-        const datasetsInstance = datasets(app, req.userProfile?.roleId);
+        const datasetsInstance = datasets(app.storage, req.userProfile?.roleId);
         const queryDriver = datasetsInstance.jsonataDriver.expression(
           `(${query})`,
           undefined,
