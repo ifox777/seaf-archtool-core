@@ -8,7 +8,9 @@ docs:
         type: simple
         system_prompt: Ты архитектор ИТ инфраструктуры, консультируй пользователя по решениям.
         query: >
-          ($)
+          (
+            $lookup($.docs, "archtool.plugins.gigachat")
+          )
       calculator:
         title: Калькулятор
         type: react
