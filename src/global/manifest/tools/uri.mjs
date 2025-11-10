@@ -40,6 +40,38 @@ import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const logger = getLoggerWithTag('g/m/t/uri');
 
+export function makeURIByBaseURI(uri, baseURI) {
+	// if (('' + uri).startsWith('gitlab:')) debugger;
+	let result;
+	// Анализируем URI
+	try {
+		// Если URI ссылка на прямой ресурс, оставляем его как есть
+		new URL(uri);
+		result = uri;
+	} catch (e) {
+		// Если возникла ошибка, считаем путь относительным
+		if (!baseURI) {
+			throw `Error in base URI ${uri}! Base URI is empty.`;
+		}
+		const protocol = (new URL(baseURI)).protocol;
+
+		if (protocol === 'gitlab:' || protocol === 'bitbucket:') {
+			const segments = baseURI.split('@');
+			if (segments.length !== 2) {
+				// Не найден разделитель репозитория+ветка от файла
+				throw `Error in URI ${baseURI}! Not found divider '@'`;
+			}
+			const basePathURL = new URL(`/${segments[1]}`, 'http://nop.none');
+			const targetURL = new URL(uri, basePathURL);
+			result = `${segments[0]}@${targetURL.pathname.slice(1)}${targetURL.search}${targetURL.hash}`;
+		} else if (protocol === 'backend:') {
+			result = new URL(uri.replace(/\.\./g, '%E2%86%90'), baseURI);
+		} else {
+			result = new URL(uri, baseURI);
+		}
+	}
+	return result.toString();
+}
 
 export default function(config) {
 	const gitlab = new gitlabDriver(config);
@@ -62,38 +94,7 @@ export default function(config) {
 		]);
 		return result;
 	};
-	this.makeURIByBaseURI = (uri, baseURI) => {
-		// if (('' + uri).startsWith('gitlab:')) debugger;
-		let result;
-		// Анализируем URI
-		try {
-			// Если URI ссылка на прямой ресурс, оставляем его как есть
-			new URL(uri);
-			result = uri;
-		} catch (e) {
-			// Если возникла ошибка, считаем путь относительным
-			if (!baseURI) {
-				throw `Error in base URI ${uri}! Base URI is empty.`;
-			}
-			const protocol = (new URL(baseURI)).protocol;
-
-			if (protocol === 'gitlab:' || protocol === 'bitbucket:') {
-				const segments = baseURI.split('@');
-				if (segments.length !== 2) {
-					// Не найден разделитель репозитория+ветка от файла
-					throw `Error in URI ${baseURI}! Not found divider '@'`;
-				}
-				const basePathURL = new URL(`/${segments[1]}`, 'http://nop.none');
-				const targetURL = new URL(uri, basePathURL);
-				result = `${segments[0]}@${targetURL.pathname.slice(1)}${targetURL.search}${targetURL.hash}`;
-			} else if (protocol === 'backend:') {
-				result = new URL(uri.replace(/\.\./g, '%E2%86%90'), baseURI);
-			} else {
-				result = new URL(uri, baseURI);
-			}
-		}
-		return result.toString();
-	};
+	this.makeURIByBaseURI = makeURIByBaseURI;
 	this.makeURL = (uri, baseURI) => {
 		let result;
 		// Анализируем URI

@@ -39,6 +39,7 @@ import requests from '@front/helpers/requests';
 import env from '@front/helpers/env';
 
 import manifestParserV3 from '@global/manifest/parser3';
+import {makeURIByBaseURI} from '@global/manifest/tools/uri.mjs';
 
 const manifestParser = manifestParserV3;
 
@@ -53,7 +54,7 @@ manifestParser.reloadManifest = async function(payload) {
           if (payload[next] === env.rootManifest) {
             await manifestParser.clean();
             /* Подключаем базовую метамодель */
-            await manifestParser.import(manifestParser.cache.makeURIByBaseURI(env.uriMetamodel, requests.getSourceRoot()));
+            await manifestParser.import(makeURIByBaseURI(env.uriMetamodel, requests.getSourceRoot()));
           }
           await manifestParser.import(payload[next]);
           await parserImport(next + 1);
@@ -64,11 +65,11 @@ manifestParser.reloadManifest = async function(payload) {
     await manifestParser.clean();
     if (!env.isPlugin()) {
       // Подключаем метамодель
-      await manifestParser.import(manifestParser.cache.makeURIByBaseURI(env.uriMetamodel, requests.getSourceRoot()));
+      await manifestParser.import(makeURIByBaseURI(env.uriMetamodel, requests.getSourceRoot()));
 
       // Если необходимо, подключаем документацию DocHub
       env.isAppendDocHubDocs
-        && await manifestParser.import(manifestParser.cache.makeURIByBaseURI('/documentation/dochub.yaml', requests.getSourceRoot()));
+        && await manifestParser.import(makeURIByBaseURI('/documentation/dochub.yaml', requests.getSourceRoot()));
 
       let rootManifest = env.rootManifest;
 
@@ -82,13 +83,12 @@ manifestParser.reloadManifest = async function(payload) {
 
       // Если корневой манифест указан загружаем
       rootManifest
-        && await manifestParser.import(manifestParser.cache.makeURIByBaseURI(rootManifest, requests.getSourceRoot()));
+        && await manifestParser.import(makeURIByBaseURI(rootManifest, requests.getSourceRoot()));
     } else {
       /* Подключаем базовую метамодель */
-      await manifestParser.import(manifestParser.cache.makeURIByBaseURI(env.uriMetamodel, requests.getSourceRoot()));
+      await manifestParser.import(makeURIByBaseURI(env.uriMetamodel, requests.getSourceRoot()));
 
-      await manifestParser.import(
-        manifestParser.cache.makeURIByBaseURI(env.rootManifest, requests.getSourceRoot()));
+      await manifestParser.import(makeURIByBaseURI(env.rootManifest, requests.getSourceRoot()));
 
       manifestParser.loaded = {};
     }
