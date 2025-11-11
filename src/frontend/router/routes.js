@@ -44,8 +44,8 @@ import Empty from '@front/components/Controls/Empty';
 import DevTool from '@front/components/JSONata/DevTool';
 import Entity from '@front/components/Entities/Entity';
 import SSOError from '@front/components/sso/SSOError';
-import oidcClient from '@front/auth/oidc-client';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import LoginCallback from '@front/components/Auth/LoginCallback';
 
 const logger = getLoggerWithTag('f/r/routes');
 
@@ -60,17 +60,11 @@ const middleware = (route) => {
 	return route.params;
 };
 
-const login = async function() {
-  logger.info(() => `window.Vuex ${window.Vuex}`);
-  await oidcClient.signinCallback();
-};
-
 const routes = [
   {
     name: 'login',
     path: '/login',
-    component: Empty,
-    props: login
+    component: LoginCallback
   },
   {
     name: 'logout',

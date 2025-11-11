@@ -31,7 +31,7 @@ const smartantsWorkerThreads = mode === 'thread' ? new WorkerStack(maxWorkers, s
 
 export default function(app) {
     app.get('/smartants/:data', (req, res) => {
-        cache.pullFromCache('smartants', req.params.data, async () => {
+        cache.pullFromDataCache('smartants', req.params.data, async () => {
             if (mode === 'service') {
                 return (
                     fetch(new URL(encodeURIComponent(req.params.data), global.$smartants.baseUrl))

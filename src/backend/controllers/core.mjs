@@ -49,7 +49,7 @@ import objectHash from 'object-hash';
 import {commitToBitbucket} from '../helpers/bitbucketCommit.mjs';
 import {checkRepositoryAPI} from '../middlewares/checkRepositoryAPI.mjs';
 import {buildUserMenu} from '@global/manifest/services/menu-builder.mjs';
-import {extractUserData, generateLogoutUrl, getLogoutConfigForIssuer} from '../helpers/account.mjs';
+import {extractUserData} from '../helpers/account.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const compressor = compression();
@@ -123,7 +123,9 @@ export default (app) => {
             }
             const oldHash = app.storage.hash;
             await storeManager.reloadManifest(app)
-                .then((storage) => storeManager.applyManifest(app, storage))
+                .then((storage) => {
+                    app.storage = storeManager.applyManifest(storage);
+                })
                 .then(() => cache.clearCache(oldHash))
                 .then(() => res.json({message: 'success'}));
 
@@ -159,9 +161,9 @@ export default (app) => {
             };
         }
 
-        await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async() => {
+        await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
             if (request.query.startsWith('/'))
-                return await datasets(app, req.userProfile?.roleId).releaseData(request.query, request.params);
+                return await datasets(app.storage, req.userProfile?.roleId).releaseData(request.query, request.params);
             else {
                 let profile;
                 const params = request.params;
@@ -170,7 +172,7 @@ export default (app) => {
                 else
                     profile = JSON.parse(await compressor.decodeBase64(request.query));
 
-                const ds = datasets(app);
+                const ds = datasets(app.storage);
                 if (profile.$base) {
                     const path = ds.pathResolver(profile.$base);
                     if (!path) {
@@ -189,8 +191,8 @@ export default (app) => {
                 }
                 return await ds.getData(storageManifest, profile, params);
             }
-        }, res).catch(() => {
-            logger.error(() => 'Error of release data');
+        }, res).catch((e) => {
+            logger.error(() => 'Error of release data', e);
         });
         const end = Date.now();
         logger.info(() => JSON.stringify({
@@ -211,11 +213,11 @@ export default (app) => {
             storageManifest = app.storage.manifests[key.roleId];
         }
 
-        await cache.pullFromCache(app.storage.hash, JSON.stringify(key), async() => {
-            const datasetDriver = datasets(app);
+        await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
+            const datasetDriver = datasets(app.storage);
             return await buildUserMenu(storageManifest, datasetDriver.jsonataDriver);
         }, res).catch((err) => {
-            logger.error(() => `Error while building user menu: ${err}`);
+            logger.error(() => `Error while building user menu: ${err}`, err);
         });
     });
 
@@ -299,7 +301,7 @@ export default (app) => {
             } catch (err) {
                 jsonLog.time = Date.now() - start;
                 jsonLog.message = err;
-                logger.error(() => JSON.stringify(jsonLog));
+                logger.error(() => JSON.stringify(jsonLog), err);
 
                 res.status(err?.response?.status || 500).json(err?.message);
             }
@@ -311,40 +313,12 @@ export default (app) => {
     app.get('/core/user-info', (req, res) => {
         if (isRolesMode()) {
             const payload = req.userProfile.payload;
-            const user = extractUserData(payload);
-            res.json({ user });
-        }
-    });
-
-    // Формируем logout URL для различных oidc providers.
-    app.get('/core/logout-url', (req, res) => {
-        if (isRolesMode()) {
-            // Получаем redirect URL из query параметров.
-            const postLogoutRedirectUri = req.query?.post_logout_redirect_uri;
-
-            if (!postLogoutRedirectUri) {
-                return res.status(400).json({errorMessage: 'No post_logout_redirect_uri provided'});
+            if (!payload || Object.keys(payload).length === 0) {
+                res.json();
+            } else {
+                const user = extractUserData(payload);
+                res.json({user});
             }
-
-            const payload = req.userProfile.payload;
-            const iss = payload?.iss;
-
-            // Получаем конфигурацию провайдера
-            const providerConfig = getLogoutConfigForIssuer(iss);
-
-            if (!providerConfig) {
-                return res.status(500).json({errorMessage: 'Logout is currently unavailable. Please contact support.'});
-            }
-
-            // Генерируем URL-адрес выхода из системы на основе конфигурации провайдера.
-            const logoutUrl = generateLogoutUrl(providerConfig, postLogoutRedirectUri);
-
-            if (!logoutUrl) {
-                return res.status(500).json({errorMessage: 'Logout URL could not be generated'});
-            }
-
-            // Везвращаем URL-адрес выхода из системы на фронтенд.
-            return res.status(200).json({logoutUrl});
         }
     });
 };

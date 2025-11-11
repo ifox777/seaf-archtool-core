@@ -8,6 +8,7 @@ node_modules
 /plugins
 /src/hidden
 /public/temp
+/logs
 
 ./plugins.json
 

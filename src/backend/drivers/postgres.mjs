@@ -18,6 +18,7 @@
 
   Contributors:
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
 
@@ -78,6 +79,21 @@ export class PostgresCacheDriver {
     const query = `DELETE FROM ${this.tableName} WHERE id = $1`;
     await this.pool.query(query, [key]);
   }
+  
+  async rename(from, to) {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`DELETE FROM ${this.tableName} WHERE id = $1`, [to]);
+      await client.query(`UPDATE ${this.tableName} SET id = $2 WHERE id = $1`, [from, to]);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
 
   async clear(key) {
     const query = `DELETE FROM ${this.tableName} WHERE id LIKE $1`;
@@ -92,9 +108,7 @@ export class PostgresCacheDriver {
   async close() {
     await this.pool.end();
   }
-
 }
-
 let driver = null;
 
 export default async function() {

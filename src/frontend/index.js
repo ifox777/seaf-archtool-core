@@ -79,6 +79,7 @@ import 'vue-toastification/dist/index.css';
 import {UserManager, getOidcSettings} from '@front/oidc-settings';
 import {registerJsonataVersionFunction} from '@front/helpers/jsonata/versionsFunc';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import userStore from "@front/store/userStore.js";
 
 const logger = getLoggerWithTag('f/index');
 
@@ -92,6 +93,9 @@ window.Vue = Vue;
 window.Router = router;
 window.EventBus = new Vue();
 window.OidcUserManager = new UserManager(odicSettings);
+
+await userStore.initUserData();
+console.log('user Data', userStore.getUserData());
 
 Vue.use(Vuex);
 Vue.use(Vuetify);

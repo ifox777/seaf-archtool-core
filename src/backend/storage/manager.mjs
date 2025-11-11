@@ -27,12 +27,12 @@
       R.Piontik <r.piontik@mail.ru>
 
   Contributors:
-      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
 	  R.Piontik <r.piontik@mail.ru> - 2024
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
-      Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
 import manifestParser from '@global/manifest/parser3/index.mjs';
@@ -87,9 +87,7 @@ export default {
 		};
 
 	},
-	// Стек обработчиков события на обновление манифеста
-	onApplyManifest: [],
-	reloadManifest: async function(app) {
+	reloadManifest: async function() {
 
 		logger.info(() => 'Run full reload manifest');
 		// Загрузку начинаем с виртуального манифеста
@@ -147,7 +145,7 @@ export default {
 		const result = {
 			manifest: baseManifest,
 			parser: manifestParser,
-			hash: hash, // HASH состояния для контроля в кластере
+			manifestHash: hash, // HASH состояния для контроля в кластере
 			mergeMap: {},								// Карта склейки объектов
 			md5Map: {}, 								// Карта путей к ресурсам по md5 пути
 			manifests: {...storageManifest.manifests},
@@ -158,7 +156,7 @@ export default {
 		};
 
 		// Выводим информацию о текущем hash состояния
-		logger.info(() => `Hash of manifest is ${result.hash}`);
+		logger.info(() => `Hash of manifest is ${result.manifestHash}`);
 
 		// Если есть ошибки загрузки, то дергаем callback 
 		result.problems.length && events.onFoundLoadingError();
@@ -172,29 +170,26 @@ export default {
 		}
 		return result;
 	},
-	applyManifest: async function(app, storage, isCluster = false, isPrimary = false) {
-		app.storage = storage;  // Инициализируем данные хранилища
+	applyManifest: async function(storage, isCluster = false, isPrimary = false, oldMasterRecord) {
 		// При включенной ролевой модели берем функции из полного манифеста (origin)
-		this.resetCustomFunctions(isRolesMode() ? app.storage.manifests.origin : app.storage.manifest);
+		this.resetCustomFunctions(isRolesMode() ? storage.manifests.origin : storage.manifest);
 		if (isCluster && !isPrimary) {
-			app.storage.parser = {
+			storage.parser = {
 				...manifestParser,
-				...app.storage.parser,
+				...storage.parser,
 				mergeMap: storage.mergeMap,
-				manifest: storage.manifest,
-				isManifestBuilded: true
+				manifest: storage.manifest
 			};
-			entities(storage.manifest, app.storage.schema);
+			entities(storage.manifest, storage.schema);
 		} else {
-			app.storage.schema = await BaseEntities.getSchema();
-			await datasetsWarmup(app);
-			await userMenuWarmup(app, cache);
-			await validators(app);        // Выполняет валидаторы
+			storage.schema = await BaseEntities.getSchema();
+			const { checksums, datasetHash } = await datasetsWarmup(storage, cache, isCluster, oldMasterRecord);
+			storage.datasetHash = datasetHash;
+			storage.datasetMeta = checksums;
+			await userMenuWarmup(storage, cache);
+			await validators(storage);        // Выполняет валидаторы
 		}
-
-		if (!isCluster || !isPrimary) {
-			this.onApplyManifest.map((listener) => listener(app));
-		}
+		return storage;
 	},
 	cleanStorage(app) {
 		this.cacheFunction = null;

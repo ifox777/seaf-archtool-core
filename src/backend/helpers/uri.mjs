@@ -29,14 +29,17 @@
   Contributors:
 	  R.Piontik <r.piontik@mail.ru> - 2023
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
+      Alexander Romashin <romashin.a.va@sberbank.ru>, Sber - 2025
 */
 
-import uriToolConstructor from '../../global/manifest/tools/uri.mjs';
+import uriToolConstructor from '@global/manifest/tools/uri.mjs';
 
 const config = {
     gitlab_server: process.env.VUE_APP_DOCHUB_GITLAB_URL,
     bitbucket_server: process.env.VUE_APP_DOCHUB_BITBUCKET_URL,
-    personalToken: process.env.VUE_APP_DOCHUB_PERSONAL_TOKEN
+    personalToken: process.env.VUE_APP_DOCHUB_PERSONAL_TOKEN,
+    bitbucketMode: process.env.VUE_APP_DOCHUB_BITBUCKET_MODE,
+    bitbucketAdapterUrl: process.env.VUE_APP_DOCHUB_BITBUCKET_ADAPTER_URL
 };
 
 export default new uriToolConstructor(config);

@@ -18,13 +18,16 @@
 
   Contributors:
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
+      Alexander Romashin <romashin.a.va@sberbank.ru>, Sber - 2025
 */
 
-import bitbucketDriver from '../../global/bitbucket/driver.mjs';
+import bitbucketDriver from '@global/bitbucket/driver.mjs';
 
 const config = {
     bitbucket_server: process.env.VUE_APP_DOCHUB_BITBUCKET_URL,
-    personalToken: process.env.VUE_APP_DOCHUB_PERSONAL_TOKEN
+    personalToken: process.env.VUE_APP_DOCHUB_PERSONAL_TOKEN,
+    bitbucketMode: process.env.VUE_APP_DOCHUB_BITBUCKET_MODE,
+    bitbucketAdapterUrl: process.env.VUE_APP_DOCHUB_BITBUCKET_ADAPTER_URL
 };
 
 export default new bitbucketDriver(config);

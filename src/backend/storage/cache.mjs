@@ -27,13 +27,13 @@
       R.Piontik <r.piontik@mail.ru>
 
   Contributors:
-      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
-	  R.Piontik <r.piontik@mail.ru> - 2023
-	  R.Piontik <r.piontik@mail.ru> - 2024
-      Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
+      R.Piontik <r.piontik@mail.ru> - 2023
+      R.Piontik <r.piontik@mail.ru> - 2024
       Vladislav Nefedov <clay.zenx@gmail.com>, Sber - 2023
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
 */
 
 import prototype from '../../global/manifest/services/cache.mjs';
@@ -72,6 +72,10 @@ function loadBaseMatamodel() {
     return yaml.parse(loadFromAssets('master-schema.yaml'));
 }
 
+function getDataMd5Key(prefix, key) {
+    return `SEAF.cache.${prefix || 'unknown'}.${md5(key)}`;
+}
+
 // Кэш в памяти
 let memoryCache = {};
 
@@ -80,6 +84,34 @@ const errorType = {
     syntax: 'Синтаксическая ошибка',
     net: 'Сетевая ошибка'
 };
+
+async function pullWithDriver(cache, driver, resolve, md5Key, key) {
+  let result = memoryCache[md5Key]?.deref();
+  if (!result) {
+    result = await driver.get(md5Key);
+    if (result) {
+      result = cache.cacheToObject(result)?.value;
+    } else {
+      const startTime = performance.now();
+      if (resolve) {
+        result = await resolve();
+        logger.trace(() => `${key} \n Time: ${performance.now() - startTime}ms`);
+        await driver.set(md5Key, cache.objectToCache({value: result}));
+      }
+    }
+    // eslint-disable-next-line no-undef
+    memoryCache[md5Key] = result && typeof result === 'object' ? new WeakRef(result) : null;
+  }
+  return result;
+}
+
+async function putWithDriver(cache, driver, resolve, md5Key) {
+  const value = await resolve();
+  await driver.set(md5Key, cache.objectToCache({ value }));
+  // eslint-disable-next-line no-undef
+  memoryCache[md5Key] = value && typeof value === 'object' ? new WeakRef(value) : null;
+  return value;
+}
 
 export default Object.assign(prototype, {
     // Выполняет resolve URL
@@ -151,29 +183,11 @@ export default Object.assign(prototype, {
     //  key - ключ
     //  resolve - если в кэше данные не будут найдены, будет вызвана функция для генерации данных
     //  res - response объект express. Если указано, то ответ сразу отправляется клиенту
-    async pullFromCache(prefix, key, resolve, res) {
+    async pullFromDataCache(prefix, key, resolve, res) {
         let fileName = null;
+        const md5Key = getDataMd5Key(prefix, key);
         try {
             let result = null;
-
-            const md5Key = `SEAF.cache.${prefix || 'unknown'}.${md5(key)}`;
-
-            let pullWithDriver = async function(cache, driver) {
-              result = memoryCache[md5Key]?.deref();
-              if (!result) {
-                result = await driver.get(md5Key);
-                if (result) {
-                  result = cache.cacheToObject(result)?.value;
-                } else {
-                  const startTime = performance.now();
-                  result = await resolve();
-                  logger.trace(() => `${key} \n Time: ${performance.now() - startTime}ms`);
-                  await driver.set(md5Key, cache.objectToCache({value: result}));
-                }
-                // eslint-disable-next-line no-undef
-                memoryCache[md5Key] = result && typeof result === 'object' ? new WeakRef(result) : null;
-              }
-            };
 
             switch (cacheMode) {
               case 'none':
@@ -184,14 +198,13 @@ export default Object.assign(prototype, {
                   || (resolve && (memoryCache[md5Key] = await resolve()));
                 break;
               case 'redis':
-                await pullWithDriver(this, redisClient);
+                result = await pullWithDriver(this, redisClient, resolve, md5Key);
                 break;
               case 'postgres':
-                await pullWithDriver(this, pgClient);
+                result = await pullWithDriver(this, pgClient, resolve, md5Key);
                 break;
               default: {
-                const hash = md5(key);
-                fileName = path.resolve(__dirname, '../../../', cacheMode, `${hash}.cache`);
+                fileName = path.resolve(__dirname, '../../../', cacheMode, `${md5Key}.cache`);
                 if (!fs.existsSync(fileName)) {
                   result = this.objectToCache(await resolve() || null);
                   fs.writeFileSync(fileName, result, { encoding: 'utf8' });
@@ -213,7 +226,7 @@ export default Object.assign(prototype, {
             return res ? true : result;
         } catch (e) {
             const message = typeof e === 'string' ? e : e.message;
-            this.registerError('system', md5(key), 'Cache error', fileName || cacheMode, 'See error log at backed server', message);
+            this.registerError('system', md5Key, 'Cache error while pulling', fileName || cacheMode, 'See error log at backed server', message);
             if (res) {
                 res.status(500);
                 res.json({
@@ -224,6 +237,79 @@ export default Object.assign(prototype, {
             return Promise.reject(e);
         }
     },
+
+    async updateInDataCache(prefix, key, resolve) {
+      let fileName = null;
+      let result;
+      const md5Key = getDataMd5Key(prefix, key);
+
+      try {
+        switch (cacheMode) {
+          case 'none':
+            result = resolve && await resolve() || undefined;
+            break;
+          case 'memory':
+            memoryCache[md5Key] = resolve ? await resolve() : null;
+            result = memoryCache[md5Key];
+            break;
+          case 'redis':
+            result = await putWithDriver(this, redisClient, resolve, md5Key, key);
+            break;
+          case 'postgres':
+            result = await putWithDriver(this, pgClient, resolve, md5Key);
+            break;
+          default: {
+            fileName = path.resolve(__dirname, '../../../', cacheMode, `${md5Key}.cache`);
+            result = this.objectToCache( await resolve() || null);
+            fs.writeFileSync(fileName, result, { encoding: 'utf8' });
+          }
+        }
+        
+        if (fileName) {
+            result = this.cacheToObject(fs.readFileSync(fileName, { encoding: 'utf8' }));
+        }
+      } catch (e) {
+        const message = typeof e === 'string' ? e : e.message;
+        this.registerError('system', md5(key), 'Cache error while updating', fileName || cacheMode, 'See error log at backed server', message);
+        return Promise.reject(e);
+      }
+       
+      return result;
+    },
+  
+    async moveInDataCache(sourcePrefix, sourceKey, targetPrefix, targetKey) {
+      const source = getDataMd5Key(sourcePrefix, sourceKey);
+      const target = getDataMd5Key(targetPrefix, targetKey);
+      try {
+        switch (cacheMode) {
+          case 'none':
+            return;
+          case 'memory':
+            memoryCache[target] = memoryCache[source];
+            memoryCache[source] = null;
+            break;
+          case 'redis':
+            await redisClient.rename(source, target);
+            break;
+          case 'postgres':
+            // TODO: do it properly
+            await pgClient.rename(source, target);
+            break;
+          default: {
+            const sourceFileName = path.resolve(__dirname, '../../../', cacheMode, `${source}.cache`);
+            const targetFileName = path.resolve(__dirname, '../../../', cacheMode, `${target}.cache`);
+            if (fs.existsSync(sourceFileName)) {
+              fs.renameSync(sourceFileName, targetFileName);
+            }
+          }
+        }
+      } catch (e) {
+        const message = typeof e === 'string' ? e : e.message;
+        this.registerError('system', source, 'Cache error while moving', cacheMode, 'See error log at backed server', message);
+        return Promise.reject(e);
+      }
+    },
+
     // Выполняет запрос к данным
     async request(url, propPath) {
         let result = null;

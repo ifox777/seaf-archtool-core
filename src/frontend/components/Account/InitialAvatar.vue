@@ -28,15 +28,12 @@
 
   Contributors:
       Nikolay Temnyakov <temnjakovn@gmail.com>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 -->
 
 <template>
-<v-menu
-  v-model="profileVisible"
-  offset-y
-  close-on-click
-  content-class="user-profile-card">
-<template #activator="{ on, attrs }">
+  <v-menu offset-y close-on-click content-class="user-profile-card">
+    <template #activator="{ on, attrs }">
       <v-avatar v-bind="attrs" v-bind:color="avatarColor" v-on="on">
         <template v-if="user.initials">
           {{ user.initials }}
@@ -45,13 +42,14 @@
           <v-icon color="#00755D">mdi-account</v-icon>
         </template>
       </v-avatar>
-</template>
+    </template>
     <user-profile v-bind:user="user" />
-</v-menu>
+  </v-menu>
 </template>
 
 <script>
   import UserProfile from '@front/components/Account/UserProfile.vue';
+  import userStore from '@front/store/userStore.js';
 
   export default {
     name: 'InitialAvatar',
@@ -59,13 +57,11 @@
       'user-profile': UserProfile
     },
     props: {
-      // eslint-disable-next-line vue/require-default-prop
-      user: Object,
       avatarColor: { type: String, default: '#FFFFFF' }
     },
     computed: {
-      hasInitials() {
-        return typeof this.user?.initials === 'string' && this.user?.initials?.trim()?.length > 0;
+      user() {
+        return userStore.getUserData();
       }
     }
   };

@@ -24,7 +24,6 @@ import env, {Plugins} from '@front/helpers/env';
 import {userIdentifiersStoreSeafPlugin} from '@front/clickstream/userIdentityStoreSeaf';
 import {setConfig, setMeta, setProfile} from '@sbol/clickstream-agent';
 import {getUserHash} from '@front/clickstream/userHashStore';
-import {requestToBackend} from '@front/helpers/backend.api.helper.js';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 /**
@@ -76,12 +75,16 @@ export const enableClickstream = async() => {
   let apiKey = env.clickstreamApiKey;
   if (env.isBackendMode) {
     const configFromBack = env.backendEnv;
-    if (configFromBack.clickstreamReportUrl && configFromBack.clickstreamApiKey) {
+    if (configFromBack?.clickstreamReportUrl && configFromBack?.clickstreamApiKey) {
       reportUrl = configFromBack.clickstreamReportUrl;
       apiKey = configFromBack.clickstreamApiKey;
     } else {
-      logger.info(() => 'Конфигурация clickstream с backend пришла не корректная, не указан один или оба параметра ' +
-          '(clickstreamReportUrl, clickstreamApiKey) используем параметры frontend');
+      logger.info(() => [
+          'Конфигурация clickstream с backend не пришла или пришла не корректная, не указан один или оба параметра ' +
+          '(clickstreamReportUrl, clickstreamApiKey) используем параметры frontend',
+        {title: 'clickstreamReportUrl', obj: configFromBack?.clickstreamReportUrl},
+        {title: 'clickstreamApiKey', obj: configFromBack?.clickstreamApiKey}
+      ]);
     }
   }
   if (!reportUrl || !apiKey) {

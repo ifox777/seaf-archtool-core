@@ -28,6 +28,7 @@
 
   Contributors:
       Nikolay Temnyakov <temnjakovn@gmail.com>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 -->
 
 <template>
@@ -62,21 +63,12 @@
 </template>
 <script>
 
-  import requests from '@front/helpers/requests';
-  import env from '@front/helpers/env';
-  import oidcClient from '@front/auth/oidc-client';
-  import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+  import userStore from '@front/store/userStore.js';
 
-  const logger = getLoggerWithTag('f/c/A/UserProfile');
   export default {
     props: {
       // eslint-disable-next-line vue/require-default-prop
       user: Object
-    },
-    data() {
-      return {
-        profileVisible: false
-      };
     },
     computed: {
       rolesList() {
@@ -89,26 +81,7 @@
     },
     methods: {
       async logout() {
-        try {
-          const logoutResponse = await requests.request(`${env.backendURL}/core/logout-url?post_logout_redirect_uri=${encodeURIComponent(window.origin + '/logout')}`);
-
-          const logoutUrl = `${logoutResponse?.data?.logoutUrl}&id_token_hint=${encodeURIComponent(this.user?.tokenId)}`;
-
-          if (logoutUrl) {
-            oidcClient.logout();
-            window.location.href = logoutUrl;
-            // eslint-disable-next-line no-console
-            logger.info(() => `Redirecting to logout URL: ${logoutUrl}`);
-          } else {
-            // eslint-disable-next-line no-console
-            logger.error(() => 'Logout URL is not available.');
-            this.$router.push({ name: 'error', params: { message: 'Logout failed, please try again later.' } });
-          }
-        } catch (error) {
-          // eslint-disable-next-line no-console
-          logger.error(() => 'Error during logout process:', error);
-          this.$router.push({ name: 'error', params: { message: 'An error occurred during logout. Please try again later.' } });
-        }
+        await userStore.logout();
       }
     }
   };
@@ -132,11 +105,5 @@ button {
   display: flex;
   align-items: center;
   color: #0000008a;
-}
-.subtitle {
-  margin-top: -0.99rem;
-  margin-bottom: 0.3rem;
-  color: #0000008a;
-  font-size: 0.9rem;
 }
 </style>

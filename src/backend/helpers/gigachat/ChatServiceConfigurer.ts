@@ -32,6 +32,6 @@ export const chatService = (isCluster: boolean): ChatService => {
   // В портальном режиме разрешаем simple и react
   const service = new ChatServiceImpl(sessionManager, gigachatOptions, ['simple', 'react']);
   // Реакт-агент доступен только на бэкенде (портальный режим)
-  service.registerAgent(new ReactChatAgent(sessionManager));
+  service.registerAgent(new ReactChatAgent(sessionManager, gigachatOptions));
   return service;
 };

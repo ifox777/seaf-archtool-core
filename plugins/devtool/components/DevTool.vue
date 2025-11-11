@@ -1,5 +1,6 @@
 <!--
-  Copyright (C) 2023 Sber
+  Copyright (C) 2023 Александр Трубников <a.trubnikov@samolet.ru>
+  Copyright (C) 2024 Sber
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -19,6 +20,7 @@
   Contributors:
       Александр Трубников <a.trubnikov@samolet.ru> - 2023
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2024
+      Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
 -->
 
 <template>
@@ -150,8 +152,8 @@
         selectedTab: parseInt(cookie.get(COOKIE_NAME_SELECTEDTAB) || 0),
         tabsCounter: 0,
         tabs: [],
-        autoExpand: cookie.get(COOKIE_NAME_AUTOEXPAND) === 'true' ? true : false,
-        autoExec: cookie.get(COOKIE_NAME_AUTOEXEC) === 'false' ? false : true,
+        autoExpand: cookie.get(COOKIE_NAME_AUTOEXPAND) === 'true',
+        autoExec: cookie.get(COOKIE_NAME_AUTOEXEC) === 'true',
         origins: [],
         debounceTimeout: null
       };

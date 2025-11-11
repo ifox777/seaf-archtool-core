@@ -32,6 +32,7 @@
 	  R.Piontik <r.piontik@mail.ru> - 2024
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
+      Alexander Romashin <romashin.a.va@sberbank.ru>, Sber - 2025
 */
 
 import path from 'path';
@@ -42,7 +43,7 @@ import uriTool from './uri.mjs';
 import gitlab from './gitlab.mjs';
 import bitbucket from './bitbucket.mjs';
 import { performanceLogger } from '../utils/logger/index.mjs';
-import xml from '../../global/helpers/xmlparser.mjs';
+import xml from '@global/helpers/xmlparser.mjs';
 import './env.mjs';
 import https from 'node:https';
 import http from 'node:http';
@@ -69,12 +70,13 @@ axios.interceptors.response.use(
     (response) => {
         if (typeof response.data === 'string') {
             if (!response.config.raw) {
+                const mimeType = response.headers['content-type'];
                 const url = response.config.url.split('?')[0].toLowerCase();
-                if ((url.indexOf('.json/raw') >= 0) || url.endsWith('.json'))
+                if (['application/json', 'text/json'].includes(mimeType) || url.indexOf('.json/raw') >= 0 || url.endsWith('.json'))
                     response.data = JSON.parse(response.data);
-                else if ((url.indexOf('.yaml/raw') >= 0) || url.endsWith('.yaml'))
+                else if (['application/yaml', 'application/x-yaml', 'text/yaml', 'text/x-yaml'].includes(mimeType) || url.indexOf('.yaml/raw') >= 0 || url.endsWith('.yaml'))
                     response.data = yaml.parse(response.data);
-                else if ((url.indexOf('.xml/raw') >= 0) || url.endsWith('.xml'))
+                else if (['application/xml', 'text/xml'].includes(mimeType) || (url.indexOf('.xml/raw') >= 0) || url.endsWith('.xml'))
                     response.data = xml.parse(response.data);
             }
         }
@@ -103,9 +105,21 @@ function getContentType(url, result) {
     } else if (uri.endsWith('.xml') || (uri.indexOf('.xml/raw') >= 0)) {
         contentType = CONTENT_TYPE_XML;
     } else if (result) {
-      contentType = result?.headers?.['content-type'] ?? null;
+        contentType = result?.headers?.['content-type'] ?? null;
     }
     return contentType;
+}
+
+function parseFileData(contentType, fileData) {
+    if (contentType === CONTENT_TYPE_YAML) {
+        return yaml.parse(fileData);
+    } else if (contentType === CONTENT_TYPE_JSON) {
+        return JSON.parse(fileData);
+    } else if (contentType === CONTENT_TYPE_XML) {
+        return xml.parse(fileData);
+    } else {
+        return fileData;
+    }
 }
 
 // Выполняет запрос по URL
@@ -131,31 +145,25 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
         if (!isAvailablePath(fileName)) {
             throw `File [${fileName}] is not available.`;
         }
-        let contentType = getContentType(fileName);
+        const contentType = getContentType(fileName);
         if (response) {
             contentType && response.setHeader('content-type', contentType);
             return response.sendFile(fileName, {etag: hasStaticEtag});
         } else {
             const result = {
-                data: fs.readFileSync(fileName, { encoding: 'utf8', flag: 'r' })
+                data: parseFileData(contentType, fs.readFileSync(fileName, {encoding: 'utf8', flag: 'r'}))
             };
-            if (contentType === CONTENT_TYPE_YAML) {
-                result.data = yaml.parse(result.data);
-            } else if (contentType === CONTENT_TYPE_JSON) {
-                result.data = JSON.parse(result.data);
-            } else if (contentType === CONTENT_TYPE_XML) {
-                result.data = xml.parse(result.data);
-            }
             requestLogger?.setEnd();
             return result;
         }
-    } // Если запрос по http / https
+    }
+    // Если запрос по http / https
     else if ((uri.protocol === 'http:') || (uri.protocol === 'https:')) {
         const url = uri.toString();
         if (response) {
             let result = null;
             try {
-                result = await axios({ url, responseType: 'stream', ...params }).finally(() => requestLogger?.setEnd());
+                result = await axios({url, responseType: 'stream', ...params}).finally(() => requestLogger?.setEnd());
                 const contentType = getContentType(url, result);
                 contentType && response.setHeader('content-type', contentType);
                 return result.data.pipe(response);
@@ -169,10 +177,10 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
             requestLogger?.setEnd();
             return result;
         } else
-            return await axios({ url })
+            return await axios({url})
                 // Кетч добавлен из-за проблем с BitBucket.
-                .catch((resp) => {
-                    if (attempt < global.$httpRepeater.maxRetries) {
+                .catch((err) => {
+                    if (err.response && err.response.status !== 404 && attempt < global.$httpRepeater.maxRetries) {
                         return new Promise((resolve) => {
                             setTimeout(
                                 () => resolve(request(url, baseURI, response, params, ++attempt)),
@@ -180,7 +188,7 @@ async function request(url, baseURI, response, params = {}, attempt = 0) {
                             );
                         });
                     }
-                    return Promise.reject(resp);
+                    return Promise.reject(err);
                 })
                 .finally(() => requestLogger?.setEnd());
     }

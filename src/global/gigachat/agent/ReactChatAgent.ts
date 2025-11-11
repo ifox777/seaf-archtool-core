@@ -28,6 +28,7 @@ import {ReactAgentConfig} from '@global/gigachat/agent/type/ReactAgentConfig';
 import {z} from 'zod';
 import {ContentChunk} from '@global/gigachat/agent/type/ContentChunk';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import { GigachatOptionsFn } from './type/GigachatOptionsFn';
 
 // LangChain/LangGraph модули подключаем динамически внутри метода, чтобы не требовать типов на этапе компиляции
 
@@ -37,9 +38,14 @@ const logger = getLoggerWithTag(LOGGER_NAME);
 
 export class ReactChatAgent implements AiAgent {
   sessionManager: SessionStorageRepository;
+  gigachatOptions: GigachatOptionsFn;
 
-  constructor(sessionManager: SessionStorageRepository) {
+  constructor(
+    sessionManager: SessionStorageRepository,
+    gigachatOptions: GigachatOptionsFn
+  ) {
     this.sessionManager = sessionManager;
+    this.gigachatOptions = gigachatOptions;
   }
 
   type: AgentType = 'react';
@@ -132,12 +138,13 @@ export class ReactChatAgent implements AiAgent {
       const { createReactAgent } = await import('@langchain/langgraph/prebuilt');
       const { MessagesAnnotation } = await import('@langchain/langgraph');
 
-      const lcModel = new LCGigaChat({
-        credentials: process.env.VUE_APP_GIGACHAT_CREDENTIAL,
+      const options = Object.assign(await this.gigachatOptions(), {
         model: config?.model || process.env.VUE_APP_GIGACHAT_DEFAULT_MODEL || 'GigaChat',
         temperature: typeof config?.temperature === 'number' ? config.temperature : 0,
         top_p: typeof config?.topP === 'number' ? config?.topP : undefined
       });
+
+      const lcModel = new LCGigaChat(options);
 
       // Добавляем обработчик для получения токенов
       let totalTokens = 0;

@@ -31,6 +31,7 @@
   	  R.Piontik <r.piontik@mail.ru> - 2024
   	  Vladislav Markin <markinvy@yandex.ru>, Sber - 2023
   	  Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
+      Alexander Romashin <romashin.a.va@sberbank.ru>, Sber - 2025
 */
 
 import gitlabDriver from '../../gitlab/driver.mjs';
@@ -143,14 +144,13 @@ export default function(config) {
 						projectID: bitbucket_params[0],
 						repositoryID: bitbucket_params[1],
 						url: bitbucket.makeFileURI(
-							bitbucket_params[0], // Project ID
-							bitbucket_params[1], // Repository ID
+							bitbucket_params[0].toUpperCase(), // Project ID
+							bitbucket_params[1].toLowerCase(), // Repository ID
 							segments[1], // Путь к файлу
 							bitbucket_params[2] // Бранч
 						)
 					};
 				}
-				// В ином случае считаем, что ничего делать не нужно
 			} else {
 				result = {
 					type: 'web',

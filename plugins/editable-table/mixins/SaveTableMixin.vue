@@ -24,6 +24,7 @@
   import yaml from 'yaml';
   import env, { Plugins } from '@front/helpers/env';
   import {logger} from '../index';
+  import { CellDataError } from '../lib/const';
 
   export default {
     methods: {
@@ -54,7 +55,9 @@
             if (!save) continue;
 
             const { path } = save;
-            let tableValue = tableRow[headerID];
+            let tableValue = tableRow[headerID] instanceof CellDataError
+              ? null
+              : tableRow[headerID];
 
             if (!slicedData[path]) {
               slicedData[path] = {};

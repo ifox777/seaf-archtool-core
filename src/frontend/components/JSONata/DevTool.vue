@@ -160,7 +160,7 @@
         search: '',
         jsonata: null,
         selectedLog: 0,
-        autoExec: cookie.get(COOKIE_NAME_AUTOEXEC) === 'false' ? false : true,
+        autoExec: cookie.get(COOKIE_NAME_AUTOEXEC) === 'true',
         origin: null,   // Выбранный базовый источник
         //TODO: нужно в целом уйти от выборки массива к мапе в ориджинах
         originMap: null,
@@ -292,11 +292,6 @@
         this.selectedLog = item.id;
       },
       log(value, tag) {
-        if (!this.jsonata) {
-          // eslint-disable-next-line no-console
-          logger.error(() => `this.log has been invoked but this.jsonata is ${this.jsonata}`);
-          return value;
-        }
         this.logItems.push({
           id: this.logItems.length,
           moment: (((new Date()).getTime() - this.jsonata?.expOrigin?.trace?.start || 0) * 0.001).toFixed(5),

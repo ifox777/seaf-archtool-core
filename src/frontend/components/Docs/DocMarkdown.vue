@@ -78,8 +78,11 @@
   import {pageEventRegDoc, waitNextDoc} from '@front/clickstream/pageEvent.ts';
   import consts from '@front/consts.js';
   import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+  import CopyButton from '@front/components/Buttons/CopyButton.vue';
+  import Vue from 'vue';
 
   const logger = getLoggerWithTag('f/c/D/DocMarkdown');
+  const CopyButtonClass = Vue.extend(CopyButton);
 
   export default {
     name: 'DocMarkdown',
@@ -111,11 +114,45 @@
                 };
               }
             }
+          },
+
+          createCopyButton(el) {
+            const codeElements = el.getElementsByTagName('code');
+
+            for (let i = 0; i < codeElements.length; i++) {
+              const codeElement = codeElements[i];
+              const preElement = codeElement.parentElement;
+
+              if (preElement && preElement.tagName === 'PRE') {
+                // не добавляем кнопку если:
+                // - она уже есть, т.е. есть класс code-copy-button
+                // - это markuper
+                if (preElement.querySelector(
+                  '.code-copy-button, .language-markuper-form-label, .language-markuper-form-field'
+                )) continue;
+
+                const buttonContainer = document.createElement('div');
+                buttonContainer.className = 'code-copy-button';
+
+                // Теперь используем предварительно созданный класс
+                const copyButtonInstance = new CopyButtonClass({
+                  parent: this,
+                  propsData: {
+                    getCopiedText: () => codeElement.textContent
+                  }
+                });
+
+                copyButtonInstance.$mount();
+                buttonContainer.appendChild(copyButtonInstance.$el);
+                preElement.insertBefore(buttonContainer, codeElement);
+              }
+            }
           }
         },
         mounted() {
           href.elProcessing(this.$el);
           this.sniffMarkdownLinks(this.$el);
+          this.createCopyButton(this.$el);
         }
       }
     },
@@ -341,7 +378,7 @@
   text-shadow: 0 1px white;
   font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
   text-align: left;
-  white-space: pre;
+  white-space: pre-wrap;
   word-spacing: normal;
   word-break: normal;
   word-wrap: normal;
@@ -442,4 +479,14 @@
   color: #cd880c;
 }
 
+/*noinspection CssUnusedSymbol*/
+.code-copy-button {
+  float: right;
+}
+
+blockquote {
+  padding: 10px 20px;
+  margin: 0 0 20px;
+  border-left: 5px solid #eee;
+}
 </style>
