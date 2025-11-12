@@ -34,6 +34,16 @@
 
 import uriToolConstructor from '@global/manifest/tools/uri.mjs';
 
+/**
+ * Добавить протокол file:/// если другого протокола не указано
+ */
+export function addFileProtocolIfNoProtocol(url) {
+    if (!url.includes(':')) { // если нет протокола (двоеточия), то пробуем работать как с файлом
+        url = `file:///${url}`;
+    }
+    return url;
+}
+
 const config = {
     gitlab_server: process.env.VUE_APP_DOCHUB_GITLAB_URL,
     bitbucket_server: process.env.VUE_APP_DOCHUB_BITBUCKET_URL,

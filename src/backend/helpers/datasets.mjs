@@ -44,11 +44,12 @@ import source from '../../global/datasets/source.mjs';
 import cache from '../storage/cache.mjs';
 import { performanceLogger } from '../utils/logger/index.mjs';
 import {isRolesMode} from '@back/utils/roles.mjs';
+import {getCachePrefixWithDomain} from '@back/helpers/cachePrefixByDomain.mjs';
 
 async function parseSource(context, data, subject, params, baseURI) {
 	const sourceType = source.type(data);
 	if (sourceType === 'id') {
-		return await cache.pullFromDataCache(this.cachePrefix, `{"path":"/datasets/${data}"}`, async() => {
+		return await cache.pullFromDataCache(this.realCachePrefix, `{"path":"/datasets/${data}"}`, async() => {
 			return await this.parentParseSource(context, data, subject, params, baseURI);
 		});
 	} else {
@@ -64,8 +65,11 @@ async function parseSource(context, data, subject, params, baseURI) {
  * @param {string} cachePrefix - используемый префикс кеша, по-умолчанию будет использоваться app.storage.hash
  * @returns {Object} - драйвер запросов к ресурсам
  */
-export default function getDatasetDriver(storage, roleId, cachePrefix = storage.hash) {
-
+export default function getDatasetDriver(storage, roleId, cachePrefix) {
+	let realCachePrefix = cachePrefix;
+	if (!realCachePrefix) {
+		realCachePrefix = getCachePrefixWithDomain(storage);
+	}
 	let currentContext;
 
 	if(roleId) {
@@ -85,7 +89,7 @@ export default function getDatasetDriver(storage, roleId, cachePrefix = storage.
 					baseURI: storage.md5Map[md5(path)]
 				};
 			},
-			cachePrefix,
+			realCachePrefix,
 			parseSource,
 			// Драйвер запросов к ресурсам
 			request,

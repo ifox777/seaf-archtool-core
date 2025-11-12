@@ -45,7 +45,7 @@ export default (app) => {
         const hash = req.params.hash || '$unknown$';
         const url = req.originalUrl.slice(`/core/storage/${hash}/`.length).replace(/%E2%86%90/g, '..');
         const uri = url.split('?')[0];
-        const baseURL = app.storage?.md5Map[hash];
+        const baseURL = req.storage?.md5Map[hash];
         logger.trace(() => `Request to storage ${req.originalUrl}`);
         if (req.query?.inlineContent && !uri && baseURL) { //в запросе есть флаг, что контент вложенный и не передан uri, используем только baseURL
             request(baseURL, null, res)

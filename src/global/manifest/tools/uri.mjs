@@ -159,6 +159,7 @@ export default function(config) {
 				};
 			}
 		} catch (e) {
+			logger.debug(() => `error when makeURL with url ${uri} and baseUri ${baseURI} but it's normal, try work with url as relative`);
 			// Если возникла ошибка, считаем путь относительным
 			if (!baseURI) {
 				// eslint-disable-next-line no-debugger

@@ -50,6 +50,7 @@ import controllerProbes from './controllers/probes.mjs';
 import controllerGigachat from './controllers/gigachat.ts';
 import middlewareHeaders from './middlewares/headers.mjs';
 import middlewareAccess from './middlewares/access.mjs';
+import middlewareManifest from './middlewares/manifestFromCache.mjs';
 import manifestMutator from './controllers/manifestMutator.mjs';
 import recorder from './utils/logger/perf-recorder.mjs';
 import {registerJsonataVersionFunction} from './helpers/jsonata/versionsFunc.mjs';
@@ -59,6 +60,7 @@ import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 if (global.$logger.profileEnable) recorder.start();
 
 const app = express();
+app.isCluster = false;
 const serverPort = process.env.VUE_APP_DOCHUB_BACKEND_PORT || 3030;
 
 //регистрируем основной логгер
@@ -77,6 +79,8 @@ middlewareHeaders(app);
 
 // Подключаем контроль доступа
 middlewareAccess(app);
+
+middlewareManifest(app);
 
 registerJsonataVersionFunction();
 
