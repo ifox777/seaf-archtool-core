@@ -29,4 +29,6 @@ export const NodeStatus = Object.freeze({
 });
 
 export const CLUSTER_MANIFEST = 'SEAF.manifest.';
+export const CLUSTER_COMMAND_REFRESH_TIMESTAMP = 'SEAF.command.refreshTimestamp';
+export const CLUSTER_MANIFEST_PARSER = 'SEAF.manifest.parser.';
 export const CLUSTER_MASTER_INFO = 'SEAF.master';

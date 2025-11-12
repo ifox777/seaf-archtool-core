@@ -25,14 +25,16 @@ import { buildUserMenu } from '@global/manifest/services/menu-builder.mjs';
 import datasets from '../helpers/datasets.mjs';
 import { isRolesMode, retrieveRolesManifest } from '../utils/roles.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {getCachePrefixWithDomain} from "@back/helpers/cachePrefixByDomain.mjs";
 
 const logger = getLoggerWithTag('menu-warmup');
 
 export default async function(storage, cache) {
     logger.trace(() => 'User menu cache warm up started');
     const query = `(${queries.IDS.USER_MENU})`;
+    const cachePrefix = getCachePrefixWithDomain(storage);
     if (!isRolesMode()) {
-        await cache.pullFromDataCache(storage.hash, JSON.stringify({ query }), async() => {
+        await cache.pullFromDataCache(cachePrefix, JSON.stringify({ query }), async() => {
             return await buildUserMenu(storage.manifest, datasets(storage).jsonataDriver);
         }).catch(() => {
             logger.error(() => 'User menu warm up failed');
@@ -40,7 +42,7 @@ export default async function(storage, cache) {
     } else {
         const roleManifest = retrieveRolesManifest();
         for(const role in roleManifest?.roles) {
-            await cache.pullFromDataCache(storage.hash, JSON.stringify({ query, ruleId: role }), async() => {
+            await cache.pullFromDataCache(cachePrefix, JSON.stringify({ query, ruleId: role }), async() => {
                 return await buildUserMenu(storage.manifests[role], datasets(storage).jsonataDriver);
             }).catch(() => {
                 logger.error( () => `User menu warm up failed for role ${role}`);

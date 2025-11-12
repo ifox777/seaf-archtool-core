@@ -47,6 +47,7 @@ import createRedisClient from '../drivers/redis.mjs';
 import createPostgresClient from '../drivers/postgres.mjs';
 import { performance } from 'node:perf_hooks';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {CLUSTER_MANIFEST} from "@back/cluster/constants.mjs";
 
 const LOG_TAG = 'manifest-cache';
 const logger = getLoggerWithTag(LOG_TAG);
@@ -64,11 +65,6 @@ export function loadFromAssets(filename) {
 
     logger.info(() => `Import base metamodel from  [${source}].`);
     return fs.readFileSync(source, { encoding: 'utf8', flag: 'r' });
-}
-
-// Подключает базовую метамодель
-function loadBaseMatamodel() {
-    return yaml.parse(loadFromAssets('master-schema.yaml'));
 }
 
 function getDataMd5Key(prefix, key) {
@@ -118,6 +114,39 @@ export default Object.assign(prototype, {
     // Очищает регистр ошибок
     errorClear() {
         this.errors = {};
+    },
+
+    async getManifest(hash) {
+        try {
+            return JSON.parse(await this.get(CLUSTER_MANIFEST + hash));
+        } catch (error) {
+            logger.warn(() => `Get manifest from cache failed. Error ${error}`);
+        }
+        return undefined;
+    },
+
+    async get(key) {
+      switch (cacheMode) {
+        case 'redis':
+            return await redisClient.get(key);
+        case 'postgres':
+            return await pgClient.get(key);
+        default: {
+          return undefined;
+        }
+      }
+    },
+
+    async set(key, value) {
+      switch (cacheMode) {
+        case 'redis':
+            return await redisClient.set(key, value);
+        case 'postgres':
+            return await pgClient.set(key, value);
+        default: {
+          return undefined;
+        }
+      }
     },
     // Очистка кэша
     //  prefix - Префикс, который будет использован перед ключом
@@ -308,40 +337,15 @@ export default Object.assign(prototype, {
     },
 
     // Выполняет запрос к данным
-    async request(url, propPath) {
+    async request(url) {
         let result = null;
-        // Если это рутовый манифест, формируем его по конфигурации
-        if ((url === 'file:///$root$') && (propPath === '/')) {
-            // Подключаем базовую метамодель
-            const content = loadBaseMatamodel();
-            if (!content.imports) content.imports = [];
-
-            // Подключаем метамодель DocHub или собственную
-            content.imports.push(process.env.VUE_APP_DOCHUB_METAMODEL || '/metamodel/root.yaml');
-
-            // Подключаем документацию, если нужно
-            if ((process.env.VUE_APP_DOCHUB_APPEND_DOCHUB_DOCS || 'y').toLowerCase() === 'y') {
-                content.imports.push('/documentation/dochub.yaml');
-            }
-
-            // Подключаем корневой манифест, если есть
-            if (process.env.VUE_APP_DOCHUB_ROOT_MANIFEST) {
-                content.imports.push(process.env.VUE_APP_DOCHUB_ROOT_MANIFEST);
-            }
-
-            logger.info(() => `Root manifest is [${content.imports.join('], [')}].`);
-            result = {
-                data: content
-            };
-        } else {
-            try {
-                result = await request(url);
-            } catch(e) {
-                this.registerError('net', md5(url), 'Request error', url, 'See details in error log of backed server', e.message);
-                throw e;
-            }
-            logger.debug(() => `Source [${url}] is imported.`);
+        try {
+            result = await request(url);
+        } catch(e) {
+            this.registerError('net', md5(url), 'Request error', url, 'See details in error log of backed server', e.message);
+            throw e;
         }
+        logger.debug(() => `Source [${url}] is imported.`);
         return result;
     }
 });

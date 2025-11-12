@@ -44,6 +44,7 @@ import mustache from 'mustache';
 import request from '../helpers/request.mjs';
 import md5 from 'md5';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {getCachePrefixWithDomain} from '@back/helpers/cachePrefixByDomain.mjs';
 
 const LOG_TAG = 'entity-handler';
 const logger = getLoggerWithTag(LOG_TAG);
@@ -67,14 +68,14 @@ export default function(app) {
         }
 
         // Проверяем есть ли Entity
-        const entity = app.storage.manifest?.entities[entityID];
+        const entity = req.storage.manifest?.entities[entityID];
         if (!entity) {
             res.status(404).json({ message: `Not found entity [${entityID}]` });
             return;
         }
 
         // Проверяем есть ли презентация
-        const presentation = (app.storage.manifest.entities[entityID].presentations || {})[presentationID];
+        const presentation = (req.storage.manifest.entities[entityID].presentations || {})[presentationID];
         if (!presentation) {
             res.status(404).json({ message: `Not found presentation [${presentationID}] for entity [${entityID}]` });
             return;
@@ -123,15 +124,16 @@ export default function(app) {
         // Получаем данные для генерации ответа
         try {
             const cacheKey = JSON.stringify({entity: entityID, presentation: presentationID, params: entityParams});
-            const data = await cache.pullFromDataCache(app.storage.hash, cacheKey, async()=> {
-                return await datasets(app.storage).releaseData(path, entityParams);
+            const cachePrefix = getCachePrefixWithDomain(req.storage);
+            const data = await cache.pullFromDataCache(cachePrefix, cacheKey, async()=> {
+                return await datasets(req.storage).releaseData(path, entityParams);
             }).catch(() => {
                 logger.error(() => 'Entity fetch failed');
             });
 
             // Если шаблон есть, рендерим его
             if (templateSource) {
-                const baseURL = app.storage?.md5Map[md5(path)];
+                const baseURL = req.storage?.md5Map[md5(path)];
 
                 const template = (await request(templateSource, baseURL)).data;
                 const content = mustache.render(template, data);

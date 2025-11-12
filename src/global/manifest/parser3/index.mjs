@@ -91,13 +91,43 @@ export class Parser {
     this.manifestLoadInProgress = true;
     this.afterLoadedCallbacks = [];
   }
+  static fromExistData(manifest, anotherParser) {
+    if (anotherParser.parserVersion !== 'v3') {
+      throw `unsupported parser version, need v3 but exist ${anotherParser.parserVersion}`;
+    }
+    let parser = new Parser();
+    parser.strictMode = anotherParser.strictMode;
+    parser.parserVersion = 'v3';
+
+    parser.rootImports = anotherParser.rootImports;
+    parser.imports = anotherParser.imports;
+    parser.sources = anotherParser.sources;
+    parser.metamodels = anotherParser.metamodels;
+
+    parser.sourceMap = anotherParser.sourceMap;
+    parser.mergeMap = anotherParser.mergeMap;
+
+    parser.manifest = manifest;
+    parser.changes = new Set();
+    parser.errors = anotherParser.errors;
+
+    parser.isManifestBuilded = anotherParser.isManifestBuilded;
+    // признак того, что манифест в процесс загрузки
+    parser.manifestLoadInProgress = anotherParser.manifestLoadInProgress;
+    parser.afterLoadedCallbacks = [];
+    return parser;
+  }
 
   // ***************************** ОБРАБОТКА ОШИБОК *****************************
   // ****************************************************************************
 
   registerError(e, uri) {
     const errorURI = uri || e.uri;
-    if(!this.errors[errorURI]) this.errors[errorURI] = e;
+    if(!this.errors[errorURI]) this.errors[errorURI] = {
+      code: e.code,
+      message: e.message,
+      name: e.name
+    };
 
     const errorPath = `$errors/requests/${new Date().getTime()}`;
 

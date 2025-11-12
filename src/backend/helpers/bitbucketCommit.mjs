@@ -24,6 +24,7 @@
 import axios from 'axios';
 import FormData from 'form-data';
 import bitbucket from './bitbucket.mjs';
+import {getLoggerWithTag} from "@global/logger/v2/logger.mjs";
 
 const getRepositoryOptions = () => {
     const [protocol, projectID, repositoryID, source] =
@@ -84,6 +85,13 @@ const updateFile = (branch, fileName, content) => {
 
     const headers = body.getHeaders();
 
+    logger.debug(() => [
+        `send request to bb [PUT] ${url}`,
+        {title: 'branch', obj: branch},
+        {title: 'sourceCommitId', obj: 'HEAD'},
+        {title: 'content', obj: content}
+    ]);
+
     return new Promise((resolve, reject) => {
         axios({
             method: 'PUT',
@@ -134,15 +142,19 @@ const createNewFile = async(branch, fileName, content) => {
 
 const writeFile = (branch, fileName, content) => {
     return new Promise((resolve, reject) => {
+        logger.debug(() => `try update file ${fileName} in branch ${branch}, with content [${JSON.stringify(content)}]`);
         updateFile(branch, fileName, content)
             .then((result) => resolve(result))
             .catch((err) => {
+                logger.debug(() => `updateFile ${fileName} get error`, err);
                 if (err?.response?.status === 404) {
+                    logger.debug(() => `${fileName} not found in branch ${branch}, create new`);
                     createNewFile(branch, fileName, content)
                         .then((result) => {
                             resolve(result);
                         })
                         .catch((err) => {
+                            logger.debug(() => `createNewFile ${fileName} get error`, err);
                             reject(err);
                         });
                 } else {
@@ -167,6 +179,7 @@ const writeFileListWidthDelay = (branch, contentObject) => {
 
     const promises = dataList.map(([path, data]) => {
         delayCounter += DELAY;
+        logger.debug(() => `create promise for write file with delay ${delayCounter}, path ${path}, data [${JSON.stringify(data)}]`);
         return writeFileWithDelay(branch, path, data, delayCounter);
     });
 
@@ -229,35 +242,45 @@ const mergePR = (prId, version) => {
     });
 };
 
+const logger = getLoggerWithTag('bb-commit');
+
 const commitToBitbucketApiV1 = (content) => {
     return new Promise((resolve, reject) => {
         const newBranchName = `commit/${Date.now()}`;
 
+        logger.debug(() => `createBranch req with name ${newBranchName}`);
         createBranch(newBranchName)
             .then(() => {
+                logger.debug(() => `writeFileListWidthDelay req with name ${newBranchName}, content [${JSON.stringify(content)}]`);
                 writeFileListWidthDelay(newBranchName, content)
                     .then(() => {
+                        logger.debug(() => `createPR req with name ${newBranchName}`);
                         createPR(newBranchName)
                             .then(({data}) => {
                                 const {id, version} = data;
+                                logger.debug(() => `mergePR req with id ${id}, version ${version}`);
                                 mergePR(id, version)
                                     .then(resolve)
                                     .catch((err) => {
+                                        logger.error(() => 'error when create merge pr', err);
                                         err.commitStatus = 'merge PR';
                                         reject(err);
                                     });
                             })
                             .catch((err) => {
+                                logger.error(() => 'error when create pr', err);
                                 err.commitStatus = 'create PR';
                                 reject(err);
                             });
                     })
                     .catch((err) => {
+                        logger.error(() => 'error when write files', err);
                         err.commitStatus = 'write files';
                         reject(err);
                     });
             })
             .catch((err) => {
+                logger.error(() => 'error when create branch', err);
                 err.commitStatus = 'create branch';
                 reject(err);
             });

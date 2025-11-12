@@ -32,8 +32,9 @@
 
 export default {
     // Проверяет доступность сервиса
+    //TODO: пока отключил, надо будет поправить до влития с учетом загрузки множества манифестов
     isServiceReady: function(app, res) {
-        if (!app.storage) {
+        if (!app.isReady) {
             res.set('Retry-After', '60') // Попробуй через 60 секунд
             .status(503)
             .json({});
