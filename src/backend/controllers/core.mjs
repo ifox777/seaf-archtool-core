@@ -45,17 +45,39 @@ import helpers from './helpers.mjs';
 import compression from '../../global/compress/compress.mjs';
 import {isRolesMode} from '../utils/roles.mjs';
 import {prepareRequestBody} from '../middlewares/prepareRequestBody.mjs';
-import objectHash from 'object-hash';
 import {commitToBitbucket} from '../helpers/bitbucketCommit.mjs';
 import {checkRepositoryAPI} from '../middlewares/checkRepositoryAPI.mjs';
 import {buildUserMenu} from '@global/manifest/services/menu-builder.mjs';
 import {extractUserData} from '../helpers/account.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {getCachePrefixWithDomain} from '@back/helpers/cachePrefixByDomain.mjs';
+import {
+    CLUSTER_COMMAND_REFRESH_TIMESTAMP,
+    CLUSTER_MANIFEST,
+    CLUSTER_MANIFEST_PARSER
+} from '@back/cluster/constants.mjs';
+import {Parser} from '@global/manifest/parser3/index.mjs';
+import objectHash from 'object-hash';
+import {findAnyY, ROLES_MODE_V2_VALUE} from '@back/helpers/env.mjs';
 
 const compressor = compression();
 
 const LOG_TAG = 'controller-core';
 const logger = getLoggerWithTag(LOG_TAG);
+
+async function restoreParser(storage) {
+    if (storage.parser) {
+        logger.debug(() => 'when restore parser for request, use existing parser in storage, not really restore');
+        return storage.parser;
+    }
+    const domain = storage.domain;
+    logger.debug(() => `restore parser for domain ${domain} from cache`);
+    const parserFromCache = await cache.get(CLUSTER_MANIFEST_PARSER + `${domain}`);
+    const parser = Parser.fromExistData(storage.manifest, JSON.parse(parserFromCache));
+    parser.cache = cache;
+    return parser;
+}
+
 export default (app) => {
 
     // Парсит переданные во внутреннем формате данные
@@ -73,13 +95,18 @@ export default (app) => {
         res.json({title: process.env.VUE_APP_DOCHUB_TITLE || 'SEAF'});
     });
 
+    const anyRoleModeEnabledFlag = findAnyY([
+        global.$roles.MODE,
+        ROLES_MODE_V2_VALUE
+    ]);
+
     // Динамическая конфигурация фронта
     app.get('/api/env-config', (_, res) => {
         res.json(
             {
                 clickstreamReportUrl: process.env.VUE_APP_CLICKSTREAM_REPORT_URL,
                 clickstreamApiKey: process.env.VUE_APP_CLICKSTREAM_API_KEY,
-                roleModeEnabled: global.$roles.MODE,
+                roleModeEnabled: anyRoleModeEnabledFlag,
                 authorityServer: process.env.VUE_APP_DOCHUB_AUTHORITY_SERVER,
                 authorityClientId: process.env.VUE_APP_DOCHUB_AUTHORITY_CLIENT_ID,
                 authorityScope: process.env.VUE_APP_DOCHUB_AUTHORITY_SCOPE
@@ -96,7 +123,7 @@ export default (app) => {
             ? `(${queries.makeQuery(queries.QUERIES[request.query], request.params)})`
             : request.query;
 
-        await jsonata.makeJSONataQueryResponse(app, query, res, request.params, request.subject, req.userProfile?.roleId);
+        await jsonata.makeJSONataQueryResponse(req.storage, query, res, request.params, request.subject, req.userProfile?.roleId);
         const end = Date.now();
         logger.info(() => JSON.stringify({
             userName: req.userProfile?.userName,
@@ -114,16 +141,17 @@ export default (app) => {
                 error: `Error reload secret is not valid [${reloadSecret}]`
             });
 
-        } else if (app.storage?.isCluster) {
+        } else if (app.isCluster) {
             process.send({type: 'manifest_reload'});
             res.json({message: 'command sent'});
         } else {
             if (isRolesMode()) {
                 app.storage = {...app.storage, manifests: null};
             }
-            const oldHash = app.storage.hash;
-            await storeManager.reloadManifest(app)
+            const oldHash = req.storage.hash;
+            await storeManager.reloadManifest()
                 .then((storage) => {
+                    // TODO: тут скорее всего не надо ничего сохранять, возможно чистить кеш
                     app.storage = storeManager.applyManifest(storage);
                 })
                 .then(() => cache.clearCache(oldHash))
@@ -145,7 +173,7 @@ export default (app) => {
 
         const request = parseRequest(req);
 
-        let storageManifest = app.storage.manifest;
+        let storageManifest = req.storage.manifest;
         let key = {
             path: request.query,
             params: request.params
@@ -153,7 +181,7 @@ export default (app) => {
 
         if (isRolesMode()) {
             const roleId = req.userProfile.roleId;
-            storageManifest = app.storage.manifests[roleId];
+            storageManifest = req.storage.manifests[roleId];
             key = {
                 path: request.query,
                 params: request.params,
@@ -161,9 +189,10 @@ export default (app) => {
             };
         }
 
-        await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
+        const cachePrefix = getCachePrefixWithDomain(req.storage);
+        await cache.pullFromDataCache(cachePrefix, JSON.stringify(key), async() => {
             if (request.query.startsWith('/'))
-                return await datasets(app.storage, req.userProfile?.roleId).releaseData(request.query, request.params);
+                return await datasets(req.storage, req.userProfile?.roleId).releaseData(request.query, request.params);
             else {
                 let profile;
                 const params = request.params;
@@ -172,7 +201,7 @@ export default (app) => {
                 else
                     profile = JSON.parse(await compressor.decodeBase64(request.query));
 
-                const ds = datasets(app.storage);
+                const ds = datasets(req.storage);
                 if (profile.$base) {
                     const path = ds.pathResolver(profile.$base);
                     if (!path) {
@@ -206,15 +235,15 @@ export default (app) => {
     app.get('/core/storage/user-menu', async function(req, res) {
         if (!helpers.isServiceReady(app, res)) return;
         let key = {query: `(${queries.IDS.USER_MENU})`};
-        let storageManifest = app.storage.manifest;
-
+        let storageManifest = req.storage.manifest;
+        const cachePrefix = getCachePrefixWithDomain(req.storage);
         if (isRolesMode()) {
             key.roleId = req.userProfile.roleId;
-            storageManifest = app.storage.manifests[key.roleId];
+            storageManifest = req.storage.manifests[key.roleId];
         }
 
-        await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
-            const datasetDriver = datasets(app.storage);
+        await cache.pullFromDataCache(cachePrefix, JSON.stringify(key), async() => {
+            const datasetDriver = datasets(req.storage);
             return await buildUserMenu(storageManifest, datasetDriver.jsonataDriver);
         }, res).catch((err) => {
             logger.error(() => `Error while building user menu: ${err}`, err);
@@ -227,8 +256,7 @@ export default (app) => {
     app.get('/core/storage/versions', async function(req, res) {
         if (!helpers.isServiceReady(app, res)) return;
         res.status(200).json({
-            metamodels: app.storage.parser.metamodels,
-            archHash: app.storage.hash,
+            archHash: req.storage.hash,
             coreVersion: process.env.npm_package_version,
             enableChecker: enableVersionChecker
         });
@@ -239,7 +267,7 @@ export default (app) => {
         if (!helpers.isServiceReady(app, res)) return;
         const start = Date.now();
 
-        res.json(app.storage.problems || []);
+        res.json(req.storage.problems || []);
         const end = Date.now();
         logger.info(() => JSON.stringify({
             userName: req.userProfile?.userName,
@@ -254,10 +282,17 @@ export default (app) => {
         checkRepositoryAPI,
         prepareRequestBody,
         async function requestBitbucket(req, res) {
+            if (req.storage._joinManifest) {
+                res.status(400).json({
+                    message: 'Сохранение данных не доступно если у пользователя есть права на несколько организаций'
+                });
+                return;
+            }
             const start = Date.now();
 
             const hash = req.params.hash || '$unknown$';
-            const rootPath = app.storage?.md5Map[hash]
+            let storage = req.storage;
+            const rootPath = storage?.md5Map[hash]
                 .split('@')[1]
                 .split('/')
                 .slice(0, -1)
@@ -289,13 +324,25 @@ export default (app) => {
                 jsonLog.time = Date.now() - start;
                 jsonLog.message = 'On change: bitbucket repository has been updated';
                 logger.info(() => JSON.stringify(jsonLog));
-
-                await app.storage.parser.onChange(layersToUpdate);
+                const parser = await restoreParser(storage);
+                await parser.onChange(layersToUpdate);
+                const newHash = objectHash(parser.manifest);
+                if (app.isCluster) {
+                    storage.hash = newHash;
+                    storage.manifestHash = newHash;
+                    storage.parser = null;
+                    await cache.set(CLUSTER_MANIFEST_PARSER + `${parser.manifest.domain}`, JSON.stringify(parser));
+                    await cache.set(CLUSTER_MANIFEST + `${parser.manifest.domain}`, JSON.stringify(storage));
+                    await cache.set(CLUSTER_COMMAND_REFRESH_TIMESTAMP, Date.now());
+                } else {
+                    storage.hash = newHash;
+                    storage.manifestHash = newHash;
+                    app.storage.hash = app.storage.manifestHash;
+                }
                 jsonLog.time = Date.now() - start;
                 jsonLog.message = 'On change: manifest has been changed';
                 logger.info(() => JSON.stringify(jsonLog));
 
-                app.storage.hash = objectHash(app.storage.manifest);
 
                 res.status(201).json({message: 'Created'});
             } catch (err) {
@@ -311,14 +358,21 @@ export default (app) => {
 
     // Получаем информацию о пользователе с учетом конфигурации в .env.
     app.get('/core/user-info', (req, res) => {
-        if (isRolesMode()) {
+        const roleMode = isRolesMode();
+        logger.debug(() => `/core/user-info request, roleMode = ${JSON.stringify(roleMode)}`);
+        if (roleMode) {
             const payload = req.userProfile.payload;
             if (!payload || Object.keys(payload).length === 0) {
+                logger.debug(() => '/core/user-info request roleMode if');
                 res.json();
             } else {
+                logger.debug(() => '/core/user-info request roleMode else');
                 const user = extractUserData(payload);
                 res.json({user});
             }
+        } else {
+            logger.debug(() => '/core/user-info request not roleMode');
+            res.status(200).json();
         }
     });
 };

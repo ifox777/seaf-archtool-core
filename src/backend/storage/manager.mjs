@@ -33,6 +33,7 @@
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import manifestParser from '@global/manifest/parser3/index.mjs';
@@ -46,7 +47,7 @@ import '../helpers/env.mjs';
 import jsonataDriver from '../helpers/jsonata.mjs';
 import jsonataFunctions from '@global/jsonata/functions.mjs';
 import {newManifest, loader, isRolesMode, DEFAULT_ROLE} from '../utils/roles.mjs';
-import uriTool from '../helpers/uri.mjs';
+import uriTool, {addFileProtocolIfNoProtocol} from '../helpers/uri.mjs';
 import datasetsWarmup from '../cluster/datasets-warmup.mjs';
 import {BaseEntities} from '@global/entities/entities.mjs';
 import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
@@ -59,8 +60,8 @@ logger.info(() => `Storage manager uses manifest parser ${manifestParser.parserV
 
 manifestParser.logger = logger;
 manifestParser.cache = cache;
-manifestParser.onError = (error) => {
-	logger.error(() => `Error of loading manifest ${error}`);
+manifestParser.onError = (errorType, errorData) => {
+	logger.error(() => `Error of loading manifest (${errorType}) by url ${errorData.uri} -- ${errorData.error}`);
 };
 
 // eslint-disable-next-line no-unused-vars
@@ -74,20 +75,15 @@ manifestParser.onReloaded = (parser) => {
 };
 
 export default {
-	// Кэш для пользовательских функций
-	cacheFunction: null,
 	// Регистрация пользовательских функций
+	pushRequest: manifestParser.pushRequest,
 	resetCustomFunctions(storage) {
-		this.cacheFunction = null;
-
 		jsonataDriver.customFunctions = () => {
-			if (!this.cacheFunction)
-				this.cacheFunction = jsonataFunctions(jsonataDriver, storage.functions || {}, jsonataPerformanceLogger);
-			return this.cacheFunction;
+			return jsonataFunctions(jsonataDriver, storage.functions || {}, jsonataPerformanceLogger);
 		};
 
 	},
-	reloadManifest: async function() {
+	reloadManifest: async function(uri) {
 
 		logger.info(() => 'Run full reload manifest');
 		// Загрузку начинаем с виртуального манифеста
@@ -96,9 +92,33 @@ export default {
 		let createManifest = async function() {
 			await manifestParser.clean();
 			await manifestParser.startLoad();
-			await manifestParser.import('file:///$root$');
-			await manifestParser.checkAwaitedPackages();
-			await manifestParser.checkLoaded();
+
+			let metamodel = (process.env.VUE_APP_DOCHUB_METAMODEL || '/metamodel/root.yaml');
+			metamodel = addFileProtocolIfNoProtocol(metamodel);
+			logger.info(() => `start import metamodel by url ${metamodel}`);
+			await manifestParser.import(metamodel);
+			// Подключаем документацию, если нужно
+			if ((process.env.VUE_APP_DOCHUB_APPEND_DOCHUB_DOCS || 'y').toLowerCase() === 'y') {
+				let documentationUrl = 'file:///documentation/dochub.yaml';
+				logger.info(() => `start import docs by default url ${documentationUrl}`);
+				await manifestParser.import(documentationUrl);
+			} else {
+				logger.info(() => `import docs disabled by VUE_APP_DOCHUB_APPEND_DOCHUB_DOCS = ${process.env.VUE_APP_DOCHUB_APPEND_DOCHUB_DOCS}`);
+			}
+			if (uri) {
+				uri = addFileProtocolIfNoProtocol(uri);
+				logger.info(() => `start import manifest by url ${uri}`);
+				await manifestParser.import(uri);
+			} else if (process.env.VUE_APP_DOCHUB_ROOT_MANIFEST) {
+				let envParamManifest = process.env.VUE_APP_DOCHUB_ROOT_MANIFEST;
+				envParamManifest = addFileProtocolIfNoProtocol(envParamManifest);
+				logger.info(() => `start import manifest by env param ${envParamManifest}`);
+				await manifestParser.import(envParamManifest);
+			} else {
+				logger.info(() => 'no manifest to import, params uri and env (process.env.VUE_APP_DOCHUB_ROOT_MANIFEST) not exist value');
+			}
+			manifestParser.checkAwaitedPackages();
+			manifestParser.checkLoaded();
 			await manifestParser.stopLoad();
 		};
 
@@ -175,22 +195,25 @@ export default {
 		this.resetCustomFunctions(isRolesMode() ? storage.manifests.origin : storage.manifest);
 		if (isCluster && !isPrimary) {
 			manifestParser.isManifestBuilded = true;
-			manifestParser.updateSourceData({ ...storage.parser, manifest: storage.manifest });
-			storage.parser = manifestParser;
+			storage.parser = {
+				...storage.parser,
+				mergeMap: storage.mergeMap,
+				manifest: storage.manifest
+			};
 			entities(storage.manifest, storage.schema);
 		} else {
 			storage.schema = await BaseEntities.getSchema();
-			const { checksums, datasetHash } = await datasetsWarmup(storage, cache, isCluster, oldMasterRecord);
-			storage.datasetHash = datasetHash;
-			storage.datasetMeta = checksums;
-			await userMenuWarmup(storage, cache);
+			if (storage.warmupNeeded) {
+				const {checksums, datasetHash} = await datasetsWarmup(storage, cache, isCluster, oldMasterRecord);
+				storage.datasetHash = datasetHash;
+				storage.datasetMeta = checksums;
+				await userMenuWarmup(storage, cache);
+			} else {
+				storage.hash = storage.manifestHash;
+			}
 			await validators(storage);        // Выполняет валидаторы
 		}
 		return storage;
-	},
-	cleanStorage(app) {
-		this.cacheFunction = null;
-		app.storage = undefined;
 	}
 };
 

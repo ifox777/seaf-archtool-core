@@ -162,6 +162,7 @@ export default function(config) {
 			// Если возникла ошибка, считаем путь относительным
 			if (!baseURI) {
 				// eslint-disable-next-line no-debugger
+				logger.error(() => `error when makeURL with url ${uri} and baseUri ${baseURI}`, e);
 				throw `Error in base URI ${uri}! Base URI is empty.`;
 			}
 			result = this.makeURL(baseURI);

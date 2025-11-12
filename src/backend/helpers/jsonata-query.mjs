@@ -33,22 +33,22 @@ import storeManager from '../storage/manager.mjs';
 // [params] - параметры jsonata запроса (опционально)
 // [subject] - request query subject (опционально)
 // [ruleId] - role id текущего пользователя
-export async function makeJSONataQueryResponse(app, query, res, params, subject, roleId) {
+export async function makeJSONataQueryResponse(storage, query, res, params, subject, roleId) {
   let key;
   if (isRolesMode()) {
     key = { query, params, subject, roleId };
   } else {
     key = { query, params, subject };
   }
-  return await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
+  return await cache.pullFromDataCache(storage.hash, JSON.stringify(key), async () => {
     let context;
     if (isRolesMode()) {
-      context = app.storage.manifests[roleId];
+      context = storage.manifests[roleId];
       storeManager.resetCustomFunctions(context);
     } else {
-      context = app.storage.manifest;
+      context = storage.manifest;
     }
-    return await datasets(app.storage).parseSource(
+    return await datasets(storage).parseSource(
       context,
       query,
       subject,

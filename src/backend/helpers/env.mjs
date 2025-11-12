@@ -31,6 +31,7 @@
 	    R.Piontik <r.piontik@mail.ru> - 2023
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 // Подключаем переменные среды
@@ -66,6 +67,8 @@ const eTagUsage = (() => {
 
 export const hasStaticEtag = ['ON', 'STATIC'].includes(eTagUsage);
 export const hasAPIEtag = ['ON', 'API'].includes(eTagUsage);
+export const ROLES_MODE_V2_VALUE = process.env.VUE_APP_DOCHUB_ROLES_MODEL_V2;
+export const ROLES_MODE_V2_ENABLED = ROLES_MODE_V2_VALUE?.toLowerCase() === 'y';
 
 
 global.$paths = {
@@ -113,5 +116,17 @@ global.$httpRepeater = {
     maxRetries: MAX_REQUEST_ATTEMPTS,
     maxSockets: MAX_HTTP_SOCKETS
 };
+
+export function findAnyY(array) {
+    if (!array || !Array.isArray(array) || array.length === 0) {
+        return 'N';
+    }
+    for (let i = 0; i < array.length; i++) {
+        const item = array[i];
+        if (typeof item === 'string' && item.toUpperCase() === 'Y') {
+            return item; // возвращаем в оригинальном регистре
+        }
+    }
+}
 
 export default dotenv;

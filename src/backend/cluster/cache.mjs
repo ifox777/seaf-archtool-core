@@ -24,7 +24,7 @@
 import redis from '../drivers/redis.mjs';
 import postgres from '../drivers/postgres.mjs';
 import { PostgresCacheDriver } from '../drivers/postgres.mjs';
-import { CLUSTER_MANIFEST, CLUSTER_MASTER_INFO, NodeStatus } from './constants.mjs';
+import {CLUSTER_COMMAND_REFRESH_TIMESTAMP, CLUSTER_MANIFEST, CLUSTER_MASTER_INFO, NodeStatus} from './constants.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'cluster-cache';
@@ -87,7 +87,7 @@ export class ClusterCache {
                 await this.updateCommandState('Not ready');
                 return {status: NodeStatus.WAIT, info: info};
             } else if (info.id === nodeId) {
-                if (info.counter > 0 || !info.manifest) {
+                if (info.counter > 0 || !info.endLoadTime) {
                     const newInfo = {
                         id: nodeId,
                         counter: Math.max(info.counter - 1, 0),
@@ -97,6 +97,17 @@ export class ClusterCache {
                     return {status: info.counter <= 1 ? NodeStatus.NO_MANIFEST : NodeStatus.WAIT, info: newInfo};
                 } else {
                     info.updated = Date.now();
+                    const refreshTimestampRaw = await cacheDriver.get(CLUSTER_COMMAND_REFRESH_TIMESTAMP);
+                    const refreshTimestamp = refreshTimestampRaw && parseInt(refreshTimestampRaw);
+                    if (!isNaN(refreshTimestamp) && info.endLoadTime < refreshTimestamp) {
+                        logger.debug(() => `update info.endLoadTime with value ${refreshTimestamp} by value from cache (key ${CLUSTER_COMMAND_REFRESH_TIMESTAMP})`);
+                        info.endLoadTime = refreshTimestamp;
+                    } else if (refreshTimestampRaw) {
+                        logger.debug(() => `${CLUSTER_COMMAND_REFRESH_TIMESTAMP} contains incorrect value [${refreshTimestampRaw}] (NaN or lower than info.endLoadTime [${info.endLoadTime}]), nothing to update`);
+                    }
+                    if (refreshTimestampRaw) {
+                        await cacheDriver.del(CLUSTER_COMMAND_REFRESH_TIMESTAMP);
+                    }
                     await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
                     const command = await cacheDriver.get(CLUSTER_MASTER_COMMAND);
                     if (command === 'manifest_reload') {
@@ -106,29 +117,31 @@ export class ClusterCache {
                     return {status: NodeStatus.MASTER, manifest: info.manifest, info: info};
                 }
             } else {
-                return {status: info.manifest ? NodeStatus.SLAVE : NodeStatus.WAIT, manifest: info.manifest, info: info};
+                return {status: info.endLoadTime ? NodeStatus.SLAVE : NodeStatus.WAIT, endLoadTime: info.endLoadTime, info: info};
             }
         } catch (error) {
             logger.warn(() => `Status communication to cache failed. Error ${error}`);
         }
         return {status: NodeStatus.WAIT};
     }
-    
-    async initializeManifest(hash, datasetHash, datasetMeta) {
+
+    // TODO: т.к. манифест мы не иициализируем, то надо как-то переименовать
+    async initializeManifest(endLoadTime) {
         try {
             const info = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO));
-            info.updated = Date.now();
-            info.manifest = hash;
-            info.datasetHash = datasetHash;
+            info.endLoadTime = endLoadTime;
             await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
-            if(datasetHash && datasetMeta) {
-                await cacheDriver.set(CLUSTER_CACHE_PREFIX + hash + '.' + datasetHash, JSON.stringify(datasetMeta)); 
-            }
-            const clearCacheTimeout = setTimeout(() => this.clearCache(info.manifest), CLEAR_CACHE_DELAY);
+            // TODO: сохранение datasetMeta нао перенести в загрузчик
+            // if(datasetHash && datasetMeta) {
+            //     await cacheDriver.set(CLUSTER_CACHE_PREFIX + hash + '.' + datasetHash, JSON.stringify(datasetMeta));
+            // }
+            // TODO: разобраться с чисткой, если грузить разные манифесты, то они могут начать удалять друг друга
+            //  может быть всем давать один общий хеш
+            // const clearCacheTimeout = setTimeout(() => this.clearCache(info.manifest), CLEAR_CACHE_DELAY);
             this.clearCacheAbortController = new AbortController();
-            this.clearCacheAbortController.signal.addEventListener('abort', () => {
-                clearTimeout(clearCacheTimeout);
-            });
+            // this.clearCacheAbortController.signal.addEventListener('abort', () => {
+            //     clearTimeout(clearCacheTimeout);
+            // });
         } catch (error) {
             logger.warn(() => `Initialize manifest from cache failed. Error ${error}`);
         }
