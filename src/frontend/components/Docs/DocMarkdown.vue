@@ -102,16 +102,24 @@
           this.$options.template = `<div class="markdown-document">${this.template}</div>`;
         },
         methods: {
+          goToMarkdown(event) {
+            this.$emit('go-markdown', event);
+            return false;
+          },
+          goToAnchor(event) {
+            const id = event.target.attributes.href.value.slice(1);
+            const element = document.getElementById(id);
+            element?.scrollIntoView();
+          },
           // Ищем ссылки на markdown документы для переходов по ним
           sniffMarkdownLinks(el) {
             const refs = el?.querySelectorAll && el.querySelectorAll('[href]') || [];
             for (let i = 0; i < refs.length; i++) {
               const refItem = refs[i];
               if (refItem.href.slice(-3) === '.md') {
-                refItem.onclick = (event) => {
-                  this.$emit('go-markdown', event);
-                  return false;
-                };
+                refItem.onclick = this.goToMarkdown;
+              } else if (refItem?.attributes?.href?.value?.startsWith('#')) {
+                refItem.onclick = this.goToAnchor;
               }
             }
           },
