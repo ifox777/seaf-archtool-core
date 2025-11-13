@@ -22,7 +22,7 @@
 
 <script>
   import { CellDataError, DEFAULT_HEADER_ITEM_OPTIONS } from '../lib/const';
-  import { filterValuesByOptions, formatHeaderSelectorOptionList, mergeHeaders } from '../lib/helpers';
+  import { filterValuesByOptions, formatHeaderSelectorOptionList, formatLinkData, mergeHeaders } from '../lib/helpers';
   import {
     checkEditableHeaderIncludePathProp,
     checkHasSourceInFnHeader,
@@ -258,15 +258,7 @@
                 dataTable[rowID][headerID] = !!row[headerID];
                 continue;
               } else if (type === 'link' && row[headerID]) {
-                let formatedLink;
-                if (typeof row[headerID] === 'string') {
-                  formatedLink = [{ href: row[headerID], text: row[headerID] }];
-                } else if (Array.isArray(row[headerID])) {
-                  formatedLink = row[headerID];
-                } else if (typeof row[headerID] === 'object') {
-                  formatedLink = [row[headerID]];
-                }
-                dataTable[rowID][headerID] = formatedLink;
+                dataTable[rowID][headerID] = formatLinkData(row[headerID]);
                 continue;
               } else if (type === 'select' || type === 'multiple-select') {
                 type === 'select'

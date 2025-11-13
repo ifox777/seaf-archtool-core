@@ -23,6 +23,38 @@
 import { createInvalidOptionListError } from './tableDataValidate';
 import { FILTRATION_MODES } from './const';
 
+function checkIsValidUrl(url) {
+  try {
+    return url.startsWith('/') || Boolean(new URL(url));
+  } catch (e) {
+    return false;
+  }
+}
+
+export function formatLinkData(data) {
+  const formatLinkItem = (data) => {
+    if (typeof data === 'string') {
+      return checkIsValidUrl(data) ? { href: data, text: data } : data;
+    } else if (typeof data === 'object') {
+      return data?.href && checkIsValidUrl(data.href)
+        ? { href: data.href, text: data?.text || data.href }
+        : data?.text
+        ? data.text
+        : null;
+    }
+    return null;
+  };
+
+  if (Array.isArray(data)) {
+    return data.map((item) => formatLinkItem(item)).filter(Boolean);
+  } else if (data) {
+    const formatedLink = formatLinkItem(data);
+    return formatedLink ? [formatedLink] : null;
+  } else {
+    return null;
+  }
+}
+
 export function deepMerge(target, source) {
   for (let key in source) {
     const value = source[key];
@@ -116,15 +148,14 @@ export function checkIsValueEmpty(value) {
 }
 
 export function getMultipleRowSorter(sortList, exceptions = []) {
-
   return ([rowAID, rowA], [rowBID, rowB]) => {
     const aIsException = exceptions.includes(rowAID);
     const bIsException = exceptions.includes(rowBID);
 
     if (aIsException && bIsException) {
-      return 0; 
+      return 0;
     } else if (aIsException) {
-      return 1; 
+      return 1;
     } else if (bIsException) {
       return -1;
     }
@@ -135,7 +166,7 @@ export function getMultipleRowSorter(sortList, exceptions = []) {
 
       const aIsEmpty = checkIsValueEmpty(aValue);
       const bIsEmpty = checkIsValueEmpty(bValue);
-      
+
       if (aIsEmpty && bIsEmpty) {
         continue;
       } else if (aIsEmpty) {
@@ -145,29 +176,25 @@ export function getMultipleRowSorter(sortList, exceptions = []) {
       }
 
       let first, second;
-      if (type === 'multiple-select')  {
+      if (type === 'multiple-select') {
         first = aValue.length;
         second = bValue.length;
-
       } else if (type === 'checkbox') {
         first = Number(aValue);
         second = Number(bValue);
-
       } else {
-        if (type === 'select')  {
+        if (type === 'select') {
           aValue = options[aValue];
           bValue = options[bValue];
         }
 
         const isNumbers = !isNaN(Number(aValue)) && !isNaN(Number(bValue));
-        if(isNumbers) {
+        if (isNumbers) {
           first = Number(aValue);
           second = Number(bValue);
-
         } else {
           first = `${aValue}`.toLowerCase();
           second = `${bValue}`.toLowerCase();
-
         }
       }
 
@@ -177,8 +204,8 @@ export function getMultipleRowSorter(sortList, exceptions = []) {
         return direction === 'inc' ? 1 : -1;
       }
     }
-    
-    return 0; 
+
+    return 0;
   };
 }
 

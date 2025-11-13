@@ -22,23 +22,25 @@
 
 <template>
   <div>
-    <template v-if="typeof value === 'string'">
-      <d-c-link v-bind:href="value" v-bind:style="stylesToApply"> {{ value }} </d-c-link>
-    </template>
-    <div v-else-if="Array.isArray(value)" class="link-list">
-      <d-c-link v-for="(link, ind) in value" v-bind:key="ind" v-bind:href="link.href" v-bind:style="stylesToApply[ind]">
-        {{ link.text || link.href }}
-      </d-c-link>
+    <div v-if="data" class="link-list">
+      <div v-for="(link, ind) in data" v-bind:key="ind">
+        <p v-if="link && typeof link === 'string'" v-bind:style="stylesToApply[ind]" class="text">
+          {{ link }}
+        </p>
+        <d-c-link
+          v-else-if="link && typeof link === 'object'"
+          v-bind:href="link.href"
+          v-bind:style="stylesToApply[ind]">
+          {{ link.text || link.href }}
+        </d-c-link>
+      </div>
     </div>
-    <template v-else-if="Boolean(value) && typeof value === 'object'">
-      <d-c-link v-bind:href="value.href" v-bind:style="stylesToApply"> {{ value.text || value.href }} </d-c-link>
-    </template>
   </div>
 </template>
 
 <script>
   import DCLink from '@front/components/Controls/DCLink.vue';
-  import { getStylesToApply } from '../../../lib/helpers';
+  import { formatLinkData, getStylesToApply } from '../../../lib/helpers';
 
   export default {
     components: {
@@ -57,14 +59,11 @@
     },
 
     computed: {
+      data() {
+        return formatLinkData(this.value);
+      },
       stylesToApply() {
-        if (Array.isArray(this.value)) {
-          return this.value.map(({ href }) => getStylesToApply(href, this.styles));
-        } else if (this.value && typeof this.value === 'object') {
-          return getStylesToApply(this.value?.href, this.styles);
-        } else {
-          return getStylesToApply(this.value, this.styles);
-        }
+        return this.data.map((link) => getStylesToApply(typeof link === 'string' ? link : link.href, this.styles));
       }
     }
   };
@@ -79,5 +78,9 @@
 
 .link-list :nth-child(n) {
   width: fit-content;
-} 
+}
+
+.text {
+  margin: 0;
+}
 </style>
