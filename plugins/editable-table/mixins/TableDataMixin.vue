@@ -88,10 +88,12 @@
           newRow: this.profile?.['new_row'],
           title: this.profile?.['title']
         },
-
+        
         showDataError: this.profile.show_data_error === true,
         tableLength: null,
-        error: null
+        error: null,
+        
+        updateIndexFile: this.profile.update_index_file ?? null
       };
     },
 

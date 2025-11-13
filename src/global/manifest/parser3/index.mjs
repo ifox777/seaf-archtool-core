@@ -53,7 +53,7 @@ class SyntaxError extends Error {
   }
 }
 
-class SourceItem {
+export class SourceItem {
   constructor({ owner, uri, data }) {
     this.uri = uri;
     this.owner = owner;
@@ -144,7 +144,7 @@ export class Parser {
   // ********************************* ЗАГРУЗКА *********************************
   // ****************************************************************************
 
-  pushRequest = async (uri, baseURI) => {
+  pushRequest = async(uri, baseURI) => {
     const sourceUri = cache.makeURIByBaseURI(uri, baseURI);
     this.errors[sourceUri] && delete this.errors[sourceUri];
 
@@ -253,7 +253,7 @@ export class Parser {
     });
   }
 
-  import = async (uri, baseURI) => {
+  import = async(uri, baseURI) => {
     try {
       const { sources, imports } = await this.loadSourceTree({ uri, baseURI });
       let startIndex = this.imports.indexOf(uri) + this.imports.length + 1;
@@ -546,7 +546,7 @@ export class Parser {
     Object.assign(manifest, result);
   };
 
-  applyChanges = async () => {
+  applyChanges = async() => {
     this.changes.forEach((path) => {
       if (
         this.sourceMap[path] === undefined ||
@@ -660,7 +660,7 @@ export class Parser {
 
   // ********************************* UPDATE ***********************************
 
-  registerUpdate = async (uri) => {
+  registerUpdate = async(uri) => {
     this.errors[uri] && delete this.errors[uri];
     const owner = this.sources[uri];
 
@@ -740,7 +740,7 @@ export class Parser {
     this.sources[uri] = updatedSource;
   };
 
-  onChange = async (sources) => {
+  onChange = async(sources) => {
     const list = sources.filter((uri) => this.imports.includes(uri));
 
     this.onStartReload && this.onStartReload();

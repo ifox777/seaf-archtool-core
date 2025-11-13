@@ -25,6 +25,8 @@
   import env, { Plugins } from '@front/helpers/env';
   import {logger} from '../index';
   import { CellDataError } from '../lib/const';
+  import uriTool from '@front/helpers/uri';
+  import updateRootFilesInPutContent from '@global/helpers/plugins/updateRootFilesInPutContent';
 
   export default {
     methods: {
@@ -139,6 +141,16 @@
             if (env.isBackendMode) {
               this.putContent(yamledSlicedData);
             } else {
+              if(this.updateIndexFile) {
+                const updatedImports = updateRootFilesInPutContent({
+                  baseUri: uriTool.getBaseURIOfPath(this.profile.$base),
+                  rootUri: env.rootManifest,
+                  indexFileName: this.updateIndexFile,
+                  commitData: yamledSlicedData
+                });
+                Object.assign(yamledSlicedData, updatedImports);
+              }
+
               for (let path in yamledSlicedData) {
                 this.putContent(path, yamledSlicedData[path]);
               }
