@@ -174,12 +174,9 @@ export default {
 		// При включенной ролевой модели берем функции из полного манифеста (origin)
 		this.resetCustomFunctions(isRolesMode() ? storage.manifests.origin : storage.manifest);
 		if (isCluster && !isPrimary) {
-			storage.parser = {
-				...manifestParser,
-				...storage.parser,
-				mergeMap: storage.mergeMap,
-				manifest: storage.manifest
-			};
+			manifestParser.isManifestBuilded = true;
+			manifestParser.updateSourceData({ ...storage.parser, manifest: storage.manifest });
+			storage.parser = manifestParser;
 			entities(storage.manifest, storage.schema);
 		} else {
 			storage.schema = await BaseEntities.getSchema();

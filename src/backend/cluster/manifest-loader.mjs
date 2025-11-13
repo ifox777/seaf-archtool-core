@@ -44,8 +44,8 @@ storeManager.reloadManifest(null).then(async(result) => {
     const currentMasterRecord = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO));
     const storage = await storeManager.applyManifest(result, true, true, currentMasterRecord);
     logger.debug(() => 'Manifest loader successfully applied manifest');
-    storage.parser = storage.parser.getSourceData();
-    await cacheDriver.set(CLUSTER_MANIFEST + storage.hash, JSON.stringify(storage));
+    const jsonStorage = JSON.stringify({...storage, manifest: null});
+    await cacheDriver.set(CLUSTER_MANIFEST + storage.hash, jsonStorage);
     logger.debug(() => `Manifest loader successfully set manifest to cache: ${storage.hash}`);
     logger.debug(() => `send post message with hash ${storage.hash}`);
     parentPort.postMessage({ manifestHash: storage.hash, datasetHash: storage.datasetHash, datasetMeta: storage.datasetMeta });

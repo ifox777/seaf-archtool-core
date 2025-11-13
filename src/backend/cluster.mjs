@@ -38,7 +38,7 @@ import storeManager from './storage/manager.mjs';
 import { ClusterCache } from './cluster/cache.mjs';
 import storageCache from './storage/cache.mjs';
 import perfRecorder from './utils/logger/perf-recorder.mjs';
-import { NodeStatus } from './cluster/constants.mjs';
+import { CLUSTER_MANIFEST, NodeStatus } from './cluster/constants.mjs';
 import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 import { registerJsonataVersionFunction } from './helpers/jsonata/versionsFunc.mjs';
@@ -200,6 +200,15 @@ if (cluster.isPrimary) {
         logger.debug(() => 'Spreading manifest to workers');
     };
 
+    const updateManifest = function(hash = manifestHash, workerIdToExclude) {
+        for (const id in cluster.workers) {
+            if(`${id}` !== `${workerIdToExclude}`) {
+                cluster.workers[id].send({type: 'manifest_update', data: hash});
+            } 
+        }
+        logger.debug(() => 'Spreading updated manifest to workers');
+    };
+
     const spreadReadyz = function(status) {
         if (!noRequestsOnLoading)
             return;
@@ -209,7 +218,6 @@ if (cluster.isPrimary) {
         }
         logger.debug(() => [{ title: 'Spreading readyz to workers finished', obj: status}]);
     };
-
 
     const workerStatusRegistry = {};
 
@@ -365,6 +373,17 @@ if (cluster.isPrimary) {
                clusterState.update({messageCurrent: 'Manifest reload pending'});
                await cache.setCommand('manifest_reload');
            }
+       } else if (message.type === 'fork_manifest_updated') {
+            logger.info(() => `Master node received information about the hash changed in worker ${worker.process.pid} to ${message.hash}.`);
+            if(manifestHash !== message.hash) {
+                cache.clearCacheAbortController?.abort();
+                await cache.initializeManifest(message.hash);
+                logger.info(() => `Master node switched the hash pointer from ${manifestHash} to ${message.hash}. Send the update message to workers.`);
+                manifestHash = message.hash;
+                updateManifest(message.hash,  worker.id);
+            } else {
+                logger.info(() => 'Master node has a similar hash, nothing to do.');
+            }
        }
     });
 
@@ -377,13 +396,61 @@ if (cluster.isPrimary) {
 
     startClusterWorker(app, serverPort, cache);
 
+    let isHashTracked = true;
+    const handleManifestHashChange = async(oldHash, newHash) => {
+        logger.info(() => `Worker ${process.pid} fixed the hash change: ${oldHash} -> ${newHash}`);
+
+        const jsonStorage = JSON.stringify({...app.storage, manifest: null});
+        const cacheDriver = await cache.getClusterCache();
+        const cacheId = CLUSTER_MANIFEST + newHash;
+        await cacheDriver.set(cacheId, jsonStorage);
+        
+        logger.info(() => `Worker ${process.pid} created cache: ${cacheId}`);
+
+        process.send({ type: 'fork_manifest_updated', hash: newHash });
+    };
+
+    const wrapStorageInManifestHashWatcher = (storage) => {
+        return new Proxy(storage, { 												
+            async set(target, prop, val, receiver) {
+                const currentValue = target[prop];
+                const result = Reflect.set(target, prop, val, receiver); 
+                if(prop === 'hash' && isHashTracked && currentValue && currentValue !== val) {
+                    await handleManifestHashChange(currentValue, val);
+                }
+                return result; 
+            }
+        });
+    };
+
     process.on('message', async(message) => {
         switch (message.type) {
             case 'manifest': {
                 const manifest = await cache.getManifest(message.data);
+                manifest.manifest = manifest.parser.manifest;
+
                 applyManifest(app, manifest).then(() => {
                     logger.debug(() => `Manifest hash ${message.data}; applied in cluster fork ${process.pid}`);
+                    app.storage = wrapStorageInManifestHashWatcher(app.storage);
                 });
+                break;
+            }
+            case 'manifest_update': {
+                const currentHash = app?.storage?.hash;
+                logger.info(() => `Worker ${process.pid} process received a message from master about the manifest change to ${message.data}`);
+
+                if(currentHash !== message.data) {
+                    isHashTracked = false;
+                    const manifest = await cache.getManifest(message.data);
+                    manifest.manifest = manifest.parser.manifest;
+                    const parser = app.storage.parser;
+                    parser.updateSourceData({...manifest.parser, manifest: manifest.manifest});
+                    Object.assign(app.storage, manifest, { parser });
+                    isHashTracked = true;
+                    logger.info(() => `Worker ${process.pid} has successfully updated the manifest: ${currentHash} -> ${message.data}`);
+                } else {
+                    logger.info(() => `Worker ${process.pid} has a actual manifest.`);
+                }
                 break;
             }
             case 'readyz':

@@ -121,7 +121,9 @@ export class ClusterCache {
             info.manifest = hash;
             info.datasetHash = datasetHash;
             await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
-            await cacheDriver.set(CLUSTER_CACHE_PREFIX + hash + '.' + datasetHash, JSON.stringify(datasetMeta)); 
+            if(datasetHash && datasetMeta) {
+                await cacheDriver.set(CLUSTER_CACHE_PREFIX + hash + '.' + datasetHash, JSON.stringify(datasetMeta)); 
+            }
             const clearCacheTimeout = setTimeout(() => this.clearCache(info.manifest), CLEAR_CACHE_DELAY);
             this.clearCacheAbortController = new AbortController();
             this.clearCacheAbortController.signal.addEventListener('abort', () => {
