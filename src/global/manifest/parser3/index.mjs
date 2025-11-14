@@ -54,9 +54,9 @@ class SyntaxError extends Error {
 }
 
 export class SourceItem {
-  constructor({ owner, uri, data }) {
+  constructor({ ownerUri, uri, data }) {
     this.uri = uri;
-    this.owner = owner;
+    this.ownerUri = ownerUri;
     this.manifest = data;
 
     const imports = data?.imports ?? [];
@@ -190,13 +190,13 @@ export class Parser {
     });
   };
 
-  _loadSourceTree({ uri, baseURI, owner = null, root, sources, imports }) {
+  _loadSourceTree({ uri, baseURI, ownerUri = null, root, sources, imports }) {
     this.pushRequest(uri, baseURI)
       .then((data) => {
         imports.push(uri);
 
         const source = new SourceItem({
-          owner,
+          ownerUri,
           uri: baseURI ? cache.makeURIByBaseURI(uri, baseURI): uri,
           data
         });
@@ -207,7 +207,7 @@ export class Parser {
             this.registerError(
               new PackageError(
                 uri,
-                `Дублирование импорта манифеста:\n${importUri}\nимпортирован в\n${sources[importUri].owner.uri}`
+                `Дублирование импорта манифеста:\n${importUri}\nимпортирован в\n${sources[importUri].ownerUri}`
               )
             );
           }
@@ -221,7 +221,7 @@ export class Parser {
         source.imports.forEach((childUri) => {
           this._loadSourceTree({
             uri: cache.makeURIByBaseURI(childUri, source.uri),
-            owner: source,
+            ownerUri: source.uri,
             root,
             sources,
             imports
@@ -243,13 +243,13 @@ export class Parser {
       });
   }
 
-  loadSourceTree({ uri, baseURI, owner = null }) {
+  loadSourceTree({ uri, baseURI, ownerUri = null }) {
     const sources = {};
     const imports = [];
 
     return new Promise((res, rej) => {
       const root = { importStack: 1, res, rej, isRootImport: true };
-      this._loadSourceTree({ uri, baseURI, owner, root, sources, imports });
+      this._loadSourceTree({ uri, baseURI, ownerUri, root, sources, imports });
     });
   }
 
@@ -662,12 +662,12 @@ export class Parser {
 
   registerUpdate = async(uri) => {
     this.errors[uri] && delete this.errors[uri];
-    const owner = this.sources[uri];
+    const ownerUri = this.sources[uri]?.ownerUri;
 
     const updatedSource = await this.pushRequest(uri)
       .then((data) => {
         return new SourceItem({
-          owner,
+          ownerUri,
           uri,
           data
         });
@@ -684,7 +684,7 @@ export class Parser {
         this.registerError(
           new PackageError(
             uri,
-            `Дублирование импорта манифеста:\n${importUri}\nимпортирован в\n${this.sources[importUri].owner.uri}`
+            `Дублирование импорта манифеста:\n${importUri}\nимпортирован в\n${this.sources[importUri].ownerUri}`
           )
         );
       }
