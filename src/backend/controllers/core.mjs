@@ -121,12 +121,11 @@ export default (app) => {
             if (isRolesMode()) {
                 app.storage = {...app.storage, manifests: null};
             }
+
             const oldHash = app.storage.hash;
-            await storeManager.reloadManifest(app)
-                .then((storage) => {
-                    app.storage = storeManager.applyManifest(storage);
-                })
-                .then(() => cache.clearCache(oldHash))
+            app.storage = await storeManager.reloadManifest(app)
+                .then((storage) => storeManager.applyManifest(storage));
+            await cache.clearCache(oldHash)
                 .then(() => res.json({message: 'success'}));
 
             const end = Date.now();
@@ -282,7 +281,7 @@ export default (app) => {
             const jsonLog = {
                 userName: req.userProfile?.userName,
                 originalUrl: req.originalUrl
-            };     
+            };
 
             try {
                 await commitToBitbucket(updatedContent);

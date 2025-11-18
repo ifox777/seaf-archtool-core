@@ -64,13 +64,7 @@ type reqHandlerFn = (req: RequestWithBenefits, res: Response) => Promise<void>;
 
 const handleReq = async(app: ExpressWithStorage, req: RequestWithBenefits, res: Response, handler: reqHandlerFn) => {
   try {
-    if (!helpers.isServiceReady(app, res)) {
-      logger.error(() => 'Error handling request: Service is not ready');
-      res.status(502).json({
-        error: 'Service is not ready'
-      });
-      return;
-    }
+    if (!helpers.isServiceReady(app, res)) return;
     await handler(req, res);
   } catch (error) {
     logger.error(() => 'Error handling request:', error);
