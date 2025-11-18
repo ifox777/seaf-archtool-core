@@ -30,3 +30,4 @@ export const NodeStatus = Object.freeze({
 
 export const CLUSTER_MANIFEST = 'SEAF.manifest.';
 export const CLUSTER_MASTER_INFO = 'SEAF.master';
+export const CLUSTER_MASTER_INFO_PROBE = 'SEAF.master.info-probe.';

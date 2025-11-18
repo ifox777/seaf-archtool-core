@@ -44,10 +44,18 @@ import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 import { registerJsonataVersionFunction } from './helpers/jsonata/versionsFunc.mjs';
 import os from 'os';
 import { v4 as uuidv4 } from 'uuid';
+import { timeSince } from './utils/time.mjs';
 
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 
-const WORKER_STATUS_MESSAGE_TYPE = 'workerStatus';
+const MESSAGE_TYPES = {
+    WORKER_STATUS: 'worker_status',
+    MANIFEST: 'manifest',
+    MANIFEST_UPDATE: 'manifest_update',
+    PRIMARY_ID: 'primary_id',
+    READYZ: 'readyz'
+};
+
 const WORKER_STATUS = {
     LOADING: 'workerLoading',
     READY: 'workerReady'
@@ -60,6 +68,7 @@ const logger = getLoggerWithTag(LOG_TAG);
 if (global.$logger.profileEnable) perfRecorder.start();
 
 const nodeId = `${uuidv4().split('-')[0]}@${os.hostname()}`;
+let primaryId;
 
 /**
  * Запускает нового воркера. workerStatusRegistry служит для отслеживания состояния запуска воркеров
@@ -76,9 +85,14 @@ function startWorker(cluster, workerStatusRegistry, manifestHash = null) {
     const newWorker = cluster.fork();
     workerStatusRegistry[newWorker.id] = WORKER_STATUS.LOADING;
     newWorker.on('message', (message) => {
-        if (message.type === WORKER_STATUS_MESSAGE_TYPE) {
-            workerStatusRegistry[newWorker.id] = message.status;
-            if (manifestHash && message.status === WORKER_STATUS.READY) newWorker.send({ type: 'manifest', data: manifestHash });
+        if (message.type === MESSAGE_TYPES.WORKER_STATUS) {
+            workerStatusRegistry[newWorker.id] = message.data;
+            if (message.data === WORKER_STATUS.READY) {
+                newWorker.send({ type: MESSAGE_TYPES.PRIMARY_ID, data: nodeId });
+                if (manifestHash) {
+                    newWorker.send({ type: MESSAGE_TYPES.MANIFEST, data: manifestHash });
+                }
+            }
         }
     });
 }
@@ -132,6 +146,26 @@ function startClusterWorker(app, serverPort, cache) {
             ? res.status(200).json({ status: commandState })
             : res.status(503).json({ status: 'Not ready' });
     });
+    
+    app.get('/health/info', async(req, res) => {
+        if (!primaryId) return res.status(503).json({ message: 'No info, did not receive primary process id yet.' });
+        const state = await cache?.getInfoProbeState(primaryId);
+        if (!state) return res.status(503).json({ message: 'Cannot read info for current primary process from cache.' });
+        const output = {
+            status: state.status,
+            manifest: {
+                lastUpdateAttempt: {
+                    timestamp: state.lastReloadTimestamp ? new Date(state.lastReloadTimestamp).toISOString() : null,
+                    success: state.lastReloadSuccess
+                },
+                lastHashChange: state.lastHashChange ? new Date(state.lastHashChange).toISOString() : null,
+                currentMessage: state.messageCurrent
+            },
+            uptime: timeSince(state.launchTimestamp),
+            version: process.env.npm_package_version
+        };
+        return res.status(200).json(output);
+    });
 
     // Проба readiness
     app.get('/health/readyz', (req, res) => {
@@ -155,6 +189,7 @@ const cache = new ClusterCache();
 await cache.init();
 
 if (cluster.isPrimary) {
+    primaryId = nodeId;
     let livenessWorker;
     const clusterState = {
         state: {
@@ -167,7 +202,8 @@ if (cluster.isPrimary) {
         },
         update(values = {}) {
             Object.assign(this.state, values);
-            livenessWorker?.postMessage(this.state);
+            livenessWorker?.postMessage(this.state.status);
+            cache.setInfoProbeState(this.state, primaryId);
         }
     };
 
@@ -195,7 +231,7 @@ if (cluster.isPrimary) {
 
     const spreadManifest = function() {
         for (const id in cluster.workers) {
-            cluster.workers[id].send({type: 'manifest', data: manifestHash});
+            cluster.workers[id].send({type: MESSAGE_TYPES.MANIFEST, data: manifestHash});
         }
         logger.debug(() => 'Spreading manifest to workers');
     };
@@ -203,7 +239,7 @@ if (cluster.isPrimary) {
     const updateManifest = function(hash = manifestHash, workerIdToExclude) {
         for (const id in cluster.workers) {
             if(`${id}` !== `${workerIdToExclude}`) {
-                cluster.workers[id].send({type: 'manifest_update', data: hash});
+                cluster.workers[id].send({type: MESSAGE_TYPES.MANIFEST_UPDATE, data: hash});
             } 
         }
         logger.debug(() => 'Spreading updated manifest to workers');
@@ -214,7 +250,7 @@ if (cluster.isPrimary) {
             return;
 
         for (const id in cluster.workers) {
-            cluster.workers[id].send({type: 'readyz', data: status});
+            cluster.workers[id].send({type: MESSAGE_TYPES.READYZ, data: status});
         }
         logger.debug(() => [{ title: 'Spreading readyz to workers finished', obj: status}]);
     };
@@ -268,18 +304,30 @@ if (cluster.isPrimary) {
                     cache.updateCommandState('ready');
                 }, CHECK_CLUSTER_STATUS_INTERVAL * 2);
 
+                const manifestChanged = result.manifestHash !== manifestHash;
+                const messageCurrent =
+                    !manifestHash ?
+                        'Master, initial loading, manifest received from loader' :
+                        manifestChanged ?
+                            'Master, reload, new manifest received from loader' :
+                            'Master, reload, no changes in manifest were detected';
                 manifestHash = result.manifestHash;
                 const datasetHash = result.datasetHash;
                 const datasetMeta = result.datasetMeta;
                 cache.initializeManifest(manifestHash, datasetHash, datasetMeta);
                 spreadManifest();
-                clusterState.update({
+                const timestamp = Date.now();
+                const newState = {
                     status: 'ready',
-                    messageCurrent: 'Manifest received from loader',
-                    lastSuccessfulReloadTimestamp: Date.now(),
-                    lastReloadTimestamp: Date.now(),
+                    messageCurrent: messageCurrent,
+                    lastSuccessfulReloadTimestamp: timestamp,
+                    lastReloadTimestamp: timestamp,
                     lastReloadSuccess: true
-                });
+                };
+                if (manifestChanged) {
+                    newState.lastHashChange = timestamp;
+                }
+                clusterState.update(newState);
                 spreadReadyz();
             }
             if (result.error) {
@@ -329,11 +377,13 @@ if (cluster.isPrimary) {
                     manifestHash = status.manifest; 
                     if (manifestHash) {
                         spreadManifest();
+                        const timestamp = Date.now();
                         clusterState.update({
                             status: 'ready',
-                            messageCurrent: 'Manifest loaded from cache',
-                            lastSuccessfulReloadTimestamp: Date.now(),
-                            lastReloadTimestamp: Date.now(),
+                            messageCurrent: 'Slave, manifest loaded from cache',
+                            lastSuccessfulReloadTimestamp: timestamp,
+                            lastReloadTimestamp: timestamp,
+                            lastHashChange: timestamp,
                             lastReloadSuccess: true
                         });
                     }
@@ -374,15 +424,16 @@ if (cluster.isPrimary) {
                await cache.setCommand('manifest_reload');
            }
        } else if (message.type === 'fork_manifest_updated') {
-            logger.info(() => `Master node received information about the hash changed in worker ${worker.process.pid} to ${message.hash}.`);
+            logger.info(() => `Master node received information about the hash change in worker ${worker.process.pid} to ${message.hash}.`);
             if(manifestHash !== message.hash) {
                 cache.clearCacheAbortController?.abort();
                 await cache.initializeManifest(message.hash);
                 logger.info(() => `Master node switched the hash pointer from ${manifestHash} to ${message.hash}. Send the update message to workers.`);
                 manifestHash = message.hash;
                 updateManifest(message.hash,  worker.id);
+                clusterState.update({messageCurrent: 'Manifest updated due to a change in fork', lastHashChange: Date.now()});
             } else {
-                logger.info(() => 'Master node has a similar hash, nothing to do.');
+                logger.info(() => 'Master node has the same hash, nothing to do.');
             }
        }
     });
@@ -425,7 +476,11 @@ if (cluster.isPrimary) {
 
     process.on('message', async(message) => {
         switch (message.type) {
-            case 'manifest': {
+            case MESSAGE_TYPES.PRIMARY_ID: {
+                primaryId = message.data;
+                break;
+            }
+            case MESSAGE_TYPES.MANIFEST: {
                 const manifest = await cache.getManifest(message.data);
                 manifest.manifest = manifest.parser.manifest;
 
@@ -435,7 +490,7 @@ if (cluster.isPrimary) {
                 });
                 break;
             }
-            case 'manifest_update': {
+            case MESSAGE_TYPES.MANIFEST_UPDATE: {
                 const currentHash = app?.storage?.hash;
                 logger.info(() => `Worker ${process.pid} process received a message from master about the manifest change to ${message.data}`);
 
@@ -453,7 +508,7 @@ if (cluster.isPrimary) {
                 }
                 break;
             }
-            case 'readyz':
+            case MESSAGE_TYPES.READYZ:
                 app.readyz = message.data;
                 break;
             default:
@@ -463,5 +518,5 @@ if (cluster.isPrimary) {
 
 
     logger.info(() => `Worker ${process.pid} started`);
-    process.send({ type: WORKER_STATUS_MESSAGE_TYPE, status: WORKER_STATUS.READY });
+    process.send({ type: MESSAGE_TYPES.WORKER_STATUS, data: WORKER_STATUS.READY });
 }

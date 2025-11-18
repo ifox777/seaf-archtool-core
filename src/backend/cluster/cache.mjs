@@ -24,7 +24,7 @@
 import redis from '../drivers/redis.mjs';
 import postgres from '../drivers/postgres.mjs';
 import { PostgresCacheDriver } from '../drivers/postgres.mjs';
-import { CLUSTER_MANIFEST, CLUSTER_MASTER_INFO, NodeStatus } from './constants.mjs';
+import { CLUSTER_MANIFEST, CLUSTER_MASTER_INFO, CLUSTER_MASTER_INFO_PROBE, NodeStatus } from './constants.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
 const LOG_TAG = 'cluster-cache';
@@ -59,6 +59,22 @@ export class ClusterCache {
         }
         return undefined;
     }
+    
+    async setInfoProbeState(state, nodeId) {
+        try {
+            await cacheDriver.set(CLUSTER_MASTER_INFO_PROBE + nodeId, JSON.stringify(state));
+        } catch (error) {
+            logger.error(() => `Update info in cache failed. Error ${error}`);
+        }
+    }
+    
+    async getInfoProbeState(nodeId) {
+        try {
+            return JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO_PROBE + nodeId));
+        } catch (error) {
+            logger.error(() => `Get info from cache failed. Error ${error}`);
+        }
+    }   
 
     async setCommand(command) {
         try {
