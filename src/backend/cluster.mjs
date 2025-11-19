@@ -67,8 +67,8 @@ const logger = getLoggerWithTag(LOG_TAG);
 
 if (global.$logger.profileEnable) perfRecorder.start();
 
-const nodeId = `${uuidv4().split('-')[0]}@${os.hostname()}`;
-let primaryId;
+const processId = `${uuidv4().split('-')[0]}@${os.hostname()}`;
+let primaryProcessId;
 
 /**
  * Запускает нового воркера. workerStatusRegistry служит для отслеживания состояния запуска воркеров
@@ -88,7 +88,7 @@ function startWorker(cluster, workerStatusRegistry, manifestHash = null) {
         if (message.type === MESSAGE_TYPES.WORKER_STATUS) {
             workerStatusRegistry[newWorker.id] = message.data;
             if (message.data === WORKER_STATUS.READY) {
-                newWorker.send({ type: MESSAGE_TYPES.PRIMARY_ID, data: nodeId });
+                newWorker.send({ type: MESSAGE_TYPES.PRIMARY_ID, data: processId });
                 if (manifestHash) {
                     newWorker.send({ type: MESSAGE_TYPES.MANIFEST, data: manifestHash });
                 }
@@ -98,12 +98,12 @@ function startWorker(cluster, workerStatusRegistry, manifestHash = null) {
 }
 
 async function _checkImMaster() {
-    const status = await cache.status(nodeId);
+    const status = await cache.status(processId);
     const masterId = status.info?.id;
-    if (masterId === nodeId) {
-        logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: I'm a master node`);
+    if (masterId === processId) {
+        logger.info(() => `[myId ${processId}, masterId ${masterId}]: I'm a master node`);
     } else {
-        logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: I'm NOT a master node`);
+        logger.info(() => `[myId ${processId}, masterId ${masterId}]: I'm NOT a master node`);
     }
 }
 
@@ -148,8 +148,8 @@ function startClusterWorker(app, serverPort, cache) {
     });
     
     app.get('/health/info', async(req, res) => {
-        if (!primaryId) return res.status(503).json({ message: 'No info, did not receive primary process id yet.' });
-        const state = await cache?.getInfoProbeState(primaryId);
+        if (!primaryProcessId) return res.status(503).json({ message: 'No info, did not receive primary process id yet.' });
+        const state = await cache?.getInfoProbeState(primaryProcessId);
         if (!state) return res.status(503).json({ message: 'Cannot read info for current primary process from cache.' });
         const output = {
             status: state.status,
@@ -189,7 +189,7 @@ const cache = new ClusterCache();
 await cache.init();
 
 if (cluster.isPrimary) {
-    primaryId = nodeId;
+    primaryProcessId = processId;
     let livenessWorker;
     const clusterState = {
         state: {
@@ -203,11 +203,11 @@ if (cluster.isPrimary) {
         update(values = {}) {
             Object.assign(this.state, values);
             livenessWorker?.postMessage(this.state.status);
-            cache.setInfoProbeState(this.state, primaryId);
+            cache.setInfoProbeState(this.state, primaryProcessId);
         }
     };
 
-    logger.info(() => `Master node in nodeJs with pid=${process.pid} on nodeId=${nodeId} is running`);
+    logger.info(() => `Master node in nodeJs with pid=${process.pid} on processId=${processId} is running`);
     logger.info(() => `Primary process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`);
 
 
@@ -359,7 +359,7 @@ if (cluster.isPrimary) {
     void _checkImMaster();
 
     setInterval(async() => {
-        const status = await cache.status(nodeId);
+        const status = await cache.status(processId);
         const masterId = status.info?.id;
         switch (status.status) {
             case NodeStatus.MASTER:
@@ -369,11 +369,11 @@ if (cluster.isPrimary) {
                 if (status.manifest && status.manifest !== manifestHash) {
                     if (!Object.keys(workerStatusRegistry).length || Object.values(workerStatusRegistry).some((value) => value !== WORKER_STATUS.READY)) {
                         logger.info( () =>
-                            `[myId ${nodeId}, masterId ${masterId}]: Slave. Not all forks started, skipping this update, and waiting for the next one`
+                            `[myId ${processId}, masterId ${masterId}]: Slave. Not all forks started, skipping this update, and waiting for the next one`
                         );
                         break;
                     }
-                    logger.info( () => `[myId ${nodeId}, masterId ${masterId}]: Slave. Manifest hash updated. Sync. Hash=${status.manifest}`);
+                    logger.info( () => `[myId ${processId}, masterId ${masterId}]: Slave. Manifest hash updated. Sync. Hash=${status.manifest}`);
                     manifestHash = status.manifest; 
                     if (manifestHash) {
                         spreadManifest();
@@ -390,28 +390,28 @@ if (cluster.isPrimary) {
                 }
                 break;
             case NodeStatus.WAIT:
-                if (nodeId === masterId) {
-                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: Waiting for my main thread to finish working`);
+                if (processId === masterId) {
+                    logger.info(() => `[myId ${processId}, masterId ${masterId}]: Waiting for my main thread to finish working`);
                 } else {
-                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: I'm waiting for the master server to finish its work.`);
+                    logger.info(() => `[myId ${processId}, masterId ${masterId}]: I'm waiting for the master server to finish its work.`);
                 }
                 break;
             case NodeStatus.NO_MANIFEST:
                 if (manifestHash) {
-                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestHash = ${manifestHash}, initialize it`);
+                    logger.info(() => `[myId ${processId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestHash = ${manifestHash}, initialize it`);
                     cache.initializeManifest(manifestHash);
                     cache.updateCommandState('ready');
                 } else {
-                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestHash null, start load manifest`);
+                    logger.info(() => `[myId ${processId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestHash null, start load manifest`);
                     loadManifest();
                 }
                 break;
             case NodeStatus.RELOAD:
-                logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: Get node status 'RELOAD' and start reload`);
+                logger.info(() => `[myId ${processId}, masterId ${masterId}]: Get node status 'RELOAD' and start reload`);
                 loadManifest();
                 break;
             default:
-                logger.warn(() => `[myId ${nodeId}, masterId ${masterId}]: Unknown cache status: ${status.status}`);
+                logger.warn(() => `[myId ${processId}, masterId ${masterId}]: Unknown cache status: ${status.status}`);
         }
     }, CHECK_CLUSTER_STATUS_INTERVAL);
 
@@ -477,7 +477,7 @@ if (cluster.isPrimary) {
     process.on('message', async(message) => {
         switch (message.type) {
             case MESSAGE_TYPES.PRIMARY_ID: {
-                primaryId = message.data;
+                primaryProcessId = message.data;
                 break;
             }
             case MESSAGE_TYPES.MANIFEST: {
