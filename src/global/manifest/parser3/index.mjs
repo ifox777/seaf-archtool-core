@@ -786,18 +786,6 @@ export class Parser {
   // ********************************* HANDLERS *********************************
   // ****************************************************************************
 
-  updateSourceData = (parserData) => {
-    const { manifest, rootImports, sources, sourceMap, mergeMap, errors, imports } = parserData;
-
-    this.manifest = manifest;
-    this.rootImports = rootImports;
-    this.sources = sources;
-    this.sourceMap = sourceMap;
-    this.mergeMap = mergeMap;
-    this.errors = errors;
-    this.imports = imports;
-  }
-
   clean() {
     this.rootImports = [];
     this.imports = [];

@@ -45,8 +45,8 @@ import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 import { registerJsonataVersionFunction } from './helpers/jsonata/versionsFunc.mjs';
 import os from 'os';
 import { v4 as uuidv4 } from 'uuid';
-import {invalidateManifestHolderCache} from '@global/manifestHolder.mjs';
-import controllerLogger from "@back/controllers/logger.mjs";
+import {invalidateManifestHolderCache} from '@back/storage/manifestHolder.mjs';
+import controllerLogger from '@back/controllers/logger.mjs';
 
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 

@@ -34,12 +34,12 @@
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import prototype from '../../global/manifest/services/cache.mjs';
 import request from '../helpers/request.mjs';
 import { fileURLToPath } from 'url';
-import yaml from 'yaml';
 import path from 'path';
 import fs from 'fs';
 import md5 from 'md5';

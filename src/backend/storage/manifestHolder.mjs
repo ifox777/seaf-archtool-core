@@ -1,19 +1,33 @@
+/*
+  Copyright (C) 2025 Sber
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Maintainers:
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber
+
+  Contributors:
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
+*/
+
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
-import objectHash from "object-hash";
+import objectHash from 'object-hash';
 
 let manifestByDomain = {};
 const logger = getLoggerWithTag('manifestHolder.js');
 
 export function pushManifest(domain, manifest) {
-    // logger.debug(() => [
-    //     `push manifest with domain ${domain}`,
-    //     {title: 'manifest', obj: manifest}
-    // ]);
     manifestByDomain[domain] = manifest;
-}
-
-export function getManifest(domain) {
-    return manifestByDomain[domain];
 }
 
 function mergeDeep(target, sources) {
@@ -38,37 +52,6 @@ function mergeDeep(target, sources) {
 }
 
 export function manifestByKey(keys) {
-    let manifest;
-    if (!keys || keys.length < 1 ) {
-        for (const key in manifestByDomain) {
-            const manifestByDomainElement = manifestByDomain[key]?.manifest;
-            if (manifest) {
-                mergeDeep(manifest, [manifestByDomainElement]);
-            } else {
-                manifest = manifestByDomainElement;
-            }
-        }
-    } else {
-        for (const key of keys) {
-            const manifestByDomainElement = manifestByDomain[key]?.manifest;
-            if (manifestByDomainElement) {
-                if (manifest) {
-                    mergeDeep(manifest, [manifestByDomainElement]);
-                } else {
-                    manifest = manifestByDomainElement;
-                }
-            }
-        }
-    }
-
-    // logger.debug(() => [
-    //     `get manifest by keys ${keys}`,
-    //     {title: 'manifest', obj: manifest}
-    // ]);
-    return manifest;
-}
-
-export function fullObjByKey(keys) {
     let manifest;
     let countMerge = 0;
     if (!keys || keys.length < 1 ) {
@@ -100,13 +83,8 @@ export function fullObjByKey(keys) {
         manifest.manifestHash = manifestHash;
         manifest.hash = manifestHash;
         logger.debug(() => `merge ${countMerge+1} manifests by keys ${keys} new hash = ${manifestHash} and delete domain`);
-        manifest.domain = `manifest_joins_${countMerge}`;
+        manifest.domain = `__manifest_joins_${countMerge}`;
     }
-
-    // logger.debug(() => [
-    //     `get full obj by keys ${keys}`,
-    //     {title: 'manifest', obj: manifest}
-    // ]);
     return manifest;
 }
 
@@ -121,20 +99,4 @@ export function checkAllKeys(keys) {
 export function invalidateManifestHolderCache() {
     logger.debug(() => 'invalidate ManifestHolder cache');
     manifestByDomain = {};
-}
-
-export function mergeMapByKey(key) {
-    let mergeMap;
-    if (!key) {
-        for (const key in manifestByDomain) {
-            const manifestByDomainElement = manifestByDomain[key]?.mergeMap;
-            if (mergeMap) {
-                mergeDeep(mergeMap, [manifestByDomainElement]);
-            } else {
-                mergeMap = manifestByDomainElement;
-            }
-        }
-        return mergeMap;
-    }
-    return manifestByDomain[key]?.mergeMap;
 }

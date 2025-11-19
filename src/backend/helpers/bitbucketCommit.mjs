@@ -247,7 +247,8 @@ const logger = getLoggerWithTag('bb-commit');
 const commitToBitbucketApiV1 = (content) => {
     return new Promise((resolve, reject) => {
         const newBranchName = `commit/${Date.now()}`;
-
+        // TODO: предложить Саше оставить эти логи, т.к. в случае ошибки есть сложности с пониманием на каком моменте что-то сломалось
+        //       или может я не понял из commitStatus
         logger.debug(() => `createBranch req with name ${newBranchName}`);
         createBranch(newBranchName)
             .then(() => {

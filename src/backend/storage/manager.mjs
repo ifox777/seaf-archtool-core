@@ -33,6 +33,7 @@
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
       Alexandr Anenburg <anenburg.alexandr@mail.ru>, Sber - 2025
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import manifestParser from '@global/manifest/parser3/index.mjs';
@@ -207,10 +208,10 @@ export default {
 				storage.datasetHash = datasetHash;
 				storage.datasetMeta = checksums;
 				await userMenuWarmup(storage, cache);
-				await validators(storage);        // Выполняет валидаторы
 			} else {
 				storage.hash = storage.manifestHash;
 			}
+			await validators(storage);        // Выполняет валидаторы
 		}
 		return storage;
 	}
