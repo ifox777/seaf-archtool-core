@@ -44,13 +44,14 @@ import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 import { registerJsonataVersionFunction } from './helpers/jsonata/versionsFunc.mjs';
 import os from 'os';
 import { v4 as uuidv4 } from 'uuid';
-import { timeSince } from './utils/time.mjs';
+import getInfoResponse from './utils/getInfoResponse.mjs';
 
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 
 const MESSAGE_TYPES = {
     WORKER_STATUS: 'worker_status',
     MANIFEST: 'manifest',
+    MANIFEST_RELOAD: 'manifest_reload',
     MANIFEST_UPDATE: 'manifest_update',
     PRIMARY_ID: 'primary_id',
     READYZ: 'readyz'
@@ -149,21 +150,20 @@ function startClusterWorker(app, serverPort, cache) {
     
     app.get('/health/info', async(req, res) => {
         if (!primaryProcessId) return res.status(503).json({ message: 'No info, did not receive primary process id yet.' });
-        const state = await cache?.getInfoProbeState(primaryProcessId);
-        if (!state) return res.status(503).json({ message: 'Cannot read info for current primary process from cache.' });
+        const primaryState = await cache?.getInfoProbeState(primaryProcessId);
+        if (!primaryState) return res.status(503).json({ message: 'Cannot read pod state info from cache.' });
         const output = {
-            status: state.status,
-            manifest: {
-                lastUpdateAttempt: {
-                    timestamp: state.lastReloadTimestamp ? new Date(state.lastReloadTimestamp).toISOString() : null,
-                    success: state.lastReloadSuccess
-                },
-                lastHashChange: state.lastHashChange ? new Date(state.lastHashChange).toISOString() : null,
-                currentMessage: state.messageCurrent
-            },
-            uptime: timeSince(state.launchTimestamp),
-            version: process.env.npm_package_version
+            self: getInfoResponse(primaryState)
         };
+        const status = await cache.status(processId);
+        const masterId = status.info?.id;
+        if (primaryProcessId !== masterId) {
+            const masterState = await cache?.getInfoProbeState(masterId);
+            if (!masterState) return res.status(503).json({ message: 'Cannot read master state info from cache.' });
+            output.master = getInfoResponse(masterState);
+        } else {
+            output.master = output.self;
+        }
         return res.status(200).json(output);
     });
 
@@ -193,6 +193,7 @@ if (cluster.isPrimary) {
     let livenessWorker;
     const clusterState = {
         state: {
+            primaryProcessId,
             launchTimestamp: Date.now(),
             status: 'loading',
             messageCurrent: 'Cluster is loading',
@@ -417,11 +418,11 @@ if (cluster.isPrimary) {
 
     // Обрабатываем команду на загрузку манифеста
     cluster.on('message', async(worker, message) => {
-       if(message.type === 'manifest_reload') {
+       if(message.type === MESSAGE_TYPES.MANIFEST_RELOAD) {
            const commandState = await cache.getCommandState();
            if (commandState === 'ready' || commandState === 'error') {
-               clusterState.update({messageCurrent: 'Manifest reload pending'});
                await cache.setCommand('manifest_reload');
+               clusterState.update({messageCurrent: `manifest_reload command received and set to cache at ${new Date().toISOString()}`});
            }
        } else if (message.type === 'fork_manifest_updated') {
             logger.info(() => `Master node received information about the hash change in worker ${worker.process.pid} to ${message.hash}.`);
@@ -431,7 +432,7 @@ if (cluster.isPrimary) {
                 logger.info(() => `Master node switched the hash pointer from ${manifestHash} to ${message.hash}. Send the update message to workers.`);
                 manifestHash = message.hash;
                 updateManifest(message.hash,  worker.id);
-                clusterState.update({messageCurrent: 'Manifest updated due to a change in fork', lastHashChange: Date.now()});
+                clusterState.update({messageCurrent: 'Manifest updated due to a change in a fork', lastHashChange: Date.now()});
             } else {
                 logger.info(() => 'Master node has the same hash, nothing to do.');
             }
