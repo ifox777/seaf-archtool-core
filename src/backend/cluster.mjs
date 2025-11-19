@@ -32,12 +32,11 @@ import controllerEntity from './controllers/entity.mjs';
 import controllerGigachat from './controllers/gigachat.js';
 import middlewareAccess from './middlewares/access.mjs';
 import middlewareHeaders from './middlewares/headers.mjs';
-import middlewareManifest from './middlewares/manifestFromCache.mjs';
 import cluster from 'node:cluster';
 import {Worker} from 'node:worker_threads';
-// import storeManager from './storage/manager.mjs';
+import storeManager from './storage/manager.mjs';
 import { ClusterCache } from './cluster/cache.mjs';
-// import storageCache from './storage/cache.mjs';
+import storageCache from './storage/cache.mjs';
 import perfRecorder from './utils/logger/perf-recorder.mjs';
 import { NodeStatus } from './cluster/constants.mjs';
 import {changeLoggerImpl, getLoggerWithTag} from '@global/logger/v2/logger.mjs';
@@ -45,8 +44,7 @@ import {mainLogger} from '@back/utils/logger/constLoggers.mjs';
 import { registerJsonataVersionFunction } from './helpers/jsonata/versionsFunc.mjs';
 import os from 'os';
 import { v4 as uuidv4 } from 'uuid';
-import {invalidateManifestHolderCache} from '@global/manifestHolder.mjs';
-import controllerLogger from "@back/controllers/logger.mjs";
+import middlewareManifest from "@back/middlewares/manifestFromCache.mjs";
 
 const CHECK_CLUSTER_STATUS_INTERVAL = 5000;
 
@@ -96,7 +94,14 @@ async function _checkImMaster() {
     }
 }
 
-function initControllers(app) {
+async function applyManifest(app, manifest) {
+    if (manifest === null)
+        return;
+
+    await storageCache.clearMemoryCache();
+
+    app.storage = await storeManager.applyManifest(manifest, true, false);
+
     // API ядра
     controllerCore(app);
 
@@ -105,9 +110,6 @@ function initControllers(app) {
 
     // Контроллер доступа к файлам в хранилище
     controllerStorage(app);
-
-    // Контроллер логирования
-    controllerLogger(app);
 
     // GigaChat
     controllerGigachat(app);
@@ -124,7 +126,7 @@ function startClusterWorker(app, serverPort, cache) {
     middlewareAccess(app);
     middlewareHeaders(app);
     middlewareCompression(app);
-    middlewareManifest(app, cache);
+    middlewareManifest(app, cache, 'v1');
 
     app.get('/health', async(req, res) => {
         const commandState = await cache?.getCommandState();
@@ -138,7 +140,7 @@ function startClusterWorker(app, serverPort, cache) {
         if (app.readyz) {
             return res.status(app.readyz.code).json(app.readyz.message);
         }
-        return app.manifestHash == null
+        return app.storage == null
             ? res.status(503).json({ status: 'loading manifest' })
             : res.status(200).json({ status: 'ready' });
     });
@@ -191,11 +193,11 @@ if (cluster.isPrimary) {
         clusterState.update();
     });
 
-    let manifestEndLoadTime = null;
+    let manifestHash = null;
 
-    const spreadManifest = function(manifestEndLoadTime) {
+    const spreadManifest = function() {
         for (const id in cluster.workers) {
-            cluster.workers[id].send({type: 'manifest', data: manifestEndLoadTime});
+            cluster.workers[id].send({type: 'manifest', data: manifestHash});
         }
         logger.debug(() => 'Spreading manifest to workers');
     };
@@ -209,6 +211,7 @@ if (cluster.isPrimary) {
         }
         logger.debug(() => [{ title: 'Spreading readyz to workers finished', obj: status}]);
     };
+
 
     const workerStatusRegistry = {};
 
@@ -229,7 +232,7 @@ if (cluster.isPrimary) {
     cluster.on('exit', (worker) => {
         logger.warn( () => `Worker ${worker.process.pid} died, restarting`);
         delete workerStatusRegistry[worker.id];
-        startWorker(cluster, workerStatusRegistry, manifestEndLoadTime);
+        startWorker(cluster, workerStatusRegistry, manifestHash);
     });
 
     let isLoading = false;
@@ -252,18 +255,18 @@ if (cluster.isPrimary) {
         spreadReadyz({code: 503, message: {status: 'Loading manifest'}});
 
         manifestLoader.once('message', (result) => {
-            //TODO: тут получаем сообщение от загрузчика манифеста и тут надо его обработать, например очищать manifestHolder. но манифестов теперь много, это надо учесть
-            //       пока в лоб на каждое сообщение делаю чистку всего
-            logger.debug(() => [{ title: 'accept message from manifestLoader with data', obj: result }]);
-            if (result?.status === 'success') {
+            logger.debug(() => [{title: 'accept message from manifestLoader with data', obj: { datasetHash: result.datasetHash, manifestHash: result.manifestHash }}]);
+            if (result?.manifestHash) {
                 setTimeout(() => {
                     isLoading = false;
                     cache.updateCommandState('ready');
                 }, CHECK_CLUSTER_STATUS_INTERVAL * 2);
 
-                manifestEndLoadTime = result.endLoadTime;
-                cache.initializeManifest(manifestEndLoadTime);
-                spreadManifest(manifestEndLoadTime);
+                manifestHash = result.manifestHash;
+                const datasetHash = result.datasetHash;
+                const datasetMeta = result.datasetMeta;
+                cache.initializeManifest(manifestHash, datasetHash, datasetMeta);
+                spreadManifest();
                 clusterState.update({
                     status: 'ready',
                     messageCurrent: 'Manifest received from loader',
@@ -280,7 +283,7 @@ if (cluster.isPrimary) {
         manifestLoader.on('exit', (code) => {
             logger.info(() => `Manifest loading exited with code ${code}`);
             if (code !== 0) {
-                if (manifestEndLoadTime) {
+                if (manifestHash) {
                     logger.error(() => 'Manifest reload attempt failed. Running on the old manifest.');
                     cache.updateCommandState('ready');
                     clusterState.update({
@@ -292,7 +295,7 @@ if (cluster.isPrimary) {
                     spreadReadyz();
                     isLoading = false;
                 } else {
-                    logger.error(() => 'Manifest loading failed (manifestEndLoadTime is undefined). Exiting.');
+                    logger.error(() => 'Manifest loading failed (manifestHash is undefined). Exiting.');
                     process.exit(1);
                 }
             }
@@ -306,23 +309,20 @@ if (cluster.isPrimary) {
         const masterId = status.info?.id;
         switch (status.status) {
             case NodeStatus.MASTER:
-                if (status.endLoadTime && status.endLoadTime !== manifestEndLoadTime) {
-                    invalidateManifestHolderCache();
-                }
+                // nothing to do
                 break;
             case NodeStatus.SLAVE:
-                if (status.endLoadTime && status.endLoadTime !== manifestEndLoadTime) {
+                if (status.manifest && status.manifest !== manifestHash) {
                     if (!Object.keys(workerStatusRegistry).length || Object.values(workerStatusRegistry).some((value) => value !== WORKER_STATUS.READY)) {
                         logger.info( () =>
                             `[myId ${nodeId}, masterId ${masterId}]: Slave. Not all forks started, skipping this update, and waiting for the next one`
                         );
                         break;
                     }
-                    logger.info( () => `[myId ${nodeId}, masterId ${masterId}]: Slave. EndLoadTime hash updated. Sync. endLoadTime=${status.endLoadTime}`);
-                    manifestEndLoadTime = status.endLoadTime;
-                    invalidateManifestHolderCache();
-                    if (manifestEndLoadTime) {
-                        spreadManifest(manifestEndLoadTime);
+                    logger.info( () => `[myId ${nodeId}, masterId ${masterId}]: Slave. Manifest hash updated. Sync. Hash=${status.manifest}`);
+                    manifestHash = status.manifest;
+                    if (manifestHash) {
+                        spreadManifest();
                         clusterState.update({
                             status: 'ready',
                             messageCurrent: 'Manifest loaded from cache',
@@ -341,12 +341,12 @@ if (cluster.isPrimary) {
                 }
                 break;
             case NodeStatus.NO_MANIFEST:
-                if (manifestEndLoadTime) {
-                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestEndLoadTime = ${manifestEndLoadTime}, initialize it`);
-                    cache.initializeManifest(manifestEndLoadTime);
+                if (manifestHash) {
+                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestHash = ${manifestHash}, initialize it`);
+                    cache.initializeManifest(manifestHash);
                     cache.updateCommandState('ready');
                 } else {
-                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestEndLoadTime null, start load manifest`);
+                    logger.info(() => `[myId ${nodeId}, masterId ${masterId}]: processing 'NO_MANIFEST' node status, current manifestHash null, start load manifest`);
                     loadManifest();
                 }
                 break;
@@ -361,13 +361,13 @@ if (cluster.isPrimary) {
 
     // Обрабатываем команду на загрузку манифеста
     cluster.on('message', async(worker, message) => {
-       if(message.type === 'manifest_reload') {
-           const commandState = await cache.getCommandState();
-           if (commandState === 'ready' || commandState === 'error') {
-               clusterState.update({messageCurrent: 'Manifest reload pending'});
-               await cache.setCommand('manifest_reload');
-           }
-       }
+        if(message.type === 'manifest_reload') {
+            const commandState = await cache.getCommandState();
+            if (commandState === 'ready' || commandState === 'error') {
+                clusterState.update({messageCurrent: 'Manifest reload pending'});
+                await cache.setCommand('manifest_reload');
+            }
+        }
     });
 
 } else {
@@ -375,16 +375,17 @@ if (cluster.isPrimary) {
     logger.info(() => `Worker process node params: ${process.execArgv}; and options: ${process.env.NODE_OPTIONS}`);
 
     const app = express();
-    app.isCluster = true;
     const serverPort = process.env.VUE_APP_DOCHUB_BACKEND_PORT || 3030;
+
     startClusterWorker(app, serverPort, cache);
-    initControllers(app);
 
     process.on('message', async(message) => {
         switch (message.type) {
             case 'manifest': {
-                invalidateManifestHolderCache();
-                app.isReady = true;
+                const manifest = await cache.getManifest(message.data);
+                applyManifest(app, manifest).then(() => {
+                    logger.debug(() => `Manifest hash ${message.data}; applied in cluster fork ${process.pid}`);
+                });
                 break;
             }
             case 'readyz':

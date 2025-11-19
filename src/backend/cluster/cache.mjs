@@ -71,8 +71,49 @@ export class ClusterCache {
             logger.warn(() => `Set command ${command} to cache failed. Error ${error}`);
         }
     }
-
     async status(nodeId) {
+        try {
+            let info = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO) || '{}');
+
+            if (!info.updated || Date.now() - info.updated > CLUSTER_MASTER_TIMEOUT) {
+                logger.info(() => `[myId ${nodeId}, masterId ${info.id}]: Old master died or not exist (last update timestamp ${info.updated}), now i'm a master`);
+                info = {
+                    id: nodeId,
+                    counter: MASTER_SET_CHECK,
+                    updated: Date.now()
+                };
+                await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
+                await this.updateCommandState('Not ready');
+                return {status: NodeStatus.WAIT, info: info};
+            } else if (info.id === nodeId) {
+                if (info.counter > 0 || !info.manifest) {
+                    const newInfo = {
+                        id: nodeId,
+                        counter: Math.max(info.counter - 1, 0),
+                        updated: Date.now()
+                    };
+                    await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(newInfo));
+                    return {status: info.counter <= 1 ? NodeStatus.NO_MANIFEST : NodeStatus.WAIT, info: newInfo};
+                } else {
+                    info.updated = Date.now();
+                    await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
+                    const command = await cacheDriver.get(CLUSTER_MASTER_COMMAND);
+                    if (command === 'manifest_reload') {
+                        await cacheDriver.del(CLUSTER_MASTER_COMMAND);
+                        return {status: NodeStatus.RELOAD};
+                    }
+                    return {status: NodeStatus.MASTER, manifest: info.manifest, info: info};
+                }
+            } else {
+                return {status: info.manifest ? NodeStatus.SLAVE : NodeStatus.WAIT, manifest: info.manifest, info: info};
+            }
+        } catch (error) {
+            logger.warn(() => `Status communication to cache failed. Error ${error}`);
+        }
+        return {status: NodeStatus.WAIT};
+    }
+
+    async statusV2(nodeId) {
         try {
             let info = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO) || '{}');
 
@@ -125,23 +166,30 @@ export class ClusterCache {
         return {status: NodeStatus.WAIT};
     }
 
-    // TODO: т.к. манифест мы не иициализируем, то надо как-то переименовать
-    async initializeManifest(endLoadTime) {
+    async initializeManifest(hash, datasetHash, datasetMeta) {
+        try {
+            const info = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO));
+            info.updated = Date.now();
+            info.manifest = hash;
+            info.datasetHash = datasetHash;
+            await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
+            await cacheDriver.set(CLUSTER_CACHE_PREFIX + hash + '.' + datasetHash, JSON.stringify(datasetMeta));
+            const clearCacheTimeout = setTimeout(() => this.clearCache(info.manifest), CLEAR_CACHE_DELAY);
+            this.clearCacheAbortController = new AbortController();
+            this.clearCacheAbortController.signal.addEventListener('abort', () => {
+                clearTimeout(clearCacheTimeout);
+            });
+        } catch (error) {
+            logger.warn(() => `Initialize manifest from cache failed. Error ${error}`);
+        }
+    }
+
+    async initializeManifestV2(endLoadTime) {
         try {
             const info = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO));
             info.endLoadTime = endLoadTime;
             await cacheDriver.set(CLUSTER_MASTER_INFO, JSON.stringify(info));
-            // TODO: сохранение datasetMeta нао перенести в загрузчик
-            // if(datasetHash && datasetMeta) {
-            //     await cacheDriver.set(CLUSTER_CACHE_PREFIX + hash + '.' + datasetHash, JSON.stringify(datasetMeta));
-            // }
-            // TODO: разобраться с чисткой, если грузить разные манифесты, то они могут начать удалять друг друга
-            //  может быть всем давать один общий хеш
-            // const clearCacheTimeout = setTimeout(() => this.clearCache(info.manifest), CLEAR_CACHE_DELAY);
             this.clearCacheAbortController = new AbortController();
-            // this.clearCacheAbortController.signal.addEventListener('abort', () => {
-            //     clearTimeout(clearCacheTimeout);
-            // });
         } catch (error) {
             logger.warn(() => `Initialize manifest from cache failed. Error ${error}`);
         }

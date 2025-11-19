@@ -5,7 +5,7 @@ const LOG_TAG = '/b/m/manifestFromCache';
 const logger = getLoggerWithTag(LOG_TAG);
 import axios from 'axios';
 
-export default (app, cache) => {
+export default (app, cache, version) => {
     async function uploadManifestFromCache(rights) {
         for (const right of rights) {
             const getManifest = await cache.getManifest(right);
@@ -15,7 +15,7 @@ export default (app, cache) => {
     }
 
     app.use(async(req, res, next) => {
-        if (!app.isCluster) {
+        if (!app.isCluster || version === 'v1') {
             req.storage = app.storage;
         } else {
             const rightResponse = await axios.get('http://localhost:9090/rights');
