@@ -86,7 +86,7 @@ export function newLogger(config) {
 		try {
 			if (logger.isLevelEnabled(level)) {
 				const message = (logMessageToStringArray(msgFn) || [])
-					.join('\n');
+					.join(' | ');
 				let errorStack = '';
 				if(error instanceof Error){
 					errorStack = `| errorStack: ${JSON.stringify(error.stack)}`;

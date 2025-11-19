@@ -49,13 +49,19 @@ const rootData = rootDataRaw.data;
 validateRootManifest(rootData);
 
 const cacheDriver = await clusterCache.getClusterCache();
-for(let arch of rootData.imports) {
-    const domain = arch.domain;
+throwIfDomainDuplicates(rootData);
+
+for(let imp of rootData.imports) {
+    logger.info(() => [
+        'Loading manifest start',
+        {title: 'import element', obj: imp}
+    ]);
+    const domain = imp.domain;
     try {
-        const foolRootFilePath = makeURIByBaseURI(arch.root, parentFile);
+        const foolRootFilePath = makeURIByBaseURI(imp.root, parentFile);
         const result = await storeManager.reloadManifest(foolRootFilePath);
         result.domain = domain;
-        result.warmupNedded = false;
+        result.warmupNeeded = imp.warmupNeeded || false;
         logger.info(() => 'Loading manifest in manifest loader is finished');
         const currentMasterRecord = JSON.parse(await cacheDriver.get(CLUSTER_MASTER_INFO));
         const storage = await storeManager.applyManifest(result, true, true, currentMasterRecord);
@@ -78,4 +84,17 @@ logger.debug(() => `send success post message with endLoadTime ${endLoadTime}`);
 parentPort.postMessage({ status: 'success', endLoadTime: endLoadTime });
 await clusterCache.close();
 logger.debug(() => 'Connection to cache closed after load manifest');
+
+
+function throwIfDomainDuplicates(rootData) {
+    let sourceDomainsArray = rootData.imports.map(el => el.domain);
+    const counts = {};
+    for (const item of sourceDomainsArray) {
+        counts[item] = (counts[item] || 0) + 1;
+    }
+    const duplicateOfDomain= Object.keys(counts).filter(key => counts[key] > 1);
+    if (duplicateOfDomain.length > 0) {
+        throw Error(`The root manifest contains a list of imports with duplicate domains (${duplicateOfDomain}). The duplicate must be removed.`);
+    }
+}
 

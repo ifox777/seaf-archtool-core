@@ -96,7 +96,7 @@ const mainLoop = async function() {
 
     await storeManager.reloadManifest()
         .then(async(storage) => {
-            storage.warmupNedded = true;
+            storage.warmupNeeded = true;
             app.storage = await storeManager.applyManifest(storage);
 
             // Подключаем сжатие контента

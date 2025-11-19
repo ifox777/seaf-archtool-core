@@ -203,7 +203,7 @@ export default {
 			entities(storage.manifest, storage.schema);
 		} else {
 			storage.schema = await BaseEntities.getSchema();
-			if (storage.warmupNedded) {
+			if (storage.warmupNeeded) {
 				const {checksums, datasetHash} = await datasetsWarmup(storage, cache, isCluster, oldMasterRecord);
 				storage.datasetHash = datasetHash;
 				storage.datasetMeta = checksums;
