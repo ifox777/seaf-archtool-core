@@ -4,7 +4,7 @@
 В отличие от [контекстов](/docs/archtool.contexts), аспекты указываются непосредственно в [компонентах](/docs/archtool.components). Т.е. именно в
 компоненте указывается какой из аспектов им реализуется. В манифесте аспекта указываются общие сведения о нем:
 
-Описание аспекта в манифесте [/manifest/aspects.yaml](/manifest/aspects.yaml):
+Описание аспекта в манифесте [манифесте](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/arch/aspects.yaml?line=49):
 ```yaml
 aspects:                                # Архитектурные аспекты
   archtool.gitlab.auth:

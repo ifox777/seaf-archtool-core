@@ -150,7 +150,7 @@ $merge([
 ]
 ```
 
-В фукнцию может быть передана схема с использованием $rels (см. [entities](/entities/docs/blank?dh-doc-id=dochub.flex_metamodel.entities))
+В фукнцию может быть передана схема с использованием $rels (см. [entities](/entities/docs/blank?dh-doc-id=archtool.flex_metamodel.entities))
 ```json
     /* Создаём валидатор */
     $validator := $jsonschema({
@@ -222,20 +222,20 @@ $merge([
 
 Содержит структу объекта, выполняющего запрос.
 
-**В настоящий момент поддерживается только в [шаблонах документов](/docs/dochub.templates).**
+**В настоящий момент поддерживается только в [шаблонах документов](/docs/archtool.templates).**
 
 Объект документа:
 ```yaml
 docs:
   ...
-  dochub.templates.pml: # Пример генерации PlantUML документа по шаблону
+  archtool.templates.pml: # Пример генерации PlantUML документа по шаблону
     type: PlantUML
     source: ...
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     template: examples/template.puml
   ...  
 
@@ -251,14 +251,14 @@ docs:
 
 ```json
     {
-      "_id": "dochub.templates.pml",
+      "_id": "archtool.templates.pml",
       "type": "PlantUML",
       "source": ...,
       "subjects": [
-        "dochub.front",
-        "dochub.front.spa",
-        "dochub.front.spa.blank",
-        "dochub.front.spa.blank.doc"
+        "archtool.front",
+        "archtool.front.spa",
+        "archtool.front.spa.blank",
+        "archtool.front.spa.blank.doc"
       ],
       "template": "examples/template.puml"
     }

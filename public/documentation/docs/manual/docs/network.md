@@ -3,7 +3,7 @@
 Сетевые диаграммы позволяют наглядно представлять топологию различных связей на основании данных архитектуры.
 Для визуализации сетей используется библиотека [vis.js](https://visjs.org/).
 
-Данными для пострения сети являются константные данные в поле source, [источник данных](/docs/dochub.datasets) или результат запроса JSONata.
+Данными для пострения сети являются константные данные в поле source, [источник данных](/docs/archtool.datasets) или результат запроса JSONata.
 
 Итоговым результатом должна стать структура в соответсвии с [документацией vis.js](https://visjs.github.io/vis-network/docs/network/) :
 ```json
@@ -40,13 +40,13 @@
 
 ```yaml
   ...
-  dochub.example.network:
+  archtool.example.network:
     type: Network
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     source: >
       (
         $manifest := $;

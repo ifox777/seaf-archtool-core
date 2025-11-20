@@ -82,7 +82,7 @@ entities:
 
 Пример рендеринга документа:
 
-![Пример](@document/aspects.tabs?aspect=archtool.gitlab.auth)
+![Пример](@document/aspects.tabs)
 
 ## Пример использования в архитектурном коде документа с типом mkr-grid:
 

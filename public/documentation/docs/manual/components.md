@@ -1,8 +1,8 @@
 # Компоненты (components)
-Компоненты являются базовыми сущностями DocHub. На их основе автоматически генерируются диаграммы связей.
+Компоненты являются базовыми сущностями SEAF.ArchTool. На их основе автоматически генерируются диаграммы связей.
 Для успешной генерации компоненты содержат необходимые метаданные.
 
-Пример описания компонента в манифесте [/manifest/components/dochub/l1/front.yaml](/manifest/components/dochub/l1/front.yaml):
+Пример описания компонента в манифесте [манифесте](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/arch/components/front.yaml):
 ```yaml
 components:
   #***********************************************************

@@ -47,6 +47,6 @@ paths:
 
 Представление документа в SEAF.ArchTool:
 
-![Swagger контракт](@document/dochub.example.swgr)
+![Swagger контракт](@document/archtool.example.swgr)
 
 

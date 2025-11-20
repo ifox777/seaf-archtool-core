@@ -29,7 +29,7 @@
 #    Vladislav Nefedov, Sber - 2023
 
 
-# Манифест описывающий сам DocHub
+# Манифест описывающий сам SEAF.ArchTool
 imports:
   # Подключение манифестов
   - docs/root.yaml

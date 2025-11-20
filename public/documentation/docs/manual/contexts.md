@@ -1,5 +1,5 @@
 # Контексты представлений (contexts)
-Имеет смысл отображать [компоненты](/docs/dochub.components) архитектуры в контексте их рассмотрения. Например, если рассматривается
+Имеет смысл отображать [компоненты](/docs/archtool.components) архитектуры в контексте их рассмотрения. Например, если рассматривается
 архитектура приложения, нет смысла отображать компоненты сетевой архитектуры на той же схеме.
 Разумно разделить эти представления. Контексты позволяют решить эту задачу.
 
@@ -30,7 +30,7 @@ contexts:                                   # Контексты предста�
 
 ![Система в масштабе ее взаимодействия с пользователями и другими системами](@context/archtool)
 
-Описание контекста в манифесте [/manifest/contexts.yaml](/manifest/contexts.yaml):
+Описание контекста в манифесте [манифесте](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/arch/contexts.yaml):
 ```yaml
 contexts:
   archtool:                                 # Идентификатор контекста
@@ -55,13 +55,13 @@ contexts:
 ## 2. Уровень II: Взаимосвязанные контейнеры
 ![Взаимосвязанные контейнеры](@context/archtool.front)
 
-Описание контекста в манифесте [/manifest/contexts.yaml](/manifest/contexts.yaml):
+Описание контекста в манифесте [манифесте](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/arch/contexts.yaml?line=56):
 ```yaml
 contexts:   # Контексты представления архитектурных компонентов
     ...
   archtool.front:
         title: Контейнерная архитектура SEAF.ArchTool
-        location: DocHub/Контейнерная архитектура
+        location: SEAF.ArchTool/Контейнерная архитектура
         components:
             - archtool.browser.localstorage
             - archtool.front.spa
@@ -78,7 +78,7 @@ contexts:   # Контексты представления архитектур
 ## 3. Уровень III: Взаимосвязанные компоненты
 ![Взаимосвязанные компоненты](@context/archtool.front.spa)
 
-Описание контекста в манифесте [/manifest/contexts.yaml](/manifest/contexts.yaml):
+Описание контекста в манифесте [манифесте](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/arch/contexts.yaml?line=65):
 ```yaml
 contexts:   # Контексты представления архитектурных компонентов
     ...
@@ -110,7 +110,7 @@ contexts:   # Контексты представления архитектур
 ## 4. Уровень IV: дополнительные сведения о дизайне архитектурных элементов
 ![дополнительные сведения о дизайне архитектурных элементов](@context/archtool.sequence)
 
-Описание контекста в манифесте [/manifest/contexts.yaml](/manifest/contexts.yaml):
+Описание контекста в манифесте [манифест](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/arch/contexts.yaml?line=93):
 ```yaml
 contexts:   # Контексты представления архитектурных компонентов
     ...
@@ -136,7 +136,7 @@ contexts:   # Контексты представления архитектур
 какие компоненты должны отображаться.
 
 Но есть возможность до того, как будет применен фильтр, преобразовать данные. Для этого необходимо 
-переопределить источник. Сделать это можно используя поля "source" и "original", аналогично [таблицам](/docs/dochub.tables).
+переопределить источник. Сделать это можно используя поля "source" и "original", аналогично [таблицам](/docs/archtool.tables).
 
 ```yaml
     ...
@@ -175,7 +175,7 @@ contexts:   # Контексты представления архитектур
 
 ```yaml
 ...
-    dochub.uml_options:                     
+    archtool.uml_options:                     
         title: Демонстрация UML опций контекста
         uml:
             $before: >                      # Добавляем легенду в контекст

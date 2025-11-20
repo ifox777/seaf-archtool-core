@@ -69,7 +69,7 @@ docs:
 ```yaml
 docs:
   ...
-  dochub.templates.pml: # Пример генерации PlantUML документа по шаблону
+  archtool.templates.pml: # Пример генерации PlantUML документа по шаблону
     type: PlantUML
     source: >
       (
@@ -80,10 +80,10 @@ docs:
         }
       )
     subjects:
-      - dochub.front
-      - dochub.front.spa
-      - dochub.front.spa.blank
-      - dochub.front.spa.blank.doc
+      - archtool.front
+      - archtool.front.spa
+      - archtool.front.spa.blank
+      - archtool.front.spa.blank.doc
     template: examples/template.puml
   ...
 ```
@@ -113,7 +113,7 @@ title Сущности использованные при описании ар
 ```yaml
 docs:
   ...
-  dochub.templates.asyncapi: # Пример генерации AsyncAPI документа по шаблону
+  archtool.templates.asyncapi: # Пример генерации AsyncAPI документа по шаблону
     type: AsyncAPI
     source: >
       (
@@ -154,7 +154,7 @@ components:
   #***********************************************************
   #               Компонет-пример сервиса заказов
   #***********************************************************
-  dochub.examples.orders:
+  archtool.examples.orders:
     title: Сервис управления заказами
     entity: component
     technologies:
@@ -202,7 +202,7 @@ components:
   #***********************************************************
   #               Компонет-пример сервиса оплаты
   #***********************************************************
-  dochub.examples.payment:
+  archtool.examples.payment:
     title: Сервис оплаты   
     entity: component
     expert: R.Piontik
@@ -262,7 +262,7 @@ components:
 ```yaml
 docs:
   ...
-  dochub.templates.openapi: # Пример генерации OpenAPI документа по шаблону
+  archtool.templates.openapi: # Пример генерации OpenAPI документа по шаблону
     type: OpenAPI
     source: >
       (
@@ -307,7 +307,7 @@ components:
   #***********************************************************
   #               Компонет-пример сервиса заказов
   #***********************************************************
-  dochub.examples.orders:
+  archtool.examples.orders:
     title: Сервис управления заказами
     entity: component
     technologies:
@@ -330,7 +330,7 @@ components:
   #***********************************************************
   #               Компонет-пример сервиса оплаты
   #***********************************************************
-  dochub.examples.payment:
+  archtool.examples.payment:
     title: Сервис оплаты   
     entity: component
     expert: R.Piontik

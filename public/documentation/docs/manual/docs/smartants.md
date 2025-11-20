@@ -11,7 +11,7 @@
 
 ```yaml
   ...
-  dochub.smartants.examples.simple:
+  archtool.smartants.examples.simple:
     location: SEAF.ArchTool/Руководство/Документы/Представления/01 Простой пример
     autor: R.Piontik
     type: smartants           # Тип документа
@@ -65,7 +65,7 @@
 
 ```yaml
   ...
-  dochub.smartants.examples.simple:
+  archtool.smartants.examples.simple:
       ...
       links:                    # Связи между компонентами
         - from: user            
@@ -91,7 +91,7 @@
 
 ```yaml
   ...
-  dochub.smartants.examples.domains:
+  archtool.smartants.examples.domains:
     location: SEAF.ArchTool/Руководство/Документы/SmartAnts/02 Зонирование диаграммы
     autor: R.Piontik
     type: smartants           
@@ -133,15 +133,15 @@
 
 Главной супер-силой "умных муравьев" является умение отвечать на вопрос: "Что здесь происходит?".
 Для того, чтобы посмотреть на нее в деле, усложним диаграмму. В этот раз разместим данные для 
-построения диаграммы в [отдельном файле](/documentation/docs/manual/docs/examples/sa-complex.yaml).
+построения диаграммы в [отдельном файле](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/docs/manual/docs/examples/sa-complex.yaml).
 
 ```yaml
   ...
-  dochub.smartants.examples.complex:
+  archtool.smartants.examples.complex:
     location: SEAF.ArchTool/Руководство/Документы/SmartAnts/02 Сложная диаграмма
     autor: R.Piontik
     type: smartants           
-    source: examples/smartants.yaml   # Данные для диаграммы расположены в файла 
+    source: examples/sa-complex.yaml   # Данные для диаграммы расположены в файла 
   ...
 ```
 
@@ -252,7 +252,7 @@ nodes:
 В некоторых случаях, для разъяснения смысла диаграммы, необходимо рассказать пользователю 
 историю о том, что на ней изображено. Это задачу решают анимированные сценарии.
 
-Добавим к диаграмме сценарий ее разъяснения ([содержимое файла](/documentation/docs/manual/docs/examples/sa-anim.yaml)):
+Добавим к диаграмме сценарий ее разъяснения ([содержимое файла](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/docs/manual/docs/examples/sa-anim.yaml?line=95)):
 ```yaml
 ...
 # Анимация
@@ -381,7 +381,7 @@ nodes:
     title: Мой символ
     symbol: cat
 ```
-Исходник файла [здесь](/documentation/docs/manual/docs/examples/sa-symbol.yaml). Результат:
+Исходник файла [здесь](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/docs/manual/docs/examples/sa-symbol.yaml?line=32). Результат:
 
 ![Пример собственного символа](@document/archtool.smartants.examples.custom-symbol)
 
@@ -396,7 +396,7 @@ nodes:
 
 ```yaml
   ...
-  dochub.smartants.examples.simple-query:
+  archtool.smartants.examples.simple-query:
     location: SEAF.ArchTool/Руководство/Документы/SmartAnts/06 Простой запрос к данным
     autor: R.Piontik
     type: smartants           
@@ -431,7 +431,7 @@ nodes:
 В результате, мы получили сильно упрощенный аналог диаграммы [L1](/architect/contexts/archtool). 
 А также на диаграмме есть ошибка. Они возникает из-за того, что компонент "Документы" не имеет символа. 
 
-Следующий запрос устраняет эту проблему ([исходник](/documentation/docs/manual/docs/examples/sa-query.jsonata)):
+Следующий запрос устраняет эту проблему ([исходник](https://gitverse.ru/seafteam/seaf-archtool-core/content/master/public/documentation/docs/manual/docs/examples/sa-query.jsonata)):
 ```json
 (
     /* Определяем константы */

@@ -1,4 +1,4 @@
-# Правила контроля целостности DocHub
+# Правила контроля целостности SEAF.ArchTool
 rules:
   validators:
     archtool:
