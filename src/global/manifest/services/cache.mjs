@@ -38,12 +38,6 @@ const logger = getLoggerWithTag('g/m/s/cache');
 // Должен реализовываться для каждого случая развертывания.
 // По умолчанию является MOC
 export default {
-    // Резолвит URL
-    // eslint-disable-next-line no-unused-vars
-    makeURIByBaseURI(URL, BaseURL) {
-        logger.warn(() => 'makeURIByBaseURI method of cache service is not realized.');
-        return URL;
-    },
     // Вызывается при перед запуском процесса парсинга манифестов
     start() {
         logger.warn(() => 'Start method of cache service is not realized.');

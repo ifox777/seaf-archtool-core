@@ -38,7 +38,6 @@
 
 import prototype from '../../global/manifest/services/cache.mjs';
 import request from '../helpers/request.mjs';
-import uriTool from '../helpers/uri.mjs';
 import { fileURLToPath } from 'url';
 import yaml from 'yaml';
 import path from 'path';
@@ -114,8 +113,6 @@ async function putWithDriver(cache, driver, resolve, md5Key) {
 }
 
 export default Object.assign(prototype, {
-    // Выполняет resolve URL
-    makeURIByBaseURI: uriTool.makeURIByBaseURI,
     // Содержит ошибки, которые возникли за сессию
     errors: {},
     // Очищает регистр ошибок

@@ -22,7 +22,7 @@
       Alexander Romashin <romashin.a.va@sberbank.ru>, Sber - 2025
 */
 
-import cache from '../services/cache.mjs'; // Сервис управления кэшем
+import {makeURIByBaseURI} from '../tools/uri.mjs';
 
 import {
   checkIsObject,
@@ -60,7 +60,7 @@ export class SourceItem {
     this.manifest = data;
 
     const imports = data?.imports ?? [];
-    this.imports = imports.map((path) => cache.makeURIByBaseURI(path, uri));
+    this.imports = imports.map((path) => makeURIByBaseURI(path, uri));
 
     delete this.manifest.imports;
   }
@@ -145,7 +145,7 @@ export class Parser {
   // ****************************************************************************
 
   pushRequest = async(uri, baseURI) => {
-    const sourceUri = cache.makeURIByBaseURI(uri, baseURI);
+    const sourceUri = makeURIByBaseURI(uri, baseURI);
     this.errors[sourceUri] && delete this.errors[sourceUri];
 
     const request = this.onPullSource
@@ -197,7 +197,7 @@ export class Parser {
 
         const source = new SourceItem({
           ownerUri,
-          uri: baseURI ? cache.makeURIByBaseURI(uri, baseURI): uri,
+          uri: baseURI ? makeURIByBaseURI(uri, baseURI): uri,
           data
         });
 
@@ -220,7 +220,7 @@ export class Parser {
 
         source.imports.forEach((childUri) => {
           this._loadSourceTree({
-            uri: cache.makeURIByBaseURI(childUri, source.uri),
+            uri: makeURIByBaseURI(childUri, source.uri),
             ownerUri: source.uri,
             root,
             sources,
