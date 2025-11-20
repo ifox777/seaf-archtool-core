@@ -31,6 +31,7 @@
 	    R.Piontik <r.piontik@mail.ru> - 2023
       Temnyakov Nikolay <temnjakovn@gmail.com>, Sber - 2024
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 // Подключаем переменные среды
@@ -66,6 +67,7 @@ const eTagUsage = (() => {
 
 export const hasStaticEtag = ['ON', 'STATIC'].includes(eTagUsage);
 export const hasAPIEtag = ['ON', 'API'].includes(eTagUsage);
+export const JUST_ENABLE_AUTH_VALUE = process.env.VUE_APP_DOCHUB_JUST_ENABLE_AUTH;
 
 
 global.$paths = {
@@ -113,5 +115,22 @@ global.$httpRepeater = {
     maxRetries: MAX_REQUEST_ATTEMPTS,
     maxSockets: MAX_HTTP_SOCKETS
 };
+
+/**
+ * Ищем 'Y' вреди переданных параметров. Проверяем в любом регистре, но возвращаем в том регистре в котором указан в параметре
+ * @param array - массив параметров, для поиска 'Y'
+ * @returns {string} - 'Y' если хоть один из переданных параметров равен 'Y' в любом регистре иначе 'N'
+ */
+export function findAnyY(array) {
+    if (!array || !Array.isArray(array) || array.length === 0) {
+        return 'N';
+    }
+    for (let i = 0; i < array.length; i++) {
+        const item = array[i];
+        if (typeof item === 'string' && item.toUpperCase() === 'Y') {
+            return item; // возвращаем в оригинальном регистре
+        }
+    }
+}
 
 export default dotenv;

@@ -51,6 +51,7 @@ import {checkRepositoryAPI} from '../middlewares/checkRepositoryAPI.mjs';
 import {buildUserMenu} from '@global/manifest/services/menu-builder.mjs';
 import {extractUserData} from '../helpers/account.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {authEnabledValue} from '@back/helpers/auth.js';
 
 const compressor = compression();
 
@@ -79,7 +80,7 @@ export default (app) => {
             {
                 clickstreamReportUrl: process.env.VUE_APP_CLICKSTREAM_REPORT_URL,
                 clickstreamApiKey: process.env.VUE_APP_CLICKSTREAM_API_KEY,
-                roleModeEnabled: global.$roles.MODE,
+                roleModeEnabled: authEnabledValue,
                 authorityServer: process.env.VUE_APP_DOCHUB_AUTHORITY_SERVER,
                 authorityClientId: process.env.VUE_APP_DOCHUB_AUTHORITY_CLIENT_ID,
                 authorityScope: process.env.VUE_APP_DOCHUB_AUTHORITY_SCOPE
@@ -152,7 +153,7 @@ export default (app) => {
         };
 
         if (isRolesMode()) {
-            const roleId = req.userProfile.roleId;
+            const roleId = req.userProfile.roleIdV1;
             storageManifest = app.storage.manifests[roleId];
             key = {
                 path: request.query,
@@ -163,7 +164,7 @@ export default (app) => {
 
         await cache.pullFromDataCache(app.storage.hash, JSON.stringify(key), async() => {
             if (request.query.startsWith('/'))
-                return await datasets(app.storage, req.userProfile?.roleId).releaseData(request.query, request.params);
+                return await datasets(app.storage, req.userProfile?.roleIdV1).releaseData(request.query, request.params);
             else {
                 let profile;
                 const params = request.params;
@@ -209,7 +210,7 @@ export default (app) => {
         let storageManifest = app.storage.manifest;
 
         if (isRolesMode()) {
-            key.roleId = req.userProfile.roleId;
+            key.roleId = req.userProfile.roleIdV1;
             storageManifest = app.storage.manifests[key.roleId];
         }
 
@@ -311,14 +312,12 @@ export default (app) => {
 
     // Получаем информацию о пользователе с учетом конфигурации в .env.
     app.get('/core/user-info', (req, res) => {
-        if (isRolesMode()) {
-            const payload = req.userProfile.payload;
-            if (!payload || Object.keys(payload).length === 0) {
-                res.json();
-            } else {
-                const user = extractUserData(payload);
-                res.json({user});
-            }
+        const payload = req.userProfile?.payload;
+        if (!payload || Object.keys(payload).length === 0) {
+            res.json();
+        } else {
+            const user = extractUserData(payload);
+            res.json({user});
         }
     });
 };

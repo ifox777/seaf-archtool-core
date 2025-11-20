@@ -37,7 +37,7 @@ interface ExpressWithStorage extends Express {
 
 interface RequestWithBenefits extends Request {
   userProfile: {
-    roleId: string,
+    roleIdV1: string,
     userName: string
   }
 }
@@ -98,6 +98,12 @@ const endStream = (res: Response) => {
   res.end();
 };
 
+function getManifest(req: RequestWithBenefits) {
+  return req.userProfile?.roleIdV1
+      ? req.storage.manifests[req.userProfile.roleIdV1]
+      : req.storage.manifest;
+}
+
 export default (app: ExpressWithStorage) => {
   // todo ERA-1592
   // Требуется рефакторинг - в конфигурации передаются несериализумые данные, при кэшировании сессии в redis часть данных теряется
@@ -144,7 +150,7 @@ export default (app: ExpressWithStorage) => {
 
         if (origin) {
           // Используем datasets API напрямую как в presentations
-          const datasetsInstance = datasets(app.storage, req.userProfile?.roleId);
+          const datasetsInstance = datasets(app.storage, req.userProfile?.roleIdV1);
 
           if (typeof origin === 'string') {
             // Тип 1: origin: "dataset_id" или JSONata запрос
@@ -152,9 +158,7 @@ export default (app: ExpressWithStorage) => {
 
             if (origin.startsWith('(') || origin.startsWith('$')) {
               // JSONata запрос - выполняем его в контексте манифеста
-              const manifest = req.userProfile?.roleId
-                ? app.storage.manifests[req.userProfile.roleId]
-                : app.storage.manifest;
+              const manifest = getManifest(req);
               originData = await datasetsInstance.parseSource(manifest, origin, undefined, resolvedParams);
             } else {
               // Идентификатор датасета
@@ -176,9 +180,7 @@ export default (app: ExpressWithStorage) => {
           } else if (Array.isArray(origin)) {
             // Массив датасетов или JSONata запросов: загружаем все и объединяем как объект с ключами-идентификаторами
             const originData = {};
-            const manifest = req.userProfile?.roleId
-              ? app.storage.manifests[req.userProfile.roleId]
-              : app.storage.manifest;
+            const manifest = getManifest(req);
 
             await Promise.all(origin.map(async(sourceValue) => {
               if (typeof sourceValue === 'string') {
@@ -212,9 +214,7 @@ export default (app: ExpressWithStorage) => {
             // Тип 2: origin: {systems: "dataset_id", integrations: "dataset_id", manifest: "($)"}
             // В контексте query ($) доступен объект: {systems: данные, integrations: данные, manifest: данные}
             const originData = {};
-            const manifest = req.userProfile?.roleId
-              ? app.storage.manifests[req.userProfile.roleId]
-              : app.storage.manifest;
+            const manifest = getManifest(req);
 
             for (const [key, sourceValue] of Object.entries(origin)) {
               if (typeof sourceValue === 'string') {
@@ -247,7 +247,7 @@ export default (app: ExpressWithStorage) => {
         }
 
         // Обычный JSONata запрос без origin, но с поддержкой $log()
-        const datasetsInstance = datasets(app.storage, req.userProfile?.roleId);
+        const datasetsInstance = datasets(app.storage, req.userProfile?.roleIdV1);
         const queryDriver = datasetsInstance.jsonataDriver.expression(
           `(${query})`,
           undefined,
@@ -255,9 +255,7 @@ export default (app: ExpressWithStorage) => {
           false,
           { log: logFunction }
         );
-        const manifest = req.userProfile?.roleId
-          ? app.storage.manifests[req.userProfile.roleId]
-          : app.storage.manifest;
+        const manifest = getManifest(req);
         const result = await queryDriver.evaluate(manifest);
 
         // Возвращаем результат с логами

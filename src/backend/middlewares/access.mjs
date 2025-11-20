@@ -33,6 +33,7 @@
 import {getCurrentRoleId, isRolesMode} from '@back/utils/roles.mjs';
 import {KJUR} from 'jsrsasign';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {isAuthNeeded} from '@back/helpers/auth.js';
 
 const LOG_TAG = 'role-access';
 const logger = getLoggerWithTag(LOG_TAG);
@@ -41,34 +42,41 @@ export default (app) => {
     app.use(async(req, res, next) => {
         logger.trace(() => `Headers: ${JSON.stringify(req.headers, null, 2)}`);
 
-        if (isRolesMode()) {
+        if (isAuthNeeded) { // если авторизация включена попробуем распарсить токен
             const jwt = req.headers?.authorization?.slice('Bearer '.length);
-            if (!!jwt && typeof jwt === 'string' && !jwt.includes('undefined')) {
-                try {
-                    if (KJUR.jws.JWS.verifyJWT(jwt, process.env.VUE_APP_DOCHUB_AUTH_PUBLIC_KEY, {alg: ['RS256']})) {
-                        const parsedJWT = KJUR.jws.JWS.parse(jwt);
-                        logger.trace(() => `Parsed JWT: ${JSON.stringify(parsedJWT, null, 2)}`);
-                        req.userProfile = {
-                            userName: parsedJWT?.payloadObj.preferred_username,
-                            roleId: await getCurrentRoleId(parsedJWT?.payloadObj?.realm_access?.roles || []),
-                            payload: parsedJWT?.payloadObj
-                        };
-                    } else {
-                        logger.warn(() => `JWT signature is not verified. JWT: ${JSON.stringify(jwt)}`);
-                    }
-                } catch (e) {
-                    logger.warn(() => `User info retrieve error: ${e.message}`);
-                }
+            if (!jwt || typeof jwt !== 'string' || jwt.includes('undefined')) {
+                // если в токене что-то кривое или его нет, продолжаем без информации о пользователе
+                return next();
             }
-
-            if (!req.userProfile){
+            try {
+                if (!KJUR.jws.JWS.verifyJWT(jwt, process.env.VUE_APP_DOCHUB_AUTH_PUBLIC_KEY, {alg: ['RS256']})) {
+                    // если в токене не правильная подпись продолжаем без информации о пользователе
+                    logger.warn(() => `JWT signature is not verified. JWT: ${JSON.stringify(jwt)}`);
+                    return next();
+                }
+                const parsedJWT = KJUR.jws.JWS.parse(jwt);
+                logger.trace(() => `Parsed JWT: ${JSON.stringify(parsedJWT, null, 2)}`);
+                req.userProfile = {
+                    userName: parsedJWT?.payloadObj.preferred_username,
+                    payload: parsedJWT?.payloadObj
+                };
+                if (isRolesMode()) {
+                    // если включена ролевая модель 1 версии, то добавим в профиль пользователя id роли
+                    req.userProfile.roleIdV1 = await getCurrentRoleId(parsedJWT?.payloadObj?.realm_access?.roles || []);
+                }
+            } catch (e) {
+                // если в процессе работы с jwt произошла ошибка, продолжаем с дефолтным пользователем
+                logger.warn(() => 'User info retrieve error. set user profile with default', e);
                 req.userProfile = {
                     userName: 'default',
-                    roleId: 'default',
                     payload: {}
                 };
-            }
+                if (isRolesMode()) {
+                    // роль 1 версии добавляем только если включена соответсвующая ролевая модель
+                    req.userProfile.roleIdV1 = 'default';
+                }
+            }            
+            return next();
         }
-        next();
     });
 };
