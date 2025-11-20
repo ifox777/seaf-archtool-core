@@ -98,8 +98,17 @@ export default (store: Store<any>): void => {
     const {command, content, error} = event?.data;
 
     if(command === 'changeFile') {
-      if(parser.imports.find(({uri}) => uri === content.uri)) {
+      if(parser.imports.includes(content.uri)) {
         window.$PAPI.invalidateCache();
+
+        const url = window.location.toString();
+        const hashPart = url.split('#')[1];
+        const [ path, queryString ] = hashPart.split('?');
+        const urlParams = new URLSearchParams(queryString);
+        const query = Object.fromEntries(urlParams.entries());
+
+        const currentRoute = { path, query };
+        window.$PAPI.reload(currentRoute);
       }
     }
 
