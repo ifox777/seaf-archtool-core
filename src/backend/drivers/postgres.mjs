@@ -33,7 +33,7 @@ const logger = getLoggerWithTag(LOG_TAG);
 export class PostgresCacheDriver {
   constructor(config) {
     this.pool = new Pool(config);
-    this.tableName = "cache";
+    this.tableName = 'cache';
   }
 
   async init() {
@@ -52,7 +52,7 @@ export class PostgresCacheDriver {
       } catch (err) {
         logger.error(() => `Error on cache table creation: ${err.toString()}`);
       } finally {
-        client.end();
+        client.release();
       }
     } catch (err) {
       logger.error(() => `Error on connection establish: ${err.toString()}`);
@@ -66,18 +66,18 @@ export class PostgresCacheDriver {
       ON CONFLICT (id)
       DO UPDATE SET value = EXCLUDED.value;
     `;
-    await this.pool.query(query, [key, value]);
+    await this.queryWithPool(query, [key, value]);
   }
 
   async get(key) {
     const query = `SELECT value FROM ${this.tableName} WHERE id = $1`;
-    const result = await this.pool.query(query, [key]);
+    const result = await this.queryWithPool(query, [key]);
     return result.rows[0]?.value ?? null;
   }
 
   async del(key) {
     const query = `DELETE FROM ${this.tableName} WHERE id = $1`;
-    await this.pool.query(query, [key]);
+    await this.queryWithPool(query, [key]);
   }
   
   async rename(from, to) {
@@ -97,16 +97,25 @@ export class PostgresCacheDriver {
 
   async clear(key) {
     const query = `DELETE FROM ${this.tableName} WHERE id LIKE $1`;
-    await this.pool.query(query, [key + '%']);
+    await this.queryWithPool(query, [key + '%']);
   }
 
   async retainClear(key, notKey) {
     const query = `DELETE FROM ${this.tableName} WHERE id LIKE $1 and not id LIKE $2`;
-    await this.pool.query(query, [key + '%', notKey + '%']);
+    await this.queryWithPool(query, [key + '%', notKey + '%']);
   }
 
   async close() {
     await this.pool.end();
+  }
+
+  async queryWithPool(query, params) {
+    const client = await this.pool.connect();
+    try {
+      return await client.query(query, params);
+    } finally {
+      client.release();
+    }
   }
 }
 let driver = null;
@@ -115,7 +124,10 @@ export default async function() {
   if (driver) return driver;
 
   driver = new PostgresCacheDriver({
-    'connectionString': process.env.VUE_APP_DOCHUB_POSTGRES_URL
+    'connectionString': process.env.VUE_APP_DOCHUB_POSTGRES_URL,
+    idleTimeoutMillis: 300000, // 5 минут вместо 30 секунд
+    connectionTimeoutMillis: 5000,
+    allowExitOnIdle: false // предотвращает закрытие при простое
   });
   await driver.init();
 
