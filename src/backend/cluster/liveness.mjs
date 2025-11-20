@@ -17,6 +17,7 @@
       Vladislav Markin <markinvy@yandex.ru>, Sber
 
   Contributors:
+      Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
 */
 
