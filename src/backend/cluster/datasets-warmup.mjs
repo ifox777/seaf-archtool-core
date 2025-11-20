@@ -19,6 +19,7 @@
   Contributors:
       Vladislav Markin <markinvy@yandex.ru>, Sber - 2024
       Saveliy Zaznobin <zaznobins@yandex.ru>, Sber - 2025
+      Sergeev Viktor <sergeevviktor017@gmail.com>, Sber - 2025
 */
 
 import datasets from '../helpers/datasets.mjs';
@@ -44,7 +45,6 @@ export default async function(storage, cache, isCluster, oldMasterRecord) {
     if (storage.domain) {
         cachePrefixTmp = `${UPDATER_PREFIX}.${storage.domain}`;
     }
-    const cachePrefixReal = getCachePrefixWithDomain(storage);
 
     async function copyDatasetFromOldCache(key) {
         const cacheKey = `{"path":"/datasets/${key}"}`;
@@ -65,7 +65,8 @@ export default async function(storage, cache, isCluster, oldMasterRecord) {
 
     const datasetHash = md5(JSON.stringify(checksums));
     storage.hash = md5(storage.manifestHash + datasetHash);
-    
+
+    const cachePrefixReal = getCachePrefixWithDomain(storage);
     if (!isCluster || oldManifestHash !== storage.hash) {
         oldManifestHash && logger.debug(() => 'Зафиксировано изменение в манифесте или датасетах.');
         const promises = [];
@@ -76,7 +77,7 @@ export default async function(storage, cache, isCluster, oldMasterRecord) {
         Promise.allSettled(promises).then(() => {
             cache.clearCache(cachePrefixTmp);
         });
-        cache.updateInDataCache(cachePrefixReal, datasetHash, () => checksums);
+        await cache.updateInDataCache(cachePrefixReal, datasetHash, () => checksums);
     } else {
         logger.debug(() => 'Не зафиксировано изменений в манифесте или датасетах.');
     }

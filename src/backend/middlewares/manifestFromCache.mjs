@@ -23,9 +23,12 @@
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 import storeManager from '@back/storage/manager.mjs';
 import {checkAllKeys, manifestByKey, pushManifest} from '@back/storage/manifestHolder.mjs';
+import axios from 'axios';
+import {ROLES_MODE_V2_ENABLED} from '@back/helpers/env.mjs';
+import {DEFAULT_DOMAIN_WITHOUT_ROLE_MODEL_V2} from '@back/cluster/constants.mjs';
+
 const LOG_TAG = '/b/m/manifestFromCache';
 const logger = getLoggerWithTag(LOG_TAG);
-import axios from 'axios';
 
 /**
  * Добавляем манифест в запрос.
@@ -44,15 +47,28 @@ export default (app, cache) => {
         }
     }
 
-    // Если запущены в режиме кластера и передан кеш, то проверяем, подходит ли он для использования. Если нет - кидаем ошибку
-    app.isCluster && cache && throwIfCacheNotValidForUse(cache);
+    // Если запущены в режиме кластера, то проверяем, подходит ли кеш для использования. Если нет - кидаем ошибку
+    app.isCluster && throwIfCacheNotValidForUse(cache);
+
+    /**
+     * Определяем права пользователя
+     * Если ролевая модель V2 выключена то возвращаем дефолтное право, иначе получаем из источника прав список
+     * @returns {Promise<string[]|any>} - список прав в виде массива строк
+     */
+    async function getRights() {
+        if (!ROLES_MODE_V2_ENABLED) {
+            return [DEFAULT_DOMAIN_WITHOUT_ROLE_MODEL_V2];
+        } else {
+            const rightResponse =  await axios.get('http://localhost:9090/rights');
+            return rightResponse.data;
+        }
+    }
 
     app.use(async(req, res, next) => {
         if (!app.isCluster) {
             req.storage = app.storage;
         } else {
-            const rightResponse = await axios.get('http://localhost:9090/rights');
-            let rights = rightResponse.data;
+            const rights = await getRights();
             logger.debug(() => `rightResponse = ${rights}`);
             if (!Array.isArray(rights) || rights.length === 0) {
                 logger.debug(() => `no manifest for rights ${rights}`);
@@ -82,7 +98,7 @@ export default (app, cache) => {
      * @returns {boolean}
      */
     function throwIfCacheNotValidForUse(cache) {
-        if (!cache.getManifest || typeof cache.getManifest !== 'function') {
+        if (!cache || !cache.getManifest || typeof cache.getManifest !== 'function') {
             throw Error('It\'s impossible to use the passed cache for middleware operation; the required getManifest function is missing. The cache implementation must be modified or it must not be passed.');
         }
     }

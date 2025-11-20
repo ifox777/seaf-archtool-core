@@ -57,7 +57,8 @@ import {
     CLUSTER_MANIFEST_PARSER
 } from '@back/cluster/constants.mjs';
 import {Parser} from '@global/manifest/parser3/index.mjs';
-import objectHash from "object-hash";
+import objectHash from 'object-hash';
+import {findAnyY, ROLES_MODE_V2_VALUE} from '@back/helpers/env.mjs';
 
 const compressor = compression();
 
@@ -95,13 +96,18 @@ export default (app) => {
         res.json({title: process.env.VUE_APP_DOCHUB_TITLE || 'SEAF'});
     });
 
+    const anyRoleModeEnabledFlag = findAnyY([
+        global.$roles.MODE,
+        ROLES_MODE_V2_VALUE
+    ]);
+
     // Динамическая конфигурация фронта
     app.get('/api/env-config', (_, res) => {
         res.json(
             {
                 clickstreamReportUrl: process.env.VUE_APP_CLICKSTREAM_REPORT_URL,
                 clickstreamApiKey: process.env.VUE_APP_CLICKSTREAM_API_KEY,
-                roleModeEnabled: global.$roles.MODE,
+                roleModeEnabled: anyRoleModeEnabledFlag,
                 authorityServer: process.env.VUE_APP_DOCHUB_AUTHORITY_SERVER,
                 authorityClientId: process.env.VUE_APP_DOCHUB_AUTHORITY_CLIENT_ID,
                 authorityScope: process.env.VUE_APP_DOCHUB_AUTHORITY_SCOPE
