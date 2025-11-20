@@ -422,7 +422,7 @@ if (cluster.isPrimary) {
            const commandState = await cache.getCommandState();
            if (commandState === 'ready' || commandState === 'error') {
                await cache.setCommand('manifest_reload');
-               clusterState.update({messageCurrent: `manifest_reload command received and set to cache at ${new Date().toISOString()}`});
+               clusterState.update({messageCurrent: `${MESSAGE_TYPES.MANIFEST_RELOAD} command received and set to cache at ${new Date().toISOString()}`});
            }
        } else if (message.type === 'fork_manifest_updated') {
             logger.info(() => `Master node received information about the hash change in worker ${worker.process.pid} to ${message.hash}.`);
