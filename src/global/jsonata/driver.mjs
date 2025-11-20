@@ -113,7 +113,9 @@ function jsonSchema(schema) {
             }
         });
     addFormats(rules);
-    rules.addKeyword('$rels');
+    rules.addKeyword({
+        keyword: '$rels'
+    });
     const validator = rules.compile(schema);
     return (data) => {
         const isOk = validator(data);

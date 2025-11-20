@@ -35,8 +35,9 @@
 // Создает исполняющие ручки функций
 
 import ajv from 'ajv';
-// import ajv_localize from 'ajv-i18n/localize/ru';
+import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 
+const logger = getLoggerWithTag('functions.mjs');
 // Генерирует валидатор входных параметров
 function makeParamsValidator(handler) {
     // Если параметров нет, то проверять ничего не будем
@@ -61,21 +62,31 @@ function makeParamsValidator(handler) {
     });
 
     try {
-        const rules = new ajv({ allErrors: true });
-        rules.addKeyword('callback', {
-            compile: function() {
-              return function(data) {
-                return typeof data === 'function';
-              };
-            }
-          });
-        rules.addKeyword('params', {
+        const rules = new ajv(
+            { allErrors: true,
+                logger: {
+                    log: (args) => {
+                        logger.info(() => JSON.stringify(args));
+                    },
+                    warn: (args) => {
+                        logger.debug(() => JSON.stringify(args));
+                    },
+                    error: (args) => {
+                        logger.debug(() => JSON.stringify(args));
+                    }
+                } }
+        );
+        rules.addKeyword({
             keyword: 'callback',
-            compile: function() {
-                return function(data) {
-                    return typeof data === 'function';
-                };
-        }
+            compile() {
+                return (data) => typeof data === 'function';
+            }
+        });
+        rules.addKeyword({
+            keyword: 'params',
+            compile() {
+                return (data) => typeof data === 'function';
+            }
         });
         return rules.compile(schema);
     } catch (e) {
