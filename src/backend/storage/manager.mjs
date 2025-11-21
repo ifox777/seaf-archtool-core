@@ -52,6 +52,7 @@ import {BaseEntities} from '@global/entities/entities.mjs';
 import { jsonataPerformanceLogger } from '../utils/logger/index.mjs';
 import userMenuWarmup from '../cluster/user-menu-warmup.mjs';
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
+import {calcNewDatasetsChecksum} from '@back/helpers/recalculate-datasets.mjs';
 
 const LOG_TAG = 'storage-manager';
 const logger = getLoggerWithTag(LOG_TAG);
@@ -180,9 +181,12 @@ export default {
 			entities(storage.manifest, storage.schema);
 		} else {
 			storage.schema = await BaseEntities.getSchema();
-			const { checksums, datasetHash } = await datasetsWarmup(storage, cache, isCluster, oldMasterRecord);
+			const newChecksums = await calcNewDatasetsChecksum(storage);
+			const datasetHash = md5(JSON.stringify(newChecksums));
 			storage.datasetHash = datasetHash;
-			storage.datasetMeta = checksums;
+			storage.hash = md5(storage.manifestHash + datasetHash);
+			await cache.updateInDataCache(storage.hash, storage.datasetHash, () => newChecksums);
+			await datasetsWarmup(storage, cache, isCluster, oldMasterRecord, newChecksums);
 			await userMenuWarmup(storage, cache);
 			await validators(storage);        // Выполняет валидаторы
 		}

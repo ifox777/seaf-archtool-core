@@ -25,10 +25,30 @@ import generateDatasetErrorDesc from '@global/helpers/generate-dataset-error-des
 import {getLoggerWithTag} from '@global/logger/v2/logger.mjs';
 import md5 from 'md5';
 import requestBitBucketHash from '@back/utils/get-bitbucket-commit-sha.mjs';
+import {isRolesMode} from '@back/utils/roles.mjs';
 
-export default async function recalculateDatasetsBackend(manifest, driver, oldHashes, copyDatasetFromOldCache) {
-    const LOG_TAG = 'datasets-calculate';
-    const logger = getLoggerWithTag(LOG_TAG);
+const LOG_TAG = 'datasets-calculate';
+const logger = getLoggerWithTag(LOG_TAG);
+
+export async function calcNewDatasetsChecksum(storage) {
+    const checksums = {};
+    const manifest = isRolesMode() ? storage.manifests.origin : storage.manifest;
+    // На данный момент собираем чексуммы только для BB репозиториев.
+    const checksumPromises = Object.entries(manifest.datasets).map(async([key, datasetRec]) => {
+        let hash = null;
+        if (typeof datasetRec.source === 'string' && datasetRec.source.startsWith('bitbucket:')) {
+            hash = await requestBitBucketHash(datasetRec.source).catch((err) => {
+                logger.error(() => `Не удалось установить коммит для датасета ${key}`, err);
+                return null;
+            });
+        }
+        checksums[key] = { hash };
+    });
+    await Promise.all(checksumPromises);
+    return checksums;
+}
+
+export default async function recalculateDatasetsBackend(manifest, driver, oldHashes, newHashes, copyDatasetFromOldCache) {
     logger.debug(() => 'Datasets warm up started');
     const problems = {
         id: 'dataset--problems',
@@ -37,25 +57,6 @@ export default async function recalculateDatasetsBackend(manifest, driver, oldHa
     };
     const registeredProblems = new Set();
     let recalculateCounter = 0;
-    const bbDatasets = [];
-    const otherDatasets = [];
-    const checksums = {};
-    
-    // На данный момент собираем чексуммы только для BB репозиториев.
-    const checksumPromises = Object.entries(manifest.datasets).map(async([key, datasetRec]) => {
-        if (typeof datasetRec.source === 'string' && datasetRec.source.startsWith('bitbucket:')) {
-            const hash = await requestBitBucketHash(datasetRec.source).catch((err) => {
-                logger.error(() => `Не удалось установить коммит для датасета ${key}`, err);
-                return null;
-            });
-            checksums[key] = { hash };
-            bbDatasets.push(key);
-        } else {
-            checksums[key] = { hash: null };
-            otherDatasets.push(key);
-        }
-    });
-    await Promise.all(checksumPromises);
 
     async function calcDataset(key) {
         recalculateCounter++;
@@ -71,7 +72,7 @@ export default async function recalculateDatasetsBackend(manifest, driver, oldHa
         });
     }
     
-    async function handleDataset(key) {
+    async function handleDataset(checksums, key) {
         // Если записывали чексумму, значит это BB репозиторий. Проверяем, изменился ли SHA.
         if (checksums[key]?.hash && checksums[key].hash === oldHashes?.[key]?.hash && copyDatasetFromOldCache) {
             copyDatasetFromOldCache(key);
@@ -81,8 +82,7 @@ export default async function recalculateDatasetsBackend(manifest, driver, oldHa
         const dataset = await calcDataset(key);
         checksums[key].hash = checksums[key].hash ?? md5(JSON.stringify(dataset) ?? '');
     }
-    
-    for (const key of [...bbDatasets, ...otherDatasets]) {
+    for (const key of Object.keys(manifest.datasets)) {
         logger.debug(() => `Processing dataset ${key}`);
 
         if (registeredProblems.has(manifest.datasets[key].origin)) {
@@ -94,10 +94,10 @@ export default async function recalculateDatasetsBackend(manifest, driver, oldHa
             continue;
         }
         
-        await handleDataset(key);
+        await handleDataset(newHashes, key);
     }
 
     logger.debug(() => `Пересчитано ${recalculateCounter} датасетов из ${Object.keys(manifest.datasets).length}.`);
 
-    return { checksums, problems };
+    return problems;
 }
